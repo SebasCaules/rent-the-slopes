@@ -16,6 +16,7 @@ import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.enums.OrderDirection;
+import ar.edu.itba.paw.models.enums.PaymentPreference;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.enums.SizeForCategoryViolation;
@@ -120,7 +121,7 @@ public class ProductServiceImplTest {
         return new Product(id, provider, "[TITLE]", "[DESC]",
                 new Location("[LOC]", "[REGION]", "[SLUG]", LOCATION_REQUESTED_AT), Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
-                status, Collections.emptyList(), null, null, Collections.emptyList());
+                PaymentPreference.BOTH, status, Collections.emptyList(), null, null, Collections.emptyList());
     }
 
     private Image buildImage(final Long id) {
@@ -261,7 +262,7 @@ public class ProductServiceImplTest {
         final Product shell = new Product(PRODUCT_ID, disabledProvider, "[TITLE]", "[DESC]",
                 new Location("[LOC]", "[REGION]", "[SLUG]", LOCATION_REQUESTED_AT), Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
-                ProductStatus.ACTIVE, Collections.emptyList(), null, null, Collections.emptyList());
+                PaymentPreference.BOTH, ProductStatus.ACTIVE, Collections.emptyList(), null, null, Collections.emptyList());
         final Price price = Mockito.mock(Price.class);
         mockAssembleDetail(PRODUCT_ID, shell, price, price, Collections.emptyList(), Collections.emptyList());
 
@@ -281,7 +282,7 @@ public class ProductServiceImplTest {
         final Product shell = new Product(PRODUCT_ID, provider, "[TITLE]", "[DESC]",
                 new Location("[LOC]", "[REGION]", "[SLUG]", LOCATION_REQUESTED_AT), Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
-                ProductStatus.PAUSED, Collections.emptyList(), null, null, Collections.emptyList());
+                PaymentPreference.BOTH, ProductStatus.PAUSED, Collections.emptyList(), null, null, Collections.emptyList());
         final Price price = Mockito.mock(Price.class);
         mockAssembleDetail(PRODUCT_ID, shell, price, price, Collections.emptyList(), Collections.emptyList());
 
@@ -301,7 +302,7 @@ public class ProductServiceImplTest {
         final Product shell = new Product(PRODUCT_ID, provider, "[TITLE]", "[DESC]",
                 new Location("[LOC]", "[REGION]", "[SLUG]", LOCATION_REQUESTED_AT), Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
-                ProductStatus.PAUSED, Collections.emptyList(), null, null, Collections.emptyList());
+                PaymentPreference.BOTH, ProductStatus.PAUSED, Collections.emptyList(), null, null, Collections.emptyList());
         final Price price = Mockito.mock(Price.class);
         mockAssembleDetail(PRODUCT_ID, shell, price, price, Collections.emptyList(), Collections.emptyList());
 
@@ -361,7 +362,7 @@ public class ProductServiceImplTest {
         final User provider = User.withCredentials(PROVIDER_ID, "[N]", "[S]", "provider@test.com", "[P]", null);
         return new Product(PRODUCT_ID, provider, "[TITLE]", "[DESC]",
                 new Location("[LOC]", "[REGION]", "[SLUG]", LOCATION_REQUESTED_AT), Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
-                ProductStatus.ACTIVE, Collections.emptyList(), null, defaultPrice, specials);
+                PaymentPreference.BOTH, ProductStatus.ACTIVE, Collections.emptyList(), null, defaultPrice, specials);
     }
 
     @Test
@@ -495,7 +496,7 @@ public class ProductServiceImplTest {
         final Price price = Mockito.mock(Price.class);
         final List<byte[]> imageBytes = List.of(new byte[]{1});
         Mockito.when(productDao.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]", TEST_LOCATION_ID,
-                Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET, ProductStatus.ACTIVE)).thenReturn(shell);
+                Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET, PaymentPreference.BOTH, ProductStatus.ACTIVE)).thenReturn(shell);
         Mockito.when(priceService.createPrice(PRODUCT_ID, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(price);
         // createProduct returns the managed shell directly (it carries the generated id), so it no longer
@@ -505,7 +506,7 @@ public class ProductServiceImplTest {
         // 2. Exercise
         final Product result = productService.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
-                imageBytes, DEFAULT_AMOUNT, DEFAULT_CURRENCY, Collections.emptyList(),
+                PaymentPreference.BOTH, imageBytes, DEFAULT_AMOUNT, DEFAULT_CURRENCY, Collections.emptyList(),
                 Collections.emptyList(), Collections.emptyList());
 
         // 3. Assert
@@ -524,7 +525,7 @@ public class ProductServiceImplTest {
         final Price specialPrice = Mockito.mock(Price.class);
         Mockito.when(productDao.createProduct(Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
                 Mockito.anyLong(), Mockito.any(), Mockito.any(), Mockito.anyString(), Mockito.any(), Mockito.any(),
-                Mockito.any())).thenReturn(shell);
+                Mockito.any(), Mockito.any())).thenReturn(shell);
         Mockito.when(priceService.createPrice(PRODUCT_ID, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(defaultPrice);
         Mockito.when(priceService.createPrice(PRODUCT_ID, BigDecimal.valueOf(150), DEFAULT_CURRENCY,
@@ -537,7 +538,7 @@ public class ProductServiceImplTest {
         // 2. Exercise
         final Product result = productService.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
-                imageBytes, DEFAULT_AMOUNT, DEFAULT_CURRENCY, List.of(specialPriceDto),
+                PaymentPreference.BOTH, imageBytes, DEFAULT_AMOUNT, DEFAULT_CURRENCY, List.of(specialPriceDto),
                 Collections.emptyList(), Collections.emptyList());
 
         // 3. Assert
@@ -595,7 +596,7 @@ public class ProductServiceImplTest {
         Mockito.when(productDao.findById(sourceProductId)).thenReturn(Optional.of(sourceShell));
         Mockito.when(productDao.createProduct(Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
                 Mockito.anyLong(), Mockito.any(), Mockito.any(), Mockito.anyString(), Mockito.any(), Mockito.any(),
-                Mockito.any())).thenReturn(newShell);
+                Mockito.any(), Mockito.any())).thenReturn(newShell);
         Mockito.when(priceService.createPrice(newProductId, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(Mockito.mock(Price.class));
         Mockito.when(imageService.copyImages(sourceImageIds)).thenReturn(copiedImageIds);
@@ -604,7 +605,7 @@ public class ProductServiceImplTest {
         // 2. Exercise
         final Product result = productService.replicateProduct(sourceProductId, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
-                sourceImageIds, Collections.emptyList(), DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                PaymentPreference.BOTH, sourceImageIds, Collections.emptyList(), DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
 
         // 3. Assert
@@ -621,7 +622,7 @@ public class ProductServiceImplTest {
         // 2. Exercise
         final Executable exercise = () -> productService.replicateProduct(sourceProductId, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
-                Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                PaymentPreference.BOTH, Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
 
         // 3. Assert
@@ -639,7 +640,7 @@ public class ProductServiceImplTest {
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
-                Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
+                PaymentPreference.BOTH, Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
                 Collections.emptyList(),
                 Collections.emptyList(), Collections.emptyList());
 
@@ -662,7 +663,7 @@ public class ProductServiceImplTest {
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
-                Collections.emptyList(), Collections.emptyList(), UPDATED_AMOUNT,
+                PaymentPreference.BOTH, Collections.emptyList(), Collections.emptyList(), UPDATED_AMOUNT,
                 Collections.emptyList(),
                 Collections.emptyList(), Collections.emptyList());
 
@@ -688,7 +689,7 @@ public class ProductServiceImplTest {
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
-                Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
+                PaymentPreference.BOTH, Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
                 List.of(specialPriceDto),
                 Collections.emptyList(), Collections.emptyList());
 
@@ -717,7 +718,7 @@ public class ProductServiceImplTest {
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
-                Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
+                PaymentPreference.BOTH, Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
                 Collections.emptyList(),
                 Collections.emptyList(), Collections.emptyList());
 
@@ -749,7 +750,7 @@ public class ProductServiceImplTest {
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
-                Collections.emptyList(), Collections.emptyList(), UPDATED_AMOUNT,
+                PaymentPreference.BOTH, Collections.emptyList(), Collections.emptyList(), UPDATED_AMOUNT,
                 Collections.emptyList(),
                 Collections.emptyList(), Collections.emptyList());
 
@@ -770,7 +771,7 @@ public class ProductServiceImplTest {
         // 2. Exercise
         final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
-                existingOrder, newImages, DEFAULT_AMOUNT,
+                PaymentPreference.BOTH, existingOrder, newImages, DEFAULT_AMOUNT,
                 Collections.emptyList(),
                 Collections.emptyList(), Collections.emptyList());
 

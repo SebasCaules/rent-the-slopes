@@ -8,6 +8,7 @@ import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.PaymentMethod;
+import ar.edu.itba.paw.models.enums.PaymentPreference;
 import ar.edu.itba.paw.models.enums.RentDashboardCategory;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import org.springframework.stereotype.Repository;
@@ -38,11 +39,12 @@ public class RentJpaDao implements RentDao {
 
     @Override
     public Rent createRent(final Long productId, final Long blockId, final Long renterId,
-                           final BigDecimal totalPrice, final Currency currency) {
+                           final BigDecimal totalPrice, final Currency currency,
+                           final PaymentPreference paymentPreference) {
         final Product product = em.getReference(Product.class, productId);
         final Block block = em.getReference(Block.class, blockId);
         final User renter = em.getReference(User.class, renterId);
-        final Rent rent = new Rent(product, block, renter, totalPrice, currency);
+        final Rent rent = new Rent(product, block, renter, totalPrice, currency, paymentPreference);
         em.persist(rent);
         return rent;
     }
@@ -61,6 +63,22 @@ public class RentJpaDao implements RentDao {
                 .setParameter("endDate", endDate)
                 .setParameter("startDate", startDate)
                 .getSingleResult() > 0;
+    }
+
+    @Override
+    public boolean providerHasUnsettledBankTransferRent(final Long providerId) {
+        if (providerId == null) {
+            return false;
+        }
+        return !em.createQuery(
+                "SELECT 1 FROM Rent r WHERE r.product.provider.id = :pid " +
+                "AND r.paymentPreference IN :prefs AND r.status IN :statuses", Integer.class)
+                .setParameter("pid", providerId)
+                .setParameter("prefs", List.of(PaymentPreference.BANK_TRANSFER, PaymentPreference.BOTH))
+                .setParameter("statuses", List.of(RentStatus.PENDING, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING))
+                .setMaxResults(1)
+                .getResultList()
+                .isEmpty();
     }
 
     @Override

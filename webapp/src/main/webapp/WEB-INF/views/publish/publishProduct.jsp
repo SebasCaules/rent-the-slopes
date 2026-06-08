@@ -108,9 +108,6 @@
                                         <c:when test="${field eq 'PICKUP_SPOTS'}">
                                             <li><i class="bi bi-geo-alt-fill"></i><span><spring:message code="${field.messageCode}" /></span></li>
                                         </c:when>
-                                        <c:when test="${field eq 'CBU'}">
-                                            <li><i class="bi bi-credit-card-2-front-fill"></i><span><spring:message code="${field.messageCode}" /></span></li>
-                                        </c:when>
                                     </c:choose>
                                 </c:forEach>
                             </ul>

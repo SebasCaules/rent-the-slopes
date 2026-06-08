@@ -10,6 +10,9 @@
 <%@ attribute name="rentStatus"     required="true"  type="java.lang.String" %>
 <%@ attribute name="paymentImageId" required="false" type="java.lang.Long" %>
 <%@ attribute name="paymentMethod"  required="false" type="java.lang.String" %>
+<%-- Snapshot of the methods offered when the rent was created (CASH / BANK_TRANSFER / BOTH). Drives the
+     renter's payment choice in APPROVED: BOTH → choose; a single method → straight to it. --%>
+<%@ attribute name="rentPaymentPreference" required="false" type="java.lang.String" %>
 <%@ attribute name="renterEmail"    required="true"  type="java.lang.String" %>
 <%@ attribute name="responded"      required="false" type="java.lang.String" %>
 <%@ attribute name="providerCbu"    required="false" type="java.lang.String" %>
@@ -28,30 +31,13 @@
     <c:when test="${isProvider}">
         <c:choose>
 
-            <%-- PENDING: approve or reject (approve disabled when provider has no CBU — #10) --%>
+            <%-- PENDING: approve or reject. The CBU invariant (can't publish bank transfer / can't remove
+                 CBU while needed) guarantees a CBU exists whenever the rent offers bank transfer, so the
+                 old "no CBU" gate is gone — cash-only bookings are always acceptable. --%>
             <c:when test="${rentStatus == 'PENDING'}">
                 <p class="text-center mb-3 manage-action__info">
                     <spring:message code="manage.action.info"/>
                 </p>
-                <c:if test="${empty providerCbu}">
-                    <c:url value="/profile" var="profileUrl"/>
-                    <div class="status-card status-card--rejected mb-3" role="alert">
-                        <div class="status-card__icon">
-                            <i class="bi bi-exclamation-triangle-fill"></i>
-                        </div>
-                        <div>
-                            <p class="status-card__title">
-                                <spring:message code="manage.provider.pending.cbu.warning.title"/>
-                            </p>
-                            <p class="status-card__body mb-2">
-                                <spring:message code="manage.provider.pending.cbu.warning.body"/>
-                            </p>
-                            <a href="${profileUrl}" class="link-primary fw-semibold">
-                                <spring:message code="manage.provider.pending.cbu.warning.link"/>
-                            </a>
-                        </div>
-                    </div>
-                </c:if>
                 <div class="d-flex justify-content-center gap-3 mb-2">
                     <spring:message code="manage.action.reject"          var="rejectText"/>
                     <spring:message code="manage.action.accept"          var="acceptText"/>
@@ -72,21 +58,10 @@
                                 text="${rejectText}"
                                 variant="danger-soft"
                                 cssClass="px-4"/>
-                    <c:choose>
-                        <c:when test="${empty providerCbu}">
-                            <paw:button id="btn-aceptar"
-                                        text="${acceptText}"
-                                        variant="primary"
-                                        cssClass="px-4"
-                                        disabled="true"/>
-                        </c:when>
-                        <c:otherwise>
-                            <paw:button id="btn-aceptar"
-                                        text="${acceptText}"
-                                        variant="primary"
-                                        cssClass="px-4"/>
-                        </c:otherwise>
-                    </c:choose>
+                    <paw:button id="btn-aceptar"
+                                text="${acceptText}"
+                                variant="primary"
+                                cssClass="px-4"/>
                 </div>
                 <p class="text-center mb-0 manage-action__hint">
                     <spring:message code="manage.action.irreversible"/>
@@ -106,7 +81,8 @@
                             </p>
                             <p class="status-card__body mb-0">
                                 <c:choose>
-                                    <c:when test="${empty providerCbu}">
+                                    <%-- Cash-only snapshot → renter coordinates the payment externally. --%>
+                                    <c:when test="${rentPaymentPreference == 'CASH'}">
                                         <spring:message code="manage.provider.status.approved.body.noCbu"/>
                                     </c:when>
                                     <c:otherwise>
@@ -349,67 +325,78 @@
                 </div>
             </c:when>
 
-            <%-- APPROVED: upload payment proof (when provider has CBU) or coordinate externally --%>
+            <%-- APPROVED: the renter pays. Methods come from the rent SNAPSHOT (what was offered at booking):
+                 BOTH → choose cash or bank transfer; a single method goes straight to it. Transfer maps to
+                 the proof-upload flow (PaymentMethod.UPLOAD); cash to "mark as paid" (PaymentMethod.CASH). --%>
             <c:when test="${rentStatus == 'APPROVED'}">
+                <c:set var="ppCash"     value="${rentPaymentPreference == 'CASH' or rentPaymentPreference == 'BOTH'}"/>
+                <c:set var="ppTransfer" value="${rentPaymentPreference == 'BANK_TRANSFER' or rentPaymentPreference == 'BOTH'}"/>
+                <c:set var="ppBoth"     value="${ppCash and ppTransfer}"/>
+
                 <p class="text-center fw-semibold mb-1">
                     <spring:message code="manage.renter.status.approved.title"/>
                 </p>
-                <p class="text-center mb-3 manage-action__info">
-                    <c:choose>
-                        <c:when test="${empty providerCbu}">
-                            <spring:message code="manage.renter.status.approved.body.noCbu"/>
-                        </c:when>
-                        <c:otherwise>
-                            <spring:message code="manage.renter.status.approved.body"/>
-                        </c:otherwise>
-                    </c:choose>
-                </p>
-                <c:choose>
-                    <c:when test="${not empty providerCbu}">
-                        <div class="d-flex flex-column align-items-center mb-3">
-                            <spring:message code="manage.payment.cbu.label" var="cbuLabel"/>
-                            <p class="text-muted small mb-1"><c:out value="${cbuLabel}"/></p>
-                            <div class="renter-email-chip">
-                                <span class="renter-email-chip__link renter-email-chip__link--sm">
-                                    <c:out value="${providerCbu}"/>
-                                </span>
-                                <button type="button" class="btn-copy-email renter-email-chip__copy"
-                                        data-email="<c:out value='${providerCbu}'/>"
-                                        title="<spring:message code='manage.copy.cbu'/>">
-                                    <i class="bi bi-clipboard"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </c:when>
-                    <c:otherwise>
-                        <div class="d-flex flex-column align-items-center mb-3">
-                            <p class="text-muted small mb-1"><spring:message code="manage.payment.no_cbu.contact"/></p>
-                            <div class="renter-email-chip">
-                                <a href="mailto:${fn:escapeXml(providerEmail)}" class="renter-email-chip__link renter-email-chip__link--sm">
-                                    <c:out value="${providerEmail}"/>
-                                </a>
-                                <button type="button" class="btn-copy-email renter-email-chip__copy"
-                                        data-email="<c:out value='${providerEmail}'/>"
-                                        title="<spring:message code='manage.copy.email'/>">
-                                    <i class="bi bi-clipboard"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </c:otherwise>
-                </c:choose>
+
+                <%-- Shared cancel wiring (declared once; the button is rendered once at the bottom). --%>
                 <spring:message code="manage.action.cancel"          var="cancelText"/>
                 <spring:message code="manage.confirm.cancel.message" var="confirmCancelMsg"/>
                 <spring:message code="manage.confirm.cancel.cta"     var="ctaCancel"/>
                 <span id="manage-cancel-i18n" class="visually-hidden"
                       data-msg="${fn:escapeXml(confirmCancelMsg)}"
                       data-cta="${fn:escapeXml(ctaCancel)}"></span>
-                <c:choose>
-                    <c:when test="${not empty providerCbu}">
+
+                <%-- BOTH: let the renter choose the method. --%>
+                <c:if test="${ppBoth}">
+                    <p class="text-center mb-2 manage-action__info">
+                        <spring:message code="manage.payment.choose.title"/>
+                    </p>
+                    <div class="d-flex justify-content-center gap-4 mb-3" data-payment-method-chooser>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="paymentMethodChoice"
+                                   id="pm-choice-transfer" value="transfer" checked
+                                   data-payment-choice="transfer"/>
+                            <label class="form-check-label" for="pm-choice-transfer">
+                                <spring:message code="manage.payment.choose.bankTransfer"/>
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="paymentMethodChoice"
+                                   id="pm-choice-cash" value="cash" data-payment-choice="cash"/>
+                            <label class="form-check-label" for="pm-choice-cash">
+                                <spring:message code="manage.payment.choose.cash"/>
+                            </label>
+                        </div>
+                    </div>
+                </c:if>
+
+                <%-- ===== TRANSFER sub-block (bank transfer + proof upload) ===== --%>
+                <c:if test="${ppTransfer}">
+                    <div data-payment-block="transfer">
+                        <p class="text-center mb-3 manage-action__info">
+                            <spring:message code="manage.renter.status.approved.body"/>
+                        </p>
+                        <c:if test="${not empty providerCbu}">
+                            <div class="d-flex flex-column align-items-center mb-3">
+                                <spring:message code="manage.payment.cbu.label" var="cbuLabel"/>
+                                <p class="text-muted small mb-1"><c:out value="${cbuLabel}"/></p>
+                                <div class="renter-email-chip">
+                                    <span class="renter-email-chip__link renter-email-chip__link--sm">
+                                        <c:out value="${providerCbu}"/>
+                                    </span>
+                                    <button type="button" class="btn-copy-email renter-email-chip__copy"
+                                            data-email="<c:out value='${providerCbu}'/>"
+                                            title="<spring:message code='manage.copy.cbu'/>">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </c:if>
                         <c:url var="initiatePaymentUrl" value="/rents/${rentId}/initiate-payment"/>
                         <form:form modelAttribute="initiatePaymentForm"
                                    action="${initiatePaymentUrl}"
                                    method="post"
                                    enctype="multipart/form-data">
+                            <%-- Snapshot offered bank transfer → upload flow (PaymentMethod.UPLOAD is the form default). --%>
                             <spring:message code="manage.payment.proof.label" var="proofLabel"/>
                             <spring:message code="manage.payment.proof.cta"   var="proofCta"/>
                             <spring:message code="manage.payment.proof.hint"  var="proofHint"/>
@@ -444,15 +431,10 @@
                                 </button>
                             </div>
                             <spring:message code="manage.action.initiatePayment" var="initiatePaymentText"/>
-                            <div class="d-flex justify-content-center gap-3 mt-3">
-                                <paw:button id="btn-cancel"
-                                            text="${cancelText}"
-                                            variant="danger-soft"
-                                            cssClass="px-4"/>
+                            <div class="d-flex justify-content-center mt-3">
                                 <%-- Rendered enabled so the form still submits with JS off (the
                                      server-side @ValidPaymentProof then rejects an empty/forged file).
-                                     JS disables it on load and re-enables only once a file is chosen —
-                                     convenience UI, not the security boundary. --%>
+                                     JS disables it on load and re-enables only once a file is chosen. --%>
                                 <paw:button id="btn-initiate-payment"
                                             type="submit"
                                             text="${initiatePaymentText}"
@@ -460,9 +442,28 @@
                                             cssClass="px-4"/>
                             </div>
                         </form:form>
-                    </c:when>
-                    <c:otherwise>
-                        <%-- No CBU configured: escape hatch — renter declares the payment as done (CASH) --%>
+                    </div>
+                </c:if>
+
+                <%-- ===== CASH sub-block (coordinate externally, declare as paid) ===== --%>
+                <c:if test="${ppCash}">
+                    <div data-payment-block="cash"${ppBoth ? ' class=\"is-hidden\"' : ''}>
+                        <p class="text-center mb-3 manage-action__info">
+                            <spring:message code="manage.renter.status.approved.body.cash"/>
+                        </p>
+                        <div class="d-flex flex-column align-items-center mb-3">
+                            <p class="text-muted small mb-1"><spring:message code="manage.payment.no_cbu.contact"/></p>
+                            <div class="renter-email-chip">
+                                <a href="mailto:${fn:escapeXml(providerEmail)}" class="renter-email-chip__link renter-email-chip__link--sm">
+                                    <c:out value="${providerEmail}"/>
+                                </a>
+                                <button type="button" class="btn-copy-email renter-email-chip__copy"
+                                        data-email="<c:out value='${providerEmail}'/>"
+                                        title="<spring:message code='manage.copy.email'/>">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
+                            </div>
+                        </div>
                         <c:url var="initiatePaymentCashUrl" value="/rents/${rentId}/initiate-payment"/>
                         <spring:message code="manage.action.markPaidExternal"          var="markPaidText"/>
                         <spring:message code="manage.confirm.markPaidExternal.message" var="markPaidConfirmMsg"/>
@@ -473,18 +474,22 @@
                         <form id="mark-paid-external-form" method="post" action="${initiatePaymentCashUrl}">
                             <input type="hidden" name="paymentMethod" value="CASH"/>
                         </form>
-                        <div class="d-flex justify-content-center gap-3 mt-3">
-                            <paw:button id="btn-cancel"
-                                        text="${cancelText}"
-                                        variant="danger-soft"
-                                        cssClass="px-4"/>
+                        <div class="d-flex justify-content-center mt-3">
                             <paw:button id="btn-mark-paid-external"
                                         text="${markPaidText}"
                                         variant="primary"
                                         cssClass="px-4"/>
                         </div>
-                    </c:otherwise>
-                </c:choose>
+                    </div>
+                </c:if>
+
+                <%-- Shared cancel (rendered once for all method variants). --%>
+                <div class="d-flex justify-content-center mt-3">
+                    <paw:button id="btn-cancel"
+                                text="${cancelText}"
+                                variant="danger-soft"
+                                cssClass="px-4"/>
+                </div>
             </c:when>
 
             <%-- REJECTED: request rejected --%>
@@ -942,6 +947,23 @@
             function() { return i18n.getAttribute("data-msg"); },
             function() { return i18n.getAttribute("data-cta"); },
             "bi bi-check-circle-fill", "success");
+    }());
+
+    // --- Payment-method chooser (renter, APPROVED, snapshot=BOTH): toggle transfer vs cash blocks ---
+    (function () {
+        var chooser = document.querySelector("[data-payment-method-chooser]");
+        if (!chooser) return;
+        var transferBlock = document.querySelector("[data-payment-block=\"transfer\"]");
+        var cashBlock     = document.querySelector("[data-payment-block=\"cash\"]");
+        function apply(choice) {
+            if (transferBlock) { transferBlock.classList.toggle("is-hidden", choice !== "transfer"); }
+            if (cashBlock)     { cashBlock.classList.toggle("is-hidden", choice !== "cash"); }
+        }
+        chooser.querySelectorAll("input[type=\"radio\"][data-payment-choice]").forEach(function (radio) {
+            radio.addEventListener("change", function () {
+                if (radio.checked) { apply(radio.getAttribute("data-payment-choice")); }
+            });
+        });
     }());
 
     // --- Payment proof upload: file name + image preview ---

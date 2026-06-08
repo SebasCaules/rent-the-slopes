@@ -145,8 +145,11 @@ public class RentServiceImpl implements RentService{
         final RentPriceResult priceResult = productService.computeRentPrice(productId, startDate, endDate);
 
         final Block block = blockService.createBlock(startDate, endDate, productId);
+        // Snapshot the payment methods the provider offers for this product RIGHT NOW. The provider can
+        // edit the product later, but this rent keeps what was offered at booking time. The product is
+        // already loaded (with the pessimistic lock above), so reading the column triggers no extra query.
         final Rent created = rentDao.createRent(productId, block.getId(), renterId,
-                priceResult.getTotal(), priceResult.getCurrency());
+                priceResult.getTotal(), priceResult.getCurrency(), product.getPaymentPreference());
         LOGGER.info("Rent created id={} productId={} renterId={} blockId={} total={} currency={}",
                 created.getId(), productId, renterId, block.getId(),
                 priceResult.getTotal(), priceResult.getCurrency());
@@ -203,19 +206,23 @@ public class RentServiceImpl implements RentService{
     @Override
     @Transactional
     public Rent approveRent(final Long rentId) {
-        // Issue #10 — gate approval on the provider having a CBU configured. Without a CBU
-        // the renter cannot transfer the payment, so approval would leave the rent stuck.
+        // Gate approval on the provider having a CBU configured ONLY when this rent's snapshot offers
+        // bank transfer — without a CBU the renter could not transfer. A cash-only rent needs no CBU.
+        // By the publish-time + CBU-removal invariants the CBU is always present when bank transfer was
+        // offered, so this is defense in depth.
         final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
-        final Long providerId = rent.getProduct() != null ? rent.getProduct().getProviderId() : null;
-        if (providerId == null) {
-            throw new ResourceNotFoundException("product missing for rent " + rentId);
-        }
-        final User provider = userService.findById(providerId)
-                .orElseThrow(() -> new ResourceNotFoundException("provider missing for rent " + rentId));
-        final String providerCbu = provider.getCbu();
-        if (providerCbu == null || providerCbu.trim().isEmpty()) {
-            LOGGER.warn("Rejected approveRent rentId={}: provider {} has no CBU configured", rentId, providerId);
-            throw new ProviderCbuRequiredException(providerId);
+        if (rent.getPaymentPreference() != null && rent.getPaymentPreference().acceptsBankTransfer()) {
+            final Long providerId = rent.getProduct() != null ? rent.getProduct().getProviderId() : null;
+            if (providerId == null) {
+                throw new ResourceNotFoundException("product missing for rent " + rentId);
+            }
+            final User provider = userService.findById(providerId)
+                    .orElseThrow(() -> new ResourceNotFoundException("provider missing for rent " + rentId));
+            final String providerCbu = provider.getCbu();
+            if (providerCbu == null || providerCbu.trim().isEmpty()) {
+                LOGGER.warn("Rejected approveRent rentId={}: provider {} has no CBU configured", rentId, providerId);
+                throw new ProviderCbuRequiredException(providerId);
+            }
         }
         return transition(rentId, RentStatus.PENDING, RentStatus.APPROVED);
     }
@@ -662,6 +669,7 @@ public class RentServiceImpl implements RentService{
                 paymentImage != null ? paymentImage.getId() : null,
                 paymentProofPdf,
                 rent.getPaymentMethod(),
+                rent.getPaymentPreference(),
                 isProvider,
                 renterFullName,
                 renter != null ? renter.getEmail() : null,
@@ -947,6 +955,12 @@ public class RentServiceImpl implements RentService{
     public boolean hasActiveRents(final Long userId) {
         if (userId == null) return false;
         return rentDao.hasRentsInStatuses(userId, LIVE_RENT_STATUSES);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean providerHasUnsettledBankTransferRent(final Long providerId) {
+        return rentDao.providerHasUnsettledBankTransferRent(providerId);
     }
 
     @Override

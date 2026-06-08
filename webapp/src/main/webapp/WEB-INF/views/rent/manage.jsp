@@ -122,13 +122,13 @@
 <c:choose>
     <c:when test="${view.rentStatus == 'APPROVED'}">
         <c:choose>
-            <c:when test="${view.viewerProvider and empty view.providerCbu}">
+            <c:when test="${view.viewerProvider and not view.paymentPreference.acceptsBankTransfer()}">
                 <c:set var="tip2Key" value="manage.progress.tip.step2.approved.provider.noCbu"/>
             </c:when>
             <c:when test="${view.viewerProvider}">
                 <c:set var="tip2Key" value="manage.progress.tip.step2.approved.provider"/>
             </c:when>
-            <c:when test="${empty view.providerCbu}">
+            <c:when test="${not view.paymentPreference.acceptsBankTransfer()}">
                 <c:set var="tip2Key" value="manage.progress.tip.step2.approved.renter.noCbu"/>
             </c:when>
             <c:otherwise>
@@ -475,6 +475,7 @@
                                         providerEmail="${view.providerEmail}"
                                         providerCbu="${view.providerCbu}"
                                         pickupSpots="${view.product.pickupSpots}"
+                                        rentPaymentPreference="${view.paymentPreference}"
                                         responded="${responded}"
                                         canReview="${canReview}"/>
                             </c:when>
@@ -512,6 +513,7 @@
                                         providerEmail="${view.providerEmail}"
                                         providerCbu="${view.providerCbu}"
                                         pickupSpots="${view.product.pickupSpots}"
+                                        rentPaymentPreference="${view.paymentPreference}"
                                         responded="${responded}"
                                         canReview="${canReview}"/>
                             </c:when>
@@ -564,6 +566,7 @@
                                         providerEmail="${view.providerEmail}"
                                         providerCbu="${view.providerCbu}"
                                         pickupSpots="${view.product.pickupSpots}"
+                                        rentPaymentPreference="${view.paymentPreference}"
                                         responded="${responded}"
                                         canReview="${canReview}"/>
                             </c:when>
@@ -640,7 +643,7 @@
                                                     </div>
                                                 </div>
                                             </div>
-                                            <c:if test="${not empty view.providerCbu}">
+                                            <c:if test="${view.paymentMethod == 'UPLOAD' and not empty view.providerCbu}">
                                                 <div class="rent-detail__snapshot-cbu">
                                                     <span class="rent-detail__snapshot-label"><c:out value="${step3CbuLabel}"/></span>
                                                     <div class="renter-email-chip is-copyable" data-copy-text="${fn:escapeXml(view.providerCbu)}"
@@ -693,6 +696,7 @@
                                         providerEmail="${view.providerEmail}"
                                         providerCbu="${view.providerCbu}"
                                         pickupSpots="${view.product.pickupSpots}"
+                                        rentPaymentPreference="${view.paymentPreference}"
                                         returnDueDate="${view.dateTo}"
                                         canInitiateReturn="${view.canInitiateReturn}"
                                         responded="${responded}"
@@ -799,6 +803,7 @@
                                         providerEmail="${view.providerEmail}"
                                         providerCbu="${view.providerCbu}"
                                         pickupSpots="${view.product.pickupSpots}"
+                                        rentPaymentPreference="${view.paymentPreference}"
                                         returnDueDate="${view.dateTo}"
                                         responded="${responded}"
                                         canReview="${canReview}"/>

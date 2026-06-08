@@ -51,7 +51,7 @@ public class ReportServiceImplTest {
         final User provider = User.builder().id(providerId).name("[PROVIDER]").surname("[S]")
                 .email("provider@example.com").password("[P]").role(UserRole.USER).build();
         return new Product(productId, provider, "[TITLE]", "[DESC]", null, null, null,
-                "[BRAND]", null, null, status, null, null, null, null);
+                "[BRAND]", null, null, null, status, null, null, null, null);
     }
 
     private User buildUser(final Long id, final String email) {

@@ -5,6 +5,7 @@ import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.PaymentMethod;
+import ar.edu.itba.paw.models.enums.PaymentPreference;
 import ar.edu.itba.paw.models.enums.RentDashboardCategory;
 import ar.edu.itba.paw.models.enums.RentStatus;
 
@@ -19,8 +20,14 @@ import java.util.Set;
 
 public interface RentDao { // Jose
     Rent createRent(final Long productId, final Long blockId, final Long renterId,
-                    final BigDecimal totalPrice, final Currency currency);
+                    final BigDecimal totalPrice, final Currency currency,
+                    final PaymentPreference paymentPreference);
     boolean hasConflictingRent(final Long productId, final LocalDate startDate, final LocalDate endDate);
+
+    /** True iff the provider has at least one not-yet-settled rent whose snapshot offers bank transfer
+     *  ({@code BANK_TRANSFER}/{@code BOTH}) and whose status is still pre-payment-accepted
+     *  ({@code PENDING}, {@code APPROVED}, {@code PAYMENT_PENDING}). Drives the "cannot remove CBU" invariant. */
+    boolean providerHasUnsettledBankTransferRent(final Long providerId);
     Optional<Rent> findById(final Long id);
     void updateStatus(final Long rentId, final RentStatus status);
 

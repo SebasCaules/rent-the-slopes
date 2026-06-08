@@ -14,6 +14,7 @@ import ar.edu.itba.paw.models.enums.CategoryGroup;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.Gender;
+import ar.edu.itba.paw.models.enums.PaymentPreference;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.ReportResolution;
 import ar.edu.itba.paw.models.enums.Size;
@@ -334,6 +335,7 @@ public class ProductServiceImpl implements ProductService {
     public Product createProduct(final Long userId, final String title, final String description,
                                  final Long locationId, final Condition condition, final Size size,
                                  final String brand, final Gender gender, final Category category,
+                                 final PaymentPreference paymentPreference,
                                  final List<byte[]> imageBytes, final BigDecimal price, final Currency currency,
                                  final List<SpecialPriceDto> specialPrices,
                                  final List<Long> selectedSpotIds, final List<NewPickupSpotDto> newSpots) {
@@ -343,7 +345,7 @@ public class ProductServiceImpl implements ProductService {
         }
 
         final Product shell = createProductShell(userId, title, description, locationId, condition, size,
-                brand, gender, category, price, currency, specialPrices, selectedSpotIds, newSpots);
+                brand, gender, category, paymentPreference, price, currency, specialPrices, selectedSpotIds, newSpots);
         productImageService.addImages(shell.getId(), imageBytes);
         LOGGER.info("Product created id={} providerId={} category={} locationId={} images={}",
                 shell.getId(), userId, category, locationId, imageBytes.size());
@@ -362,11 +364,12 @@ public class ProductServiceImpl implements ProductService {
     private Product createProductShell(final Long userId, final String title, final String description,
                                        final Long locationId, final Condition condition, final Size size,
                                        final String brand, final Gender gender, final Category category,
+                                       final PaymentPreference paymentPreference,
                                        final BigDecimal price, final Currency currency,
                                        final List<SpecialPriceDto> specialPrices,
                                        final List<Long> selectedSpotIds, final List<NewPickupSpotDto> newSpots) {
         final Product shell = productDao.createProduct(userId, title, description, locationId, condition,
-                size, brand, gender, category, ProductStatus.ACTIVE);
+                size, brand, gender, category, paymentPreference, ProductStatus.ACTIVE);
         assignPickupSpots(shell.getId(), userId, selectedSpotIds, newSpots);
         priceService.createPrice(shell.getId(), price, currency, LocalDate.now(), null);
         if (specialPrices != null) {
@@ -382,6 +385,7 @@ public class ProductServiceImpl implements ProductService {
     public Product updateProduct(final Long productId, final String title,
                                  final String description, final Long locationId, final Condition condition,
                                  final Size size, final String brand, final Gender gender, final Category category,
+                                 final PaymentPreference paymentPreference,
                                  final List<Long> existingImageOrder, final List<byte[]> newImageBytes,
                                  final BigDecimal price, final List<SpecialPriceDto> specialPrices,
                                  final List<Long> selectedSpotIds, final List<NewPickupSpotDto> newSpots) {
@@ -398,7 +402,7 @@ public class ProductServiceImpl implements ProductService {
         }
 
         productDao.updateProduct(productId, title, description, locationId, condition, size,
-                brand, gender, category, status);
+                brand, gender, category, paymentPreference, status);
 
         final Price currentDefault = product.getDefaultPrice();
         final BigDecimal oldDefaultAmount = currentDefault != null ? currentDefault.getAmount() : null;
@@ -996,7 +1000,8 @@ public class ProductServiceImpl implements ProductService {
         final Product rebuilt = new Product(shell.getId(), shell.getProvider(), shell.getTitle(),
                 shell.getDescription(), shell.getLocation(), shell.getCondition(),
                 shell.getSize(), shell.getBrand(), shell.getGender(), shell.getCategory(),
-                shell.getStatus(), imageIds, effectivePrice, defaultPrice, effectiveSpecialPrices);
+                shell.getPaymentPreference(), shell.getStatus(), imageIds, effectivePrice, defaultPrice,
+                effectiveSpecialPrices);
         // The review summary (rating / ratingCount) is no longer carried from the shell: it is hydrated
         // separately in a single bulk aggregation per page by hydrateRatings(...), so it stays at (0.0, 0)
         // here until the caller hydrates it. Pickup spots are @Transient and hydrated separately by the
@@ -1018,11 +1023,18 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public boolean providerOffersBankTransfer(final Long providerId) {
+        return productDao.providerOffersBankTransfer(providerId);
+    }
+
+    @Override
     @Transactional
     public Product replicateProduct(final Long sourceProductId,
                                     final String title, final String description,
                                     final Long locationId, final Condition condition, final Size size,
                                     final String brand, final Gender gender, final Category category,
+                                    final PaymentPreference paymentPreference,
                                     final List<Long> sourceImageIds, final List<byte[]> newImageBytes,
                                     final BigDecimal price, final Currency currency,
                                     final List<SpecialPriceDto> specialPrices,
@@ -1042,7 +1054,7 @@ public class ProductServiceImpl implements ProductService {
         // The replica carries over the selected pickup spots (and any inline-created ones) from the
         // (editable) form; createProductShell reconciles them via the dedicated services.
         final Product shell = createProductShell(providerId, title, description, locationId, condition,
-                size, brand, gender, category, price, currency, specialPrices, selectedSpotIds, newSpots);
+                size, brand, gender, category, paymentPreference, price, currency, specialPrices, selectedSpotIds, newSpots);
 
         // Duplicate the retained source images by copying their bytes column-to-column INSIDE the database
         // and attach the new ids — the BLOBs never enter the JVM heap (the whole point of the fix). Attach

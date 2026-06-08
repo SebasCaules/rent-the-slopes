@@ -11,6 +11,7 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.OrderDirection;
+import ar.edu.itba.paw.models.enums.PaymentPreference;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.persistence.dto.RentTotalSummary;
@@ -99,11 +100,12 @@ public class ProductJpaDao implements ProductDao {
                                  final String brand,
                                  final ar.edu.itba.paw.models.enums.Gender gender,
                                  final Category category,
+                                 final PaymentPreference paymentPreference,
                                  final ProductStatus status) {
         final User provider = em.getReference(User.class, providerId);
         final Location location = em.getReference(Location.class, locationId);
         final Product product = new Product(null, provider, title, description, location, condition,
-                size, brand, gender, category, status,
+                size, brand, gender, category, paymentPreference, status,
                 Collections.emptyList(), null, null, Collections.emptyList());
         em.persist(product);
         return product;
@@ -112,6 +114,22 @@ public class ProductJpaDao implements ProductDao {
     @Override
     public Optional<Product> findById(final Long productId) {
         return Optional.ofNullable(em.find(Product.class, productId));
+    }
+
+    @Override
+    public boolean providerOffersBankTransfer(final Long providerId) {
+        if (providerId == null) {
+            return false;
+        }
+        return !em.createQuery(
+                "SELECT 1 FROM Product p WHERE p.provider.id = :pid AND p.status <> :deleted " +
+                "AND p.paymentPreference IN :prefs", Integer.class)
+                .setParameter("pid", providerId)
+                .setParameter("deleted", ProductStatus.DELETED)
+                .setParameter("prefs", java.util.List.of(PaymentPreference.BANK_TRANSFER, PaymentPreference.BOTH))
+                .setMaxResults(1)
+                .getResultList()
+                .isEmpty();
     }
 
     @Override
@@ -248,13 +266,14 @@ public class ProductJpaDao implements ProductDao {
                                            final String brand,
                                            final ar.edu.itba.paw.models.enums.Gender gender,
                                            final Category category,
+                                           final PaymentPreference paymentPreference,
                                            final ProductStatus status) {
         final Location location = em.getReference(Location.class, locationId);
         em.createQuery(
                 "UPDATE Product p SET p.title = :title, p.description = :description, " +
                 "p.location = :location, p.condition = :condition, p.size = :size, " +
                 "p.brand = :brand, p.gender = :gender, p.category = :category, " +
-                "p.status = :status WHERE p.id = :id")
+                "p.paymentPreference = :paymentPreference, p.status = :status WHERE p.id = :id")
                 .setParameter("title", title)
                 .setParameter("description", description)
                 .setParameter("location", location)
@@ -263,6 +282,7 @@ public class ProductJpaDao implements ProductDao {
                 .setParameter("brand", brand)
                 .setParameter("gender", gender)
                 .setParameter("category", category)
+                .setParameter("paymentPreference", paymentPreference)
                 .setParameter("status", status)
                 .setParameter("id", productId)
                 .executeUpdate();

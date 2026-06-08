@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.services.PickupSpotService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.EditProductForm;
@@ -32,11 +33,13 @@ public class ReplicateProductController extends BaseProductFormController {
 
     @PreAuthorize("@productAccessHandler.isOwner(authentication, #id)")
     @GetMapping("/products/{id}/replicate")
-    public ModelAndView replicateForm(@PathVariable("id") final Long id) {
+    public ModelAndView replicateForm(@PathVariable("id") final Long id,
+                                      @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
         // Form prefill only needs image ids (buildFormFromProduct maps Image::getId), so use the
         // metadata-only read that skips loading the image BLOBs.
         final Product source = productService.getProductForForm(id);
         final EditProductForm form = buildFormFromProduct(source);
+        form.setProviderHasCbu(hasCbu(loggedUser));
         return replicateView(source, id, form);
     }
 
@@ -64,6 +67,7 @@ public class ReplicateProductController extends BaseProductFormController {
                 form.getBrand() == null ? "" : form.getBrand().trim(),
                 form.getGender(),
                 form.getCategory(),
+                form.getPaymentPreference(),
                 form.getExistingImageOrder(),
                 form.getImageBytes(),
                 form.getPrice(),

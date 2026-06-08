@@ -1165,11 +1165,10 @@ public class UserServiceImplTest {
     // ----- getMissingPublishPrerequisites -----
 
     @Test
-    public void testGetMissingPublishPrerequisitesWhenAllPresentReturnsEmpty() {
-        // 1. Arrange — user has at least one pickup spot and a CBU
+    public void testGetMissingPublishPrerequisitesWhenHasPickupSpotReturnsEmpty() {
+        // 1. Arrange — user has at least one pickup spot (CBU is no longer a publish prerequisite)
         final User user = User.builder()
                 .id(1L).name("[N]").surname("[S]").email("u@example.com").password("[P]")
-                .cbu("1234567890123456789012")
                 .role(UserRole.USER).build();
         Mockito.when(pickupSpotService.userHasAnySpot(1L)).thenReturn(true);
 
@@ -1181,42 +1180,10 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testGetMissingPublishPrerequisitesWhenNoneReturnsAll() {
-        // 1. Arrange — no pickup spot and no CBU
-        final User user = User.builder()
-                .id(1L).name("[N]").surname("[S]").email("u@example.com").password("[P]")
-                .role(UserRole.USER).build();
-        Mockito.when(pickupSpotService.userHasAnySpot(1L)).thenReturn(false);
-
-        // 2. Exercise
-        final Set<PublishPrerequisite> result = userService.getMissingPublishPrerequisites(user);
-
-        // 3. Assert
-        Assertions.assertEquals(EnumSet.allOf(PublishPrerequisite.class), result);
-    }
-
-    @Test
-    public void testGetMissingPublishPrerequisitesWhenOnlyCbuBlankReturnsCbu() {
-        // 1. Arrange — has a pickup spot but the CBU is blank/whitespace
-        final User user = User.builder()
-                .id(1L).name("[N]").surname("[S]").email("u@example.com").password("[P]")
-                .cbu("")
-                .role(UserRole.USER).build();
-        Mockito.when(pickupSpotService.userHasAnySpot(1L)).thenReturn(true);
-
-        // 2. Exercise
-        final Set<PublishPrerequisite> result = userService.getMissingPublishPrerequisites(user);
-
-        // 3. Assert
-        Assertions.assertEquals(EnumSet.of(PublishPrerequisite.CBU), result);
-    }
-
-    @Test
     public void testGetMissingPublishPrerequisitesWhenNoPickupSpotReturnsPickupSpots() {
-        // 1. Arrange — has a CBU but no pickup spot
+        // 1. Arrange — no pickup spot
         final User user = User.builder()
                 .id(1L).name("[N]").surname("[S]").email("u@example.com").password("[P]")
-                .cbu("1234567890123456789012")
                 .role(UserRole.USER).build();
         Mockito.when(pickupSpotService.userHasAnySpot(1L)).thenReturn(false);
 

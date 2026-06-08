@@ -3,6 +3,7 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.PublishPrerequisite;
 import ar.edu.itba.paw.services.PickupSpotService;
+import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.services.exceptions.PickupSpotInUseException;
@@ -17,6 +18,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,13 +38,22 @@ public class ProfileController {
     private final UserService userService;
     private final RentService rentService;
     private final PickupSpotService pickupSpotService;
+    private final ProductService productService;
 
     @Autowired
     public ProfileController(final UserService userService, final RentService rentService,
-                             final PickupSpotService pickupSpotService) {
+                             final PickupSpotService pickupSpotService,
+                             final ProductService productService) {
         this.userService = userService;
         this.rentService = rentService;
         this.pickupSpotService = pickupSpotService;
+        this.productService = productService;
+    }
+
+    // bankTransferObligation is server-supplied context for @CbuRemovable, never user input.
+    @InitBinder("updateCbuForm")
+    public void initUpdateCbuFormBinder(final WebDataBinder binder) {
+        binder.setDisallowedFields("bankTransferObligation");
     }
 
     // Method-level @ModelAttribute factories: invoked before every handler in this controller.
@@ -95,6 +107,12 @@ public class ProfileController {
         final UpdateCbuForm form = new UpdateCbuForm();
         if (loggedUser != null) {
             form.setCbu(loggedUser.getCbu());
+            // The CBU can't be removed while a product offers bank transfer or an unsettled
+            // bank-transfer rent still needs it. The controller only supplies the fact; @CbuRemovable
+            // owns the rule.
+            form.setBankTransferObligation(
+                    productService.providerOffersBankTransfer(loggedUser.getId())
+                            || rentService.providerHasUnsettledBankTransferRent(loggedUser.getId()));
         }
         return form;
     }
@@ -257,7 +275,8 @@ public class ProfileController {
         final ModelAndView mav = new ModelAndView("profile/index");
         final Set<PublishPrerequisite> missingPublish = userService.getMissingPublishPrerequisites(loggedUser);
         mav.addObject("missingPublishPickupSpots", missingPublish.contains(PublishPrerequisite.PICKUP_SPOTS));
-        mav.addObject("missingPublishCbu", missingPublish.contains(PublishPrerequisite.CBU));
+        // CBU is no longer a publish prerequisite (payment methods are chosen per-product), so the CBU
+        // section in the profile is a plain optional field — no "needs attention to publish" flag.
         mav.addObject("publishIntent", publishIntent && !missingPublish.isEmpty());
         mav.addObject("pickupSpots", pickupSpotService.findActiveByUserId(loggedUser.getId()));
         // Danger zone: the C1 rule (no soft delete while obligations are open) lives in the service.

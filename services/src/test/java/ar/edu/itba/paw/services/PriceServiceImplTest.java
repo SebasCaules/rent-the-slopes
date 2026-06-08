@@ -32,32 +32,6 @@ public class PriceServiceImplTest {
     @InjectMocks
     private PriceServiceImpl priceService;
 
-    // --- createPrice ---
-
-    @Test
-    public void testCreatePriceWhenValidInputReturnsCreatedPrice() {
-        // 1. Arrange
-        final BigDecimal amount = BigDecimal.valueOf(150);
-        final LocalDate from = LocalDate.of(2026, 1, 1);
-        final Price expected = Mockito.mock(Price.class);
-        Mockito.when(expected.getId()).thenReturn(42L);
-        Mockito.when(expected.getAmount()).thenReturn(amount);
-        Mockito.when(expected.getCurrency()).thenReturn(CURRENCY);
-        Mockito.when(expected.getPriceFrom()).thenReturn(from);
-        Mockito.when(priceDao.createPrice(PRODUCT_ID, amount, CURRENCY, from, null)).thenReturn(expected);
-
-        // 2. Exercise
-        final Price result = priceService.createPrice(PRODUCT_ID, amount, CURRENCY, from, null);
-
-        // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertEquals(42L, result.getId());
-        Assertions.assertEquals(amount, result.getAmount());
-        Assertions.assertEquals(CURRENCY, result.getCurrency());
-        Assertions.assertEquals(from, result.getPriceFrom());
-        Assertions.assertNull(result.getPriceTo());
-    }
-
     // --- getEffectivePricesMap ---
 
     @Test

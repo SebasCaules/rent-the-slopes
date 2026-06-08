@@ -92,11 +92,7 @@ public class ImageJpaDao implements ImageDao {
     public Optional<Image> findById(final Long id) {
         return Optional.ofNullable(em.find(Image.class, id));
     }
-
-    // TODO: once User is a Hibernate entity, replace grantAccess and hasAccess native queries
-    //       with @ManyToMany(fetch = LAZY) on Image.authorizedUsers — use em.getReference(User.class, userId)
-    //       for grants and JPQL "SELECT COUNT(u) > 0 FROM Image i JOIN i.authorizedUsers u WHERE ..." for hasAccess
-
+    
     @Override
     public void grantAccess(final Long imageId, final Long userId) {
         em.createNativeQuery("INSERT INTO image_access (image_id, user_id) VALUES (:imageId, :userId)")

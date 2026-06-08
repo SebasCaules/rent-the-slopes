@@ -166,12 +166,14 @@ public interface ProductService {
     Product adminForceResume(Long actorUserId, Long productId);
 
     /**
-     * Sets a product to UNDER_REVIEW as a preventive measure while a report is investigated.
+     * Sets the product targeted by the given report to UNDER_REVIEW as a preventive measure while
+     * the report is investigated. The product is derived authoritatively from the report (never from
+     * a client-supplied id) so an admin cannot start a review over a product unrelated to the report.
      * Snapshots the current status into status_before_review so it can be restored if the report
      * is rejected. Throws ConflictException if the product is already UNDER_REVIEW or DELETED.
      * Only callable from admin-protected endpoints.
      */
-    Product adminStartReview(Long actorUserId, Long productId, Long sourceReportId);
+    Product adminStartReview(Long actorUserId, Long sourceReportId);
 
     /**
      * Ends an administrative review and restores the previous status from status_before_review

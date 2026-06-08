@@ -9,7 +9,9 @@ import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.PickupSpot;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.RatingSummary;
+import ar.edu.itba.paw.models.Report;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.ReportReason;
 import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
@@ -56,6 +58,7 @@ public class ProductServiceImplTest {
 
     private static final Long PRODUCT_ID = 1L;
     private static final Long PROVIDER_ID = 10L;
+    private static final Long REPORT_ID = 42L;
     private static final Long OTHER_USER_ID = 20L;
     private static final Long SPOT_ID = 77L;
     private static final Long TEST_LOCATION_ID = 1L;
@@ -127,6 +130,12 @@ public class ProductServiceImplTest {
 
     private Image buildImage(final Long id) {
         return new Image(id, new byte[]{id.byteValue()});
+    }
+
+    // adminStartReview derives the product from the report; the test only needs report.getProduct().getId().
+    private Report buildReport(final Product product) {
+        final User reporter = User.withCredentials(OTHER_USER_ID, "[N]", "[S]", "reporter@test.com", "[P]", null);
+        return new Report(product, reporter, ReportReason.OTHER, "[COMMENT]", LOCATION_REQUESTED_AT);
     }
 
     // Pickup spots are hydrated on every single-product read and reconciled on create/update;
@@ -1444,6 +1453,7 @@ public class ProductServiceImplTest {
         final Product shell = buildShell(PRODUCT_ID);   // ACTIVE
         final Product afterUpdate = buildShell(PRODUCT_ID);
         afterUpdate.markUnderReview();                  // ACTIVE -> UNDER_REVIEW, snapshot=ACTIVE
+        Mockito.when(reportService.findById(REPORT_ID)).thenReturn(Optional.of(buildReport(shell)));
         Mockito.when(productDao.findById(PRODUCT_ID))
                 .thenReturn(Optional.of(shell))
                 .thenReturn(Optional.of(afterUpdate));
@@ -1452,7 +1462,7 @@ public class ProductServiceImplTest {
                 .thenReturn(1);
 
         // 2. Exercise
-        final Product result = productService.adminStartReview(99L, PRODUCT_ID, 42L);
+        final Product result = productService.adminStartReview(99L, REPORT_ID);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -1464,10 +1474,11 @@ public class ProductServiceImplTest {
     public void testAdminStartReviewWhenAlreadyUnderReviewThrowsConflict() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID, ProductStatus.UNDER_REVIEW);
+        Mockito.when(reportService.findById(REPORT_ID)).thenReturn(Optional.of(buildReport(shell)));
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
 
         // 2. Exercise
-        final Executable exercise = () -> productService.adminStartReview(99L, PRODUCT_ID, null);
+        final Executable exercise = () -> productService.adminStartReview(99L, REPORT_ID);
 
         // 3. Assert
         Assertions.assertThrows(
@@ -1478,10 +1489,11 @@ public class ProductServiceImplTest {
     public void testAdminStartReviewWhenDeletedThrowsConflict() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID, ProductStatus.DELETED);
+        Mockito.when(reportService.findById(REPORT_ID)).thenReturn(Optional.of(buildReport(shell)));
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
 
         // 2. Exercise
-        final Executable exercise = () -> productService.adminStartReview(99L, PRODUCT_ID, null);
+        final Executable exercise = () -> productService.adminStartReview(99L, REPORT_ID);
 
         // 3. Assert
         Assertions.assertThrows(
@@ -1492,13 +1504,14 @@ public class ProductServiceImplTest {
     public void testAdminStartReviewWhenRaceLosesThrowsConflict() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID);
+        Mockito.when(reportService.findById(REPORT_ID)).thenReturn(Optional.of(buildReport(shell)));
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
         Mockito.when(productDao.updateStatusAndSnapshot(
                         Mockito.eq(PRODUCT_ID), Mockito.any(), Mockito.any(), Mockito.any()))
                 .thenReturn(0);  // Another admin moved the product in parallel.
 
         // 2. Exercise
-        final Executable exercise = () -> productService.adminStartReview(99L, PRODUCT_ID, null);
+        final Executable exercise = () -> productService.adminStartReview(99L, REPORT_ID);
 
         // 3. Assert
         Assertions.assertThrows(

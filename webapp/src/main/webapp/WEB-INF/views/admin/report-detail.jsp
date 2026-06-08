@@ -105,7 +105,8 @@
                     <div class="report-hero__actions">
                         <c:url var="startReviewUrl" value="/admin/reports/${report.id}/start-review"/>
                         <form:form action="${startReviewUrl}" method="post" novalidate="novalidate">
-                            <input type="hidden" name="productId" value="${report.product.id}"/>
+                            <%-- productId is derived from the report inside the service (anti-IDOR);
+                                 nothing product-specific is submitted from the client. --%>
                             <paw:button text="${startReviewLabel}" variant="primary" size="md" type="submit"/>
                         </form:form>
                     </div>

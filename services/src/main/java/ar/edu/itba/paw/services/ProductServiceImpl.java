@@ -6,6 +6,7 @@ import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.PickupSpot;
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.Report;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.CatalogOrderBy;
 import ar.edu.itba.paw.models.enums.AdminActionTargetType;
@@ -616,8 +617,17 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    public Product adminStartReview(final Long actorUserId, final Long productId, final Long sourceReportId) {
+    public Product adminStartReview(final Long actorUserId, final Long sourceReportId) {
         // Ownership intentionally NOT checked: gated by /admin/** + hasRole("ADMIN").
+        // The product is derived from the report itself so the caller cannot point the review at an
+        // unrelated product (the controller used to forward a client-supplied productId — IDOR risk).
+        final Report report = reportService.findById(sourceReportId)
+                .orElseThrow(() -> new ResourceNotFoundException("Report not found: " + sourceReportId));
+        final Product reported = report.getProduct();
+        if (reported == null) {
+            throw new ResourceNotFoundException("Report " + sourceReportId + " has no associated product");
+        }
+        final Long productId = reported.getId();
         final Product product = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
         if (product.getStatus() == ProductStatus.UNDER_REVIEW) {

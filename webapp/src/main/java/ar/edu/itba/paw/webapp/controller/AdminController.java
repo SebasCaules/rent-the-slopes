@@ -166,11 +166,22 @@ public class AdminController {
     public ModelAndView deactivateUser(@PathVariable("userId") final Long targetUserId,
                                        @Valid @ModelAttribute("deactivateUserForm") final DeactivateUserForm form,
                                        final BindingResult br,
+                                       @RequestParam(value = "query", required = false) final String query,
+                                       @RequestParam(value = "page", required = false, defaultValue = "1") final int page,
                                        @ModelAttribute("loggedUser") final User loggedUser,
                                        final RedirectAttributes ra) {
         if (br.hasErrors()) {
-            ra.addFlashAttribute("adminDeactivateValidationError", true);
-            return new ModelAndView("redirect:/admin/users");
+            // Re-render the page (not a redirect) so <form:errors path="reason"/> shows the field error
+            // and the typed text survives; a redirect would drop the BindingResult. Mirror invite-admin
+            // / resolveReport: the sibling invite form must be present too, since both render together.
+            final ModelAndView mav = buildUsersView(query, page);
+            mav.addObject("inviteAdminForm", new InviteAdminForm());
+            // The modal action + email are normally wired by JS from the clicked chip; on a server
+            // re-render there is no chip, so forward the target so the view can re-open the modal.
+            mav.addObject("deactivateTargetUserId", targetUserId);
+            userService.findById(targetUserId)
+                    .ifPresent(target -> mav.addObject("deactivateTargetEmail", target.getEmail()));
+            return mav;
         }
         userService.deactivateUser(loggedUser.getId(), targetUserId, form.getReason());
         ra.addFlashAttribute("adminUserDeactivatedId", targetUserId);
@@ -426,11 +437,12 @@ public class AdminController {
 
     @PostMapping("/reports/{reportId}/start-review")
     public ModelAndView startReview(@PathVariable("reportId") final Long reportId,
-                                    @RequestParam("productId") final Long productId,
                                     @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
                                     final RedirectAttributes ra) {
-        productService.adminStartReview(loggedUser.getId(), productId, reportId);
-        ra.addFlashAttribute("adminReviewStartedProductId", productId);
+        // The product is derived from the report inside the service (never trusted from the request),
+        // so an admin cannot start a review over a product unrelated to this report.
+        final Product reviewed = productService.adminStartReview(loggedUser.getId(), reportId);
+        ra.addFlashAttribute("adminReviewStartedProductId", reviewed.getId());
         return new ModelAndView("redirect:/admin/reports/" + reportId);
     }
 

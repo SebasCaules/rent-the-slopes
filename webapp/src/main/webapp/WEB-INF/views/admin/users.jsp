@@ -78,11 +78,6 @@
         <spring:message code="admin.users.reactivate.flash.success" arguments="${adminUserReactivatedId}"/>
     </span>
 </c:if>
-<c:if test="${not empty adminDeactivateValidationError}">
-    <span class="d-none rts-flash" data-type="error">
-        <spring:message code="admin.users.deactivate.flash.validation"/>
-    </span>
-</c:if>
 
 <section class="section-secondary">
     <div class="container">
@@ -484,8 +479,19 @@
      aria-labelledby="deactivateUserModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4 position-relative">
+            <%-- action is normally set by JS from the clicked status chip's data-user-id. On a server
+                 re-render after a validation error there is no clicked chip, so the controller forwards
+                 deactivateTargetUserId and we wire the action (and re-open the modal) server-side. --%>
+            <c:set var="deactivateFormAction" value=""/>
+            <c:if test="${not empty deactivateTargetUserId}">
+                <c:url var="deactivateFormAction" value="/admin/users/${deactivateTargetUserId}/deactivate"/>
+            </c:if>
             <form:form modelAttribute="deactivateUserForm" method="post"
-                       action="" id="deactivateUserForm" cssClass="m-0" novalidate="novalidate">
+                       action="${deactivateFormAction}" id="deactivateUserForm" cssClass="m-0" novalidate="novalidate">
+                <%-- Preserve the search/page context across a deactivate validation error (the controller
+                     reads query+page as @RequestParam and re-renders buildUsersView with them). --%>
+                <input type="hidden" name="query" value="<c:out value='${query}'/>"/>
+                <input type="hidden" name="page" value="${usersPage.pageNumber}"/>
                 <button type="button" class="btn-close position-absolute modal-close-corner"
                         data-bs-dismiss="modal" aria-label="${closeLabel}"></button>
 
@@ -500,7 +506,7 @@
 
                 <div class="px-4 pt-3 pb-1 text-center">
                     <p class="feedback-modal__body mb-2"><c:out value="${deactivateIntroText}"/></p>
-                    <span class="admin-modal__email" id="deactivateUserModalEmail"></span>
+                    <span class="admin-modal__email" id="deactivateUserModalEmail"><c:out value="${deactivateTargetEmail}"/></span>
                 </div>
 
                 <div class="px-4 pt-3 pb-2">
@@ -559,6 +565,13 @@
             if (form) form.action = baseUrl + encodeURIComponent(userId) + '/deactivate';
             if (emailEl) emailEl.textContent = email;
         });
+        <%-- A validation error re-rendered the page server-side (action + email already wired by the
+             controller via deactivateTargetUserId). Re-open the modal so the field error is visible. --%>
+        <spring:hasBindErrors name="deactivateUserForm">
+        if (window.bootstrap && bootstrap.Modal) {
+            bootstrap.Modal.getOrCreateInstance(modal).show();
+        }
+        </spring:hasBindErrors>
     })();
 </script>
 

@@ -96,7 +96,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
   - **Dashboards de rents (service-side, espejo de `ProductViewServiceImpl.getViewHistory`):** `RentServiceImpl.buildRenterDashboardView`/`buildProviderDashboardView` clampean con `counts.get(category)` (ya fetcheado por `getDashboardCounts*` antes de la página → **cero query extra**; probado: el count por categoría usa el mismo `status IN :statuses` que el `total` del fetch). Helper `clampPageToLast`. Los métodos muertos `getRentsAsRenter/Provider` (sin consumidor en services) quedan fuera de scope.
   - **Tests:** 2 reescritos en `ReportJpaDaoTest` (scenarios 4/8 `ReturnsEmpty`→`ClampsToLastPage`) + 2 nuevos (`findByProductId`/`findAwaiting` clamp); 1 reescrito en `AdminActionJpaDaoTest` (`ThirdPageBeyondLast`→`ClampsToLastPage`); 2 nuevos en `RentServiceImplTest` (`buildRenter/ProviderDashboardView...ClampsToLastPage`, mocked). persistence 402 + services 430 PASS; webapp compila. History/Catalog ya tenían el clamp (M-05).
 
-### ☐ F-09 · `startReview` no valida `productId == report.product.id`
+### ☑ F-09 · `startReview` no valida `productId == report.product.id`
 - **Archivo:** [`webapp/.../controller/AdminController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AdminController.java):369-373
 - **Problema:** `startReview(@PathVariable reportId, @RequestParam("productId") productId, ...)` (verificado) pasa `productId` del cliente sin validar que coincida con `report.product.id` → admin puede iniciar review sobre un producto ajeno al reporte (rompe integridad del audit log + snapshot).
 - **Fix:** derivar `productId` del `report` cargado en el service; eliminar el `@RequestParam("productId")`.
@@ -108,7 +108,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 - **Fix:** early-return `if (product.getStatus()==target) return product;` + rechazar transiciones desde estados terminales con `ConflictException` (como `adminStartReview`).
 - **Fuente:** `docs/correcciones-cohorte.md` §4.1 #9 · audit `admin-panel-and-deactivation-audit.md`.
 
-### ☐ F-11 · `deactivateUser` pierde el `BindingResult`
+### ☑ F-11 · `deactivateUser` pierde el `BindingResult`
 - **Archivo:** [`webapp/.../controller/AdminController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AdminController.java):161-164
 - **Problema:** con errores de binding redirige a `/admin/users` → se pierde el `BindingResult` (solo toast genérico, sin field-errors). Si el admin escribe 501 chars en `reason`, no ve el error.
 - **Fix:** re-render de la vista `admin/users` con el `BindingResult` (como `resolveReport`/`bulkResolve`).

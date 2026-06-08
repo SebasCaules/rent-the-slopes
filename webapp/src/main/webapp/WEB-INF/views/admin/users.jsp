@@ -398,25 +398,21 @@
                                              The actions column keeps only the utility action that is NOT a
                                              state toggle — reset password — and only for active accounts
                                              (disabled users can't log in, so there is nothing to reset). --%>
-                                        <c:choose>
-                                            <c:when test="${u.enabled and not isSelf}">
-                                                <c:url var="resetUrl" value="/admin/users/${u.id}/reset-password"/>
-                                                <form action="${resetUrl}" method="post" class="admin-table__action-form">
-                                                    <paw:button text="${resetPasswordLabel}" variant="secondary" size="sm" type="submit"/>
-                                                </form>
-                                            </c:when>
-                                            <c:when test="${isSelf}">
-                                                <spring:message code="admin.users.action.resetPassword.self.aria" var="resetSelfAria"/>
-                                                <span class="admin-table__action-disabled" title="${resetSelfAria}" aria-disabled="true">
-                                                    <paw:button text="${resetPasswordLabel}" variant="secondary" size="sm" type="button" disabled="true"/>
-                                                </span>
-                                            </c:when>
-                                        </c:choose>
                                         <c:if test="${u.enabled}">
-                                            <c:url var="resetUrl" value="/admin/users/${u.id}/reset-password"/>
-                                            <form action="${resetUrl}" method="post" class="admin-table__action-form">
-                                                <paw:button text="${resetPasswordLabel}" variant="outline" size="sm" type="submit"/>
-                                            </form>
+                                            <c:choose>
+                                                <c:when test="${not isSelf}">
+                                                    <c:url var="resetUrl" value="/admin/users/${u.id}/reset-password"/>
+                                                    <form action="${resetUrl}" method="post" class="admin-table__action-form">
+                                                        <paw:button text="${resetPasswordLabel}" variant="outline" size="sm" type="submit"/>
+                                                    </form>
+                                                </c:when>
+                                                <c:otherwise>
+                                                    <spring:message code="admin.users.action.resetPassword.self.aria" var="resetSelfAria"/>
+                                                    <span class="admin-table__action-disabled" title="${resetSelfAria}" aria-disabled="true">
+                                                        <paw:button text="${resetPasswordLabel}" variant="outline" size="sm" type="button" disabled="true"/>
+                                                    </span>
+                                                </c:otherwise>
+                                            </c:choose>
                                         </c:if>
                                     </div>
                                 </td>

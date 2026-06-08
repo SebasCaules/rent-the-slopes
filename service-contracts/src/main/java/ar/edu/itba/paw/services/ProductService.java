@@ -121,7 +121,7 @@ public interface ProductService {
                           Long locationId, Condition condition, Size size,
                           String brand, Gender gender, Category category,
                           List<Long> existingImageOrder, List<byte[]> newImageBytes,
-                          BigDecimal price, ProductStatus status, List<SpecialPriceDto> specialPrices,
+                          BigDecimal price, List<SpecialPriceDto> specialPrices,
                           List<Long> selectedSpotIds, List<NewPickupSpotDto> newSpots);
 
     /**

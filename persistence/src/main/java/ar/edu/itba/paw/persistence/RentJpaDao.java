@@ -77,17 +77,15 @@ public class RentJpaDao implements RentDao {
     }
 
     @Override
-    public void updatePaymentImage(final Long rentId, final Image image) {
-        em.createQuery("UPDATE Rent r SET r.paymentImage = :image WHERE r.id = :id")
+    public void updatePaymentAndStatus(final Long rentId, final Image image,
+                                       final PaymentMethod paymentMethod, final RentStatus status) {
+        // Single round-trip for initiatePayment: payment proof image (null for CASH), method and
+        // status set together. Replaces the previous three separate UPDATEs.
+        em.createQuery("UPDATE Rent r SET r.paymentImage = :image, r.paymentMethod = :method, " +
+                "r.status = :status WHERE r.id = :id")
                 .setParameter("image", image)
-                .setParameter("id", rentId)
-                .executeUpdate();
-    }
-
-    @Override
-    public void updatePaymentMethod(final Long rentId, final PaymentMethod paymentMethod) {
-        em.createQuery("UPDATE Rent r SET r.paymentMethod = :method WHERE r.id = :id")
                 .setParameter("method", paymentMethod)
+                .setParameter("status", status)
                 .setParameter("id", rentId)
                 .executeUpdate();
     }

@@ -3,6 +3,7 @@ package ar.edu.itba.paw.services.dto;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.PaymentMethod;
+import ar.edu.itba.paw.models.enums.ProgressNodeState;
 import ar.edu.itba.paw.models.enums.RentStatus;
 
 import java.util.Collections;
@@ -40,8 +41,8 @@ public final class RentManageView {
     private final String pricePerDay;
     private final String totalPrice;
 
-    private final List<String> progressNodes;
-    private final List<String> progressConnectors;
+    private final List<ProgressNodeState> progressNodes;
+    private final List<Boolean> progressConnectors;
 
     public RentManageView(final Long rentId,
                           final RentStatus rentStatus,
@@ -63,8 +64,8 @@ public final class RentManageView {
                           final boolean canInitiateReturn,
                           final String pricePerDay,
                           final String totalPrice,
-                          final List<String> progressNodes,
-                          final List<String> progressConnectors) {
+                          final List<ProgressNodeState> progressNodes,
+                          final List<Boolean> progressConnectors) {
         this.rentId = rentId;
         this.rentStatus = rentStatus;
         this.paymentImageId = paymentImageId;
@@ -131,7 +132,7 @@ public final class RentManageView {
     public boolean isCanInitiateReturn() { return canInitiateReturn; }
     public String getPricePerDay() { return pricePerDay; }
     public String getTotalPrice() { return totalPrice; }
-    public List<String> getProgressNodes() { return progressNodes; }
-    public List<String> getProgressConnectors() { return progressConnectors; }
+    public List<ProgressNodeState> getProgressNodes() { return progressNodes; }
+    public List<Boolean> getProgressConnectors() { return progressConnectors; }
     public boolean isHistorical() { return rentStatus.isFinal(); }
 }

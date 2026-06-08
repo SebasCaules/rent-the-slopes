@@ -66,7 +66,9 @@ public class ProductJpaDaoTest {
     private static final Long POPULATOR_DELETED_PRODUCT_ID = 17L;
     private static final String POPULATOR_ACTIVE_PRODUCT_TITLE = "Campera Rossignol Hero";
 
-    private static final Long TOTAL_PRODUCTS_ALL_STATUSES = 35L;
+    // The admin product panel (findAllPaginated) hides DELETED products: populator has 35 rows total,
+    // products 17..34 (18 rows) are DELETED, so the admin sees 17 non-deleted products (1..16 + 35).
+    private static final Long TOTAL_NON_DELETED_PRODUCTS = 17L;
     private static final Long TOTAL_ACTIVE_PRODUCTS = 13L;
     // C-01: populator product 35 is ACTIVE but its provider (user 12) is disabled —
     // catalog queries must hide it, so TOTAL_ACTIVE_PRODUCTS stays at 13L.
@@ -129,15 +131,14 @@ public class ProductJpaDaoTest {
     // model no longer exposes it as a constant. The date-range filter tests below assert the full
     // (unpaginated) result set, so they set a page big enough to hold every matching product.
     private static final int CATALOG_PAGE_SIZE = 12;
-    // Large page used when the test needs all rows on a single page (e.g. checking that DELETED
-    // and PAUSED products are not filtered out by findAllPaginated).
+    // Large page used when the test needs all rows on a single page (e.g. checking that PAUSED
+    // products are kept but DELETED products are filtered out by findAllPaginated).
     private static final int LARGE_PAGE_SIZE = 50;
-    // All 35 populator products ordered newest-first (created_at DESC, id DESC).
-    // Product 35 has created_at=2099 so it comes first; the rest share 2020-01-01 and sort by id DESC.
-    private static final List<Long> ALL_PRODUCT_IDS_NEWEST_FIRST = List.of(
-            35L, 34L, 33L, 32L, 31L, 30L, 29L, 28L, 27L, 26L, 25L,
-            24L, 23L, 22L, 21L, 20L, 19L, 18L, 17L, 16L, 15L, 14L,
-            13L, 12L, 11L, 10L, 9L, 8L, 7L, 6L, 5L, 4L, 3L, 2L, 1L);
+    // The 17 non-DELETED populator products ordered newest-first (created_at DESC, id DESC), i.e. exactly
+    // what the admin panel shows. Product 35 has created_at=2099 so it comes first; the rest share
+    // 2020-01-01 and sort by id DESC. DELETED products (17..34) are excluded by findAllPaginated.
+    private static final List<Long> NON_DELETED_PRODUCT_IDS_NEWEST_FIRST = List.of(
+            35L, 16L, 15L, 14L, 13L, 12L, 11L, 10L, 9L, 8L, 7L, 6L, 5L, 4L, 3L, 2L, 1L);
 
     // Review-summary fixtures used by the catalog rating sort/filter tests (in-SQL subquery).
     // populator: reviews 1,2,3 -> rents 1,2,3 -> product 1, ratings 3/5/4 -> avg 4.0. Product 2 has
@@ -643,18 +644,17 @@ public class ProductJpaDaoTest {
     }
 
     @Test
-    public void testFindAllPaginatedReturnsNewestFirstAcrossAllStatuses() {
-        // 1. Arrange — populator has 35 products total (ids 1..35) including PAUSED + DELETED
-        //              plus product 35 (ACTIVE owned by disabled provider).
-        //              Newest-first means ids 35, 34 on page 1 with pageSize=2.
+    public void testFindAllPaginatedReturnsNewestFirstExcludingDeleted() {
+        // 1. Arrange — admin panel hides DELETED (ids 17..34); the 17 non-deleted products are
+        //              1..16 (ACTIVE/PAUSED) + 35 (ACTIVE). Newest-first means ids 35, 16 on page 1.
         final int pageNumber = 1;
-        final List<Long> expectedProductIds = List.of(35L, 34L);
+        final List<Long> expectedProductIds = List.of(35L, 16L);
 
         // 2. Exercise
         final Page<Product> result = productDao.findAllPaginated(pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertEquals(TOTAL_PRODUCTS_ALL_STATUSES, result.getTotalCount());
+        Assertions.assertEquals(TOTAL_NON_DELETED_PRODUCTS, result.getTotalCount());
         Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
         Assertions.assertEquals(pageNumber, result.getPageNumber());
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
@@ -662,30 +662,33 @@ public class ProductJpaDaoTest {
 
     @Test
     public void testFindAllPaginatedSecondPageReturnsRemaining() {
-        // 1. Arrange
+        // 1. Arrange — second page of the non-deleted set ordered newest-first (35, 16, 15, 14, ...).
         final int pageNumber = 2;
-        final List<Long> expectedProductIds = List.of(33L, 32L);
+        final List<Long> expectedProductIds = List.of(15L, 14L);
 
         // 2. Exercise
         final Page<Product> result = productDao.findAllPaginated(pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertEquals(TOTAL_PRODUCTS_ALL_STATUSES, result.getTotalCount());
+        Assertions.assertEquals(TOTAL_NON_DELETED_PRODUCTS, result.getTotalCount());
         Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
     }
 
     @Test
-    public void testFindAllPaginatedIncludesDeletedAndPausedStatuses() {
-        // 1. Arrange — id 14 is PAUSED, id 17 is DELETED in populator
+    public void testFindAllPaginatedIncludesPausedButExcludesDeleted() {
+        // 1. Arrange — id 14 is PAUSED (must appear), id 17 is DELETED (must NOT appear). A single large
+        //              page holds the full non-deleted result set so the exact ordered IDs can be asserted.
         final int pageNumber = 1;
 
         // 2. Exercise
         final Page<Product> result = productDao.findAllPaginated(pageNumber, LARGE_PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertEquals(TOTAL_PRODUCTS_ALL_STATUSES, result.getTotalCount());
-        Assertions.assertEquals(ALL_PRODUCT_IDS_NEWEST_FIRST,
-                result.getContent().stream().map(Product::getId).collect(Collectors.toList()));
+        final List<Long> resultIds = result.getContent().stream().map(Product::getId).collect(Collectors.toList());
+        Assertions.assertEquals(TOTAL_NON_DELETED_PRODUCTS, result.getTotalCount());
+        Assertions.assertEquals(NON_DELETED_PRODUCT_IDS_NEWEST_FIRST, resultIds);
+        Assertions.assertTrue(resultIds.contains(POPULATOR_PAUSED_PRODUCT_ID));
+        Assertions.assertFalse(resultIds.contains(POPULATOR_DELETED_PRODUCT_ID));
     }
 
     @Test

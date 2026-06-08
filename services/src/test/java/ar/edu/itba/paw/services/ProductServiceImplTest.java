@@ -109,11 +109,18 @@ public class ProductServiceImplTest {
     }
 
     private Product buildShell(final Long id, final Long providerId) {
+        return buildShell(id, providerId, ProductStatus.ACTIVE);
+    }
+
+    // Constructs a fixture in an explicit status (statusBeforeReview stays null, as the constructor
+    // never sets it). Used where the fixture's starting state is not reachable through a single domain
+    // verb — e.g. the UNDER_REVIEW-with-null-snapshot data-corruption case.
+    private Product buildShell(final Long id, final Long providerId, final ProductStatus status) {
         final User provider = User.withCredentials(providerId, "[N]", "[S]", "provider@test.com", "[P]", null);
         return new Product(id, provider, "[TITLE]", "[DESC]",
                 new Location("[LOC]", "[REGION]", "[SLUG]", LOCATION_REQUESTED_AT), Condition.NEW, Size.M,
                 "[BRAND]", Gender.MEN, Category.JACKET,
-                ProductStatus.ACTIVE, Collections.emptyList(), null, null, Collections.emptyList());
+                status, Collections.emptyList(), null, null, Collections.emptyList());
     }
 
     private Image buildImage(final Long id) {
@@ -633,7 +640,7 @@ public class ProductServiceImplTest {
         final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
-                ProductStatus.ACTIVE, Collections.emptyList(),
+                Collections.emptyList(),
                 Collections.emptyList(), Collections.emptyList());
 
         // 3. Assert
@@ -656,7 +663,7 @@ public class ProductServiceImplTest {
         final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), Collections.emptyList(), UPDATED_AMOUNT,
-                ProductStatus.ACTIVE, Collections.emptyList(),
+                Collections.emptyList(),
                 Collections.emptyList(), Collections.emptyList());
 
         // 3. Assert
@@ -682,7 +689,7 @@ public class ProductServiceImplTest {
         final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
-                ProductStatus.ACTIVE, List.of(specialPriceDto),
+                List.of(specialPriceDto),
                 Collections.emptyList(), Collections.emptyList());
 
         // 3. Assert
@@ -711,7 +718,7 @@ public class ProductServiceImplTest {
         final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), Collections.emptyList(), DEFAULT_AMOUNT,
-                ProductStatus.ACTIVE, Collections.emptyList(),
+                Collections.emptyList(),
                 Collections.emptyList(), Collections.emptyList());
 
         // 3. Assert
@@ -743,7 +750,7 @@ public class ProductServiceImplTest {
         final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 Collections.emptyList(), Collections.emptyList(), UPDATED_AMOUNT,
-                ProductStatus.ACTIVE, Collections.emptyList(),
+                Collections.emptyList(),
                 Collections.emptyList(), Collections.emptyList());
 
         // 3. Assert
@@ -764,7 +771,7 @@ public class ProductServiceImplTest {
         final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 existingOrder, newImages, DEFAULT_AMOUNT,
-                ProductStatus.ACTIVE, Collections.emptyList(),
+                Collections.emptyList(),
                 Collections.emptyList(), Collections.emptyList());
 
         // 3. Assert
@@ -1211,8 +1218,7 @@ public class ProductServiceImplTest {
     @Test
     public void testAdminForceResumeWhenProductIsPausedReturnsProduct() {
         // 1. Arrange — a PAUSED product is the resumable case
-        final Product product = buildShell(PRODUCT_ID);
-        product.setStatus(ProductStatus.PAUSED);
+        final Product product = buildShell(PRODUCT_ID, PROVIDER_ID, ProductStatus.PAUSED);
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
 
         // 2. Exercise
@@ -1236,8 +1242,7 @@ public class ProductServiceImplTest {
     @Test
     public void testAdminForcePauseWhenAlreadyPausedIsIdempotent() {
         // 1. Arrange — already paused: a double-POST must be a no-op (no re-pause)
-        final Product product = buildShell(PRODUCT_ID);
-        product.setStatus(ProductStatus.PAUSED);
+        final Product product = buildShell(PRODUCT_ID, PROVIDER_ID, ProductStatus.PAUSED);
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
 
         // 2. Exercise
@@ -1250,8 +1255,7 @@ public class ProductServiceImplTest {
     @Test
     public void testAdminForcePauseWhenDeletedThrowsConflict() {
         // 1. Arrange — DELETED is terminal, cannot be paused
-        final Product product = buildShell(PRODUCT_ID);
-        product.setStatus(ProductStatus.DELETED);
+        final Product product = buildShell(PRODUCT_ID, PROVIDER_ID, ProductStatus.DELETED);
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
 
         // 2. Exercise & 3. Assert
@@ -1275,8 +1279,7 @@ public class ProductServiceImplTest {
     @Test
     public void testAdminForceResumeWhenDeletedThrowsConflict() {
         // 1. Arrange — DELETED is terminal, cannot be resumed
-        final Product product = buildShell(PRODUCT_ID);
-        product.setStatus(ProductStatus.DELETED);
+        final Product product = buildShell(PRODUCT_ID, PROVIDER_ID, ProductStatus.DELETED);
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
 
         // 2. Exercise & 3. Assert
@@ -1439,11 +1442,9 @@ public class ProductServiceImplTest {
         // 1. Arrange — exact-arg stub: updateStatusAndSnapshot only matches when the service
         // forwards (UNDER_REVIEW, snapshot=ACTIVE, expected=ACTIVE). The re-read after the update
         // returns the post-update shell so the test asserts the new status via the return value.
-        final Product shell = buildShell(PRODUCT_ID);
-        shell.setStatus(ProductStatus.ACTIVE);
+        final Product shell = buildShell(PRODUCT_ID);   // ACTIVE
         final Product afterUpdate = buildShell(PRODUCT_ID);
-        afterUpdate.setStatus(ProductStatus.UNDER_REVIEW);
-        afterUpdate.setStatusBeforeReview(ProductStatus.ACTIVE);
+        afterUpdate.markUnderReview();                  // ACTIVE -> UNDER_REVIEW, snapshot=ACTIVE
         Mockito.when(productDao.findById(PRODUCT_ID))
                 .thenReturn(Optional.of(shell))
                 .thenReturn(Optional.of(afterUpdate));
@@ -1463,8 +1464,7 @@ public class ProductServiceImplTest {
     @Test
     public void testAdminStartReviewWhenAlreadyUnderReviewThrowsConflict() {
         // 1. Arrange
-        final Product shell = buildShell(PRODUCT_ID);
-        shell.setStatus(ProductStatus.UNDER_REVIEW);
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID, ProductStatus.UNDER_REVIEW);
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
 
         // 2. Exercise
@@ -1478,8 +1478,7 @@ public class ProductServiceImplTest {
     @Test
     public void testAdminStartReviewWhenDeletedThrowsConflict() {
         // 1. Arrange
-        final Product shell = buildShell(PRODUCT_ID);
-        shell.setStatus(ProductStatus.DELETED);
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID, ProductStatus.DELETED);
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
 
         // 2. Exercise
@@ -1513,10 +1512,8 @@ public class ProductServiceImplTest {
         // forwards (restore=ACTIVE, snapshot=null, expected=UNDER_REVIEW). The re-read returns
         // the restored shell so the assertion checks observable state via the return value.
         final Product shell = buildShell(PRODUCT_ID);
-        shell.setStatus(ProductStatus.UNDER_REVIEW);
-        shell.setStatusBeforeReview(ProductStatus.ACTIVE);
-        final Product afterUpdate = buildShell(PRODUCT_ID);
-        afterUpdate.setStatus(ProductStatus.ACTIVE);
+        shell.markUnderReview();                        // ACTIVE -> UNDER_REVIEW, snapshot=ACTIVE
+        final Product afterUpdate = buildShell(PRODUCT_ID);   // ACTIVE
         Mockito.when(productDao.findById(PRODUCT_ID))
                 .thenReturn(Optional.of(shell))
                 .thenReturn(Optional.of(afterUpdate));
@@ -1535,11 +1532,9 @@ public class ProductServiceImplTest {
     @Test
     public void testAdminEndReviewWhenWasPausedRestoresPaused() {
         // 1. Arrange — exact-arg stub: only matches when the service forwards restore=PAUSED.
-        final Product shell = buildShell(PRODUCT_ID);
-        shell.setStatus(ProductStatus.UNDER_REVIEW);
-        shell.setStatusBeforeReview(ProductStatus.PAUSED);
-        final Product afterUpdate = buildShell(PRODUCT_ID);
-        afterUpdate.setStatus(ProductStatus.PAUSED);
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID, ProductStatus.PAUSED);
+        shell.markUnderReview();                        // PAUSED -> UNDER_REVIEW, snapshot=PAUSED
+        final Product afterUpdate = buildShell(PRODUCT_ID, PROVIDER_ID, ProductStatus.PAUSED);
         Mockito.when(productDao.findById(PRODUCT_ID))
                 .thenReturn(Optional.of(shell))
                 .thenReturn(Optional.of(afterUpdate));
@@ -1557,12 +1552,10 @@ public class ProductServiceImplTest {
     @Test
     public void testAdminEndReviewWhenSnapshotNullDefaultsToActive() {
         // 1. Arrange — UNDER_REVIEW with null snapshot (data corruption fallback). Exact-arg stub
-        // proves the service defaulted restore=ACTIVE.
-        final Product shell = buildShell(PRODUCT_ID);
-        shell.setStatus(ProductStatus.UNDER_REVIEW);
-        // statusBeforeReview is null by default.
-        final Product afterUpdate = buildShell(PRODUCT_ID);
-        afterUpdate.setStatus(ProductStatus.ACTIVE);
+        // proves the service defaulted restore=ACTIVE. Built directly in UNDER_REVIEW via the
+        // constructor so statusBeforeReview stays null (markUnderReview would snapshot it instead).
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID, ProductStatus.UNDER_REVIEW);
+        final Product afterUpdate = buildShell(PRODUCT_ID);   // ACTIVE
         Mockito.when(productDao.findById(PRODUCT_ID))
                 .thenReturn(Optional.of(shell))
                 .thenReturn(Optional.of(afterUpdate));
@@ -1594,8 +1587,7 @@ public class ProductServiceImplTest {
     @Test
     public void testUpdateStatusByProviderWhenUnderReviewThrowsConflict() {
         // 1. Arrange — provider tries to flip status while admin has it under review.
-        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
-        shell.setStatus(ProductStatus.UNDER_REVIEW);
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID, ProductStatus.UNDER_REVIEW);
         // updateStatus reads only the shell (findById) to evaluate the under-review guard.
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
 

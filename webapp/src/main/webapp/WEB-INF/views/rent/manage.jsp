@@ -56,18 +56,54 @@
     <span class="d-none rts-flash" data-type="success"><c:out value="${replySentTitle}"/></span>
 </c:if>
 
-<%-- Progress bar: node and connector states are computed in the service. --%>
+<%-- Progress bar: the service computes each node's lifecycle state (ProgressNodeState enum:
+     DONE/ACTIVE/FUTURE/ERROR) and each connector's done flag. The view owns the enum -> CSS-class
+     mapping below, so no presentation token lives in the service. The rest of this page consumes
+     the resulting pStepN string ('done'/'active'/'future'/'error') and pConnN boolean. --%>
 <c:set var="rentStatus" value="${view.rentStatus}"/>
 <spring:message code="manage.progress.step1" var="progressStep1"/>
 <spring:message code="manage.progress.step2" var="progressStep2"/>
 <spring:message code="manage.progress.step3" var="progressStep3"/>
 <spring:message code="manage.progress.step4" var="progressStep4"/>
 <spring:message code="manage.progress.step5" var="progressStep5"/>
-<c:set var="pStep1" value="${view.progressNodes[0]}"/>
-<c:set var="pStep2" value="${view.progressNodes[1]}"/>
-<c:set var="pStep3" value="${view.progressNodes[2]}"/>
-<c:set var="pStep4" value="${view.progressNodes[3]}"/>
-<c:set var="pStep5" value="${view.progressNodes[4]}"/>
+<%-- enum -> CSS class. Explicit <c:choose> per node so the CSS tokens are not coupled to the
+     enum name. One mapping fragment, reused for the five nodes via a request-scope param. --%>
+<c:set var="nodeState0" value="${view.progressNodes[0]}"/>
+<c:choose>
+    <c:when test="${nodeState0 == 'DONE'}"><c:set var="pStep1" value="done"/></c:when>
+    <c:when test="${nodeState0 == 'ACTIVE'}"><c:set var="pStep1" value="active"/></c:when>
+    <c:when test="${nodeState0 == 'ERROR'}"><c:set var="pStep1" value="error"/></c:when>
+    <c:otherwise><c:set var="pStep1" value="future"/></c:otherwise>
+</c:choose>
+<c:set var="nodeState1" value="${view.progressNodes[1]}"/>
+<c:choose>
+    <c:when test="${nodeState1 == 'DONE'}"><c:set var="pStep2" value="done"/></c:when>
+    <c:when test="${nodeState1 == 'ACTIVE'}"><c:set var="pStep2" value="active"/></c:when>
+    <c:when test="${nodeState1 == 'ERROR'}"><c:set var="pStep2" value="error"/></c:when>
+    <c:otherwise><c:set var="pStep2" value="future"/></c:otherwise>
+</c:choose>
+<c:set var="nodeState2" value="${view.progressNodes[2]}"/>
+<c:choose>
+    <c:when test="${nodeState2 == 'DONE'}"><c:set var="pStep3" value="done"/></c:when>
+    <c:when test="${nodeState2 == 'ACTIVE'}"><c:set var="pStep3" value="active"/></c:when>
+    <c:when test="${nodeState2 == 'ERROR'}"><c:set var="pStep3" value="error"/></c:when>
+    <c:otherwise><c:set var="pStep3" value="future"/></c:otherwise>
+</c:choose>
+<c:set var="nodeState3" value="${view.progressNodes[3]}"/>
+<c:choose>
+    <c:when test="${nodeState3 == 'DONE'}"><c:set var="pStep4" value="done"/></c:when>
+    <c:when test="${nodeState3 == 'ACTIVE'}"><c:set var="pStep4" value="active"/></c:when>
+    <c:when test="${nodeState3 == 'ERROR'}"><c:set var="pStep4" value="error"/></c:when>
+    <c:otherwise><c:set var="pStep4" value="future"/></c:otherwise>
+</c:choose>
+<c:set var="nodeState4" value="${view.progressNodes[4]}"/>
+<c:choose>
+    <c:when test="${nodeState4 == 'DONE'}"><c:set var="pStep5" value="done"/></c:when>
+    <c:when test="${nodeState4 == 'ACTIVE'}"><c:set var="pStep5" value="active"/></c:when>
+    <c:when test="${nodeState4 == 'ERROR'}"><c:set var="pStep5" value="error"/></c:when>
+    <c:otherwise><c:set var="pStep5" value="future"/></c:otherwise>
+</c:choose>
+<%-- connectors: service emits a boolean "done" per connector; pConnN stays boolean. --%>
 <c:set var="pConn1" value="${view.progressConnectors[0]}"/>
 <c:set var="pConn2" value="${view.progressConnectors[1]}"/>
 <c:set var="pConn3" value="${view.progressConnectors[2]}"/>
@@ -289,7 +325,7 @@
                     </c:otherwise>
                 </c:choose>
 
-                <div class="rent-progress__connector${not empty pConn1 ? ' rent-progress__connector--done' : ''}"></div>
+                <div class="rent-progress__connector${pConn1 ? ' rent-progress__connector--done' : ''}"></div>
 
                 <!-- Step 2: Aprobación -->
                 <c:set var="step2Selectable" value="${pStep2 == 'done' or pStep2 == 'error' or pStep2 == 'active'}"/>
@@ -319,7 +355,7 @@
                     </c:otherwise>
                 </c:choose>
 
-                <div class="rent-progress__connector${not empty pConn2 ? ' rent-progress__connector--done' : ''}"></div>
+                <div class="rent-progress__connector${pConn2 ? ' rent-progress__connector--done' : ''}"></div>
 
                 <!-- Step 3: Pago / Comprobante -->
                 <c:set var="step3Selectable" value="${pStep3 == 'done' or pStep3 == 'error' or pStep3 == 'active'}"/>
@@ -349,7 +385,7 @@
                     </c:otherwise>
                 </c:choose>
 
-                <div class="rent-progress__connector${not empty pConn3 ? ' rent-progress__connector--done' : ''}"></div>
+                <div class="rent-progress__connector${pConn3 ? ' rent-progress__connector--done' : ''}"></div>
 
                 <!-- Step 4: Pago aceptado -->
                 <c:set var="step4Selectable" value="${pStep4 == 'done' or pStep4 == 'error' or pStep4 == 'active'}"/>
@@ -379,7 +415,7 @@
                     </c:otherwise>
                 </c:choose>
 
-                <div class="rent-progress__connector${not empty pConn4 ? ' rent-progress__connector--done' : ''}"></div>
+                <div class="rent-progress__connector${pConn4 ? ' rent-progress__connector--done' : ''}"></div>
 
                 <!-- Step 5: Devolución -->
                 <c:set var="step5Selectable" value="${pStep5 == 'done' or pStep5 == 'error' or pStep5 == 'active'}"/>

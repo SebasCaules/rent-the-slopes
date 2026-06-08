@@ -9,6 +9,7 @@ import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.FinishedDashboardRow;
 import ar.edu.itba.paw.models.enums.PaymentMethod;
 import ar.edu.itba.paw.models.enums.ProductStatus;
+import ar.edu.itba.paw.models.enums.ProgressNodeState;
 import ar.edu.itba.paw.models.enums.RentDashboardCategory;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.RentDao;
@@ -258,16 +259,15 @@ public class RentServiceImpl implements RentService{
 
         if (method == PaymentMethod.UPLOAD) {
             final Image image = imageService.createRestrictedImage(paymentProofBytes, renterId, providerId);
-            rentDao.updatePaymentImage(rentId, image);
-            rentDao.updatePaymentMethod(rentId, PaymentMethod.UPLOAD);
-            rentDao.updateStatus(rentId, RentStatus.PAYMENT_PENDING);
+            // Single DAO write: payment image + method + status in one round-trip.
+            rentDao.updatePaymentAndStatus(rentId, image, PaymentMethod.UPLOAD, RentStatus.PAYMENT_PENDING);
             LOGGER.info("Rent transitioned rentId={} {} -> {} (method=UPLOAD paymentImageId={} renterId={} providerId={})",
                     rentId, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING, image.getId(),
                     renterId, providerId);
         } else {
             // CASH — escape hatch when provider has no CBU. No image, no validation of bytes.
-            rentDao.updatePaymentMethod(rentId, PaymentMethod.CASH);
-            rentDao.updateStatus(rentId, RentStatus.PAYMENT_PENDING);
+            // Single DAO write: no image + method + status in one round-trip.
+            rentDao.updatePaymentAndStatus(rentId, null, PaymentMethod.CASH, RentStatus.PAYMENT_PENDING);
             LOGGER.info("Rent transitioned rentId={} {} -> {} (method=CASH renterId={} providerId={})",
                     rentId, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING, renterId, providerId);
         }
@@ -685,38 +685,49 @@ public class RentServiceImpl implements RentService{
         return t.isEmpty() ? null : t;
     }
 
+    /**
+     * Computes the per-node lifecycle state of the rent progress stepper. The result is a domain
+     * description ({@link ProgressNodeState} per node, boolean "done" per connector) — NOT CSS
+     * classes. The view (manage.jsp) maps each {@link ProgressNodeState} to its presentation class.
+     */
     private static ProgressBar computeProgressBar(final RentStatus status) {
-        String n1 = "future", n2 = "future", n3 = "future", n4 = "future", n5 = "future";
-        String c1 = "",       c2 = "",       c3 = "",       c4 = "";
+        ProgressNodeState n1 = ProgressNodeState.FUTURE, n2 = ProgressNodeState.FUTURE,
+                n3 = ProgressNodeState.FUTURE, n4 = ProgressNodeState.FUTURE, n5 = ProgressNodeState.FUTURE;
+        boolean c1 = false, c2 = false, c3 = false, c4 = false;
         switch (status) {
             case PENDING:
-                n1 = "active"; break;
+                n1 = ProgressNodeState.ACTIVE; break;
             case APPROVED:
-                n1 = "done"; c1 = "done"; n2 = "active"; break;
+                n1 = ProgressNodeState.DONE; c1 = true; n2 = ProgressNodeState.ACTIVE; break;
             case PAYMENT_PENDING:
-                n1 = "done"; c1 = "done"; n2 = "done"; c2 = "done"; n3 = "active"; break;
+                n1 = ProgressNodeState.DONE; c1 = true; n2 = ProgressNodeState.DONE; c2 = true;
+                n3 = ProgressNodeState.ACTIVE; break;
             case PAYMENT_ACCEPTED:
-                n1 = "done"; c1 = "done"; n2 = "done"; c2 = "done";
-                n3 = "done"; c3 = "done"; n4 = "active"; break;
+                n1 = ProgressNodeState.DONE; c1 = true; n2 = ProgressNodeState.DONE; c2 = true;
+                n3 = ProgressNodeState.DONE; c3 = true; n4 = ProgressNodeState.ACTIVE; break;
             case RETURN_PENDING:
-                n1 = "done"; c1 = "done"; n2 = "done"; c2 = "done";
-                n3 = "done"; c3 = "done"; n4 = "done"; c4 = "done"; n5 = "active"; break;
+                n1 = ProgressNodeState.DONE; c1 = true; n2 = ProgressNodeState.DONE; c2 = true;
+                n3 = ProgressNodeState.DONE; c3 = true; n4 = ProgressNodeState.DONE; c4 = true;
+                n5 = ProgressNodeState.ACTIVE; break;
             case RETURNED:
-                n1 = "done"; c1 = "done"; n2 = "done"; c2 = "done";
-                n3 = "done"; c3 = "done"; n4 = "done"; c4 = "done"; n5 = "done"; break;
+                n1 = ProgressNodeState.DONE; c1 = true; n2 = ProgressNodeState.DONE; c2 = true;
+                n3 = ProgressNodeState.DONE; c3 = true; n4 = ProgressNodeState.DONE; c4 = true;
+                n5 = ProgressNodeState.DONE; break;
             case REJECTED:
-                n1 = "done"; c1 = "done"; n2 = "error"; break;
+                n1 = ProgressNodeState.DONE; c1 = true; n2 = ProgressNodeState.ERROR; break;
             case CANCELLED:
-                n1 = "done"; c1 = "done"; n2 = "done"; c2 = "done"; n3 = "error"; break;
+                n1 = ProgressNodeState.DONE; c1 = true; n2 = ProgressNodeState.DONE; c2 = true;
+                n3 = ProgressNodeState.ERROR; break;
             case PAYMENT_CANCELLED:
             case PAYMENT_EXPIRED:
             case PAYMENT_ACCEPTANCE_EXPIRED:
             case EXPIRED:
-                n1 = "done"; c1 = "done"; n2 = "done"; c2 = "done";
-                n3 = "done"; c3 = "done"; n4 = "error"; break;
+                n1 = ProgressNodeState.DONE; c1 = true; n2 = ProgressNodeState.DONE; c2 = true;
+                n3 = ProgressNodeState.DONE; c3 = true; n4 = ProgressNodeState.ERROR; break;
             case RETURN_LATE:
-                n1 = "done"; c1 = "done"; n2 = "done"; c2 = "done";
-                n3 = "done"; c3 = "done"; n4 = "done"; c4 = "done"; n5 = "error"; break;
+                n1 = ProgressNodeState.DONE; c1 = true; n2 = ProgressNodeState.DONE; c2 = true;
+                n3 = ProgressNodeState.DONE; c3 = true; n4 = ProgressNodeState.DONE; c4 = true;
+                n5 = ProgressNodeState.ERROR; break;
             default:
                 break;
         }
@@ -724,9 +735,9 @@ public class RentServiceImpl implements RentService{
     }
 
     private static final class ProgressBar {
-        final List<String> nodes;
-        final List<String> connectors;
-        ProgressBar(final List<String> nodes, final List<String> connectors) {
+        final List<ProgressNodeState> nodes;
+        final List<Boolean> connectors;
+        ProgressBar(final List<ProgressNodeState> nodes, final List<Boolean> connectors) {
             this.nodes = nodes;
             this.connectors = connectors;
         }

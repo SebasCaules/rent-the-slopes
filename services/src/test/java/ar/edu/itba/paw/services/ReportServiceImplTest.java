@@ -41,10 +41,17 @@ public class ReportServiceImplTest {
     private ReportServiceImpl reportService;
 
     private Product buildProduct(final Long productId, final Long providerId) {
+        return buildProduct(productId, providerId, null);
+    }
+
+    // Overload that fixes the product's status (statusBeforeReview stays null). Used where the test
+    // exercises a status-dependent guard (UNDER_REVIEW / DELETED) instead of mutating it after build.
+    private Product buildProduct(final Long productId, final Long providerId,
+                                 final ar.edu.itba.paw.models.enums.ProductStatus status) {
         final User provider = User.builder().id(providerId).name("[PROVIDER]").surname("[S]")
                 .email("provider@example.com").password("[P]").role(UserRole.USER).build();
         return new Product(productId, provider, "[TITLE]", "[DESC]", null, null, null,
-                "[BRAND]", null, null, null, null, null, null, null);
+                "[BRAND]", null, null, status, null, null, null, null);
     }
 
     private User buildUser(final Long id, final String email) {
@@ -167,8 +174,8 @@ public class ReportServiceImplTest {
         final Long reportId = 11L;
         final Long adminId = 1L;
         final Long productId = 200L;
-        final Product product = buildProduct(productId, 99L);
-        product.setStatus(ar.edu.itba.paw.models.enums.ProductStatus.UNDER_REVIEW);
+        final Product product = buildProduct(productId, 99L,
+                ar.edu.itba.paw.models.enums.ProductStatus.UNDER_REVIEW);
         final User reporter = buildUser(5L, "rep@example.com");
         final User admin = buildUser(adminId, "admin@example.com");
         final Report report = new Report(product, reporter, ReportReason.OTHER, null, CREATED_AT);
@@ -435,8 +442,8 @@ public class ReportServiceImplTest {
         // the result returned and the persisted state of each report.
         final Long adminId = 1L;
         final Long productId = 203L;
-        final Product product = buildProduct(productId, 99L);
-        product.setStatus(ar.edu.itba.paw.models.enums.ProductStatus.UNDER_REVIEW);
+        final Product product = buildProduct(productId, 99L,
+                ar.edu.itba.paw.models.enums.ProductStatus.UNDER_REVIEW);
         final User admin = buildUser(adminId, "admin@example.com");
         final User reporter = buildUser(5L, "r@example.com");
         final java.util.List<Report> pending = java.util.Arrays.asList(
@@ -551,8 +558,8 @@ public class ReportServiceImplTest {
         // 1. Arrange
         final Long productId = 100L;
         final Long reporterUserId = 5L;
-        final Product product = buildProduct(productId, 99L);
-        product.setStatus(ar.edu.itba.paw.models.enums.ProductStatus.DELETED);
+        final Product product = buildProduct(productId, 99L,
+                ar.edu.itba.paw.models.enums.ProductStatus.DELETED);
         Mockito.when(productService.getProductById(productId)).thenReturn(product);
 
         // 2. Exercise & 3. Assert — no action is possible on a deleted product.

@@ -411,19 +411,43 @@ public class RentJpaDaoTest {
     }
 
     @Test
-    public void testUpdatePaymentImageUpdatesPaymentImage() {
-        // 1. Arrange
+    public void testUpdatePaymentAndStatusWhenUploadPersistsImageMethodAndStatus() {
+        // 1. Arrange — UPLOAD flow: payment proof image + method + status set in one write.
         final Long rentId = POPULATOR_RENT_ID;
         final Long imageId = POPULATOR_IMAGE_ID;
         final Image image = em.find(Image.class, imageId);
+        final PaymentMethod method = PaymentMethod.UPLOAD;
+        final RentStatus status = RentStatus.PAYMENT_PENDING;
 
         // 2. Exercise
-        rentDao.updatePaymentImage(rentId, image);
+        rentDao.updatePaymentAndStatus(rentId, image, method, status);
         em.flush();
 
-        // 3. Assert
+        // 3. Assert — all three columns persisted with the exact expected values.
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
-                "id = " + rentId + " AND payment_image_id = " + imageId));
+                "id = " + rentId
+                        + " AND payment_image_id = " + imageId
+                        + " AND payment_method = " + sqlString(method.name())
+                        + " AND status = " + sqlString(status.name())));
+    }
+
+    @Test
+    public void testUpdatePaymentAndStatusWhenCashPersistsNullImageMethodAndStatus() {
+        // 1. Arrange — CASH escape hatch: no proof image (null), method CASH, status PAYMENT_PENDING.
+        final Long rentId = POPULATOR_RENT_ID;
+        final PaymentMethod method = PaymentMethod.CASH;
+        final RentStatus status = RentStatus.PAYMENT_PENDING;
+
+        // 2. Exercise
+        rentDao.updatePaymentAndStatus(rentId, null, method, status);
+        em.flush();
+
+        // 3. Assert — image cleared to NULL, method and status persisted with the exact values.
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
+                "id = " + rentId
+                        + " AND payment_image_id IS NULL"
+                        + " AND payment_method = " + sqlString(method.name())
+                        + " AND status = " + sqlString(status.name())));
     }
 
     @Test
@@ -443,21 +467,6 @@ public class RentJpaDaoTest {
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
                 "id = " + result.getId()
                         + " AND payment_method = " + sqlString(PaymentMethod.UPLOAD.name())));
-    }
-
-    @Test
-    public void testUpdatePaymentMethodPersistsPaymentMethod() {
-        // 1. Arrange — #10 escape hatch: renter declares "I paid" without uploading proof
-        final Long rentId = POPULATOR_RENT_ID;
-        final PaymentMethod method = PaymentMethod.CASH;
-
-        // 2. Exercise
-        rentDao.updatePaymentMethod(rentId, method);
-        em.flush();
-
-        // 3. Assert
-        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
-                "id = " + rentId + " AND payment_method = " + sqlString(method.name())));
     }
 
     @Test

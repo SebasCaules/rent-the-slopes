@@ -3,11 +3,13 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.BlockedDateRange;
 import ar.edu.itba.paw.persistence.BlockDao;
+import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.InvalidBlockDateException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,10 +24,16 @@ public class BlockServiceImpl implements BlockService {
     private static final Logger LOGGER = LoggerFactory.getLogger(BlockServiceImpl.class);
 
     private final BlockDao blockDao;
+    // @Lazy breaks the RentService <-> BlockService bean cycle (RentServiceImpl injects BlockService).
+    // Used only to ask the rent-owning service whether a date range overlaps an existing rent, so the
+    // overlap query stays in RentService/RentDao (one table = one DAO) instead of cross-aggregating
+    // rents from BlockDao.
+    private final RentService rentService;
 
     @Autowired
-    public BlockServiceImpl(final BlockDao blockDao) {
+    public BlockServiceImpl(final BlockDao blockDao, @Lazy final RentService rentService) {
         this.blockDao = blockDao;
+        this.rentService = rentService;
     }
 
     @Override
@@ -74,10 +82,35 @@ public class BlockServiceImpl implements BlockService {
         if (blockFrom.isBefore(LocalDate.now())) {
             throw new InvalidBlockDateException(blockFrom);
         }
+        // A manual pause must not collide with the product's bookings or with another existing pause.
+        // Both checks use the canonical inclusive overlap test ([from, to] intersect): a range overlaps
+        // when it starts on/before the other's end AND ends on/after the other's start.
+        // (a) rents — delegate to the rent-owning service so the rent query stays in RentService/RentDao
+        //     (one table = one DAO) instead of querying rents from BlockDao.
+        if (rentService.hasConflictingRent(productId, blockFrom, blockTo)) {
+            LOGGER.warn("Manual block rejected productId={} from={} to={} reason=rent-overlap",
+                    productId, blockFrom, blockTo);
+            throw new ConflictException("Manual block for product " + productId
+                    + " overlaps an existing rent");
+        }
+        // (b) other manual pauses of the same product.
+        if (overlapsExistingManualBlock(productId, blockFrom, blockTo)) {
+            LOGGER.warn("Manual block rejected productId={} from={} to={} reason=pause-overlap",
+                    productId, blockFrom, blockTo);
+            throw new ConflictException("Manual block for product " + productId
+                    + " overlaps an existing manual pause");
+        }
         final Block block = blockDao.createBlock(blockFrom, blockTo, productId);
         LOGGER.info("Manual block created id={} productId={} from={} to={}",
                 block.getId(), productId, blockFrom, blockTo);
         return block;
+    }
+
+    private boolean overlapsExistingManualBlock(final Long productId, final LocalDate blockFrom,
+                                                final LocalDate blockTo) {
+        return blockDao.findManualByProduct(productId).stream()
+                .anyMatch(existing -> !existing.getBlockFrom().isAfter(blockTo)
+                        && !existing.getBlockTo().isBefore(blockFrom));
     }
 
     @Override

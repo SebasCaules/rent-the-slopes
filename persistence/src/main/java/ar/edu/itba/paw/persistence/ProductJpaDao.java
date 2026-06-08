@@ -215,7 +215,12 @@ public class ProductJpaDao implements ProductDao {
 
     @Override
     public Page<Product> findAllPaginated(final int pageNumber, final int pageSize) {
-        final Long total = em.createQuery("SELECT COUNT(p) FROM Product p", Long.class).getSingleResult();
+        // The admin product panel hides DELETED products (same visibility invariant as findByProvider):
+        // soft-deleted rows must not occupy pages nor inflate totalCount.
+        final Long total = em.createQuery(
+                "SELECT COUNT(p) FROM Product p WHERE p.status != :deleted", Long.class)
+                .setParameter("deleted", ProductStatus.DELETED)
+                .getSingleResult();
         final long totalCount = total != null ? total : 0L;
 
         // Clamp an out-of-range page to the last available page (matches the catalog's findByCriteria):
@@ -227,7 +232,8 @@ public class ProductJpaDao implements ProductDao {
         @SuppressWarnings("unchecked")
         final List<Number> ids = em.createNativeQuery(
                 "SELECT p.id FROM products p" + EFFECTIVE_PRICE_JOIN +
-                " ORDER BY p.id DESC")
+                " WHERE p.status != :deleted ORDER BY p.id DESC")
+                .setParameter("deleted", ProductStatus.DELETED.name())
                 .setFirstResult((clampedPage - 1) * pageSize)
                 .setMaxResults(pageSize)
                 .getResultList();

@@ -51,9 +51,10 @@ public class EditProductController extends BaseProductFormController {
                                  @Validated(EditGroup.class) @ModelAttribute("publishForm") final EditProductForm form,
                                  final BindingResult errors,
                                  final RedirectAttributes redirectAttrs) {
-        final Product product = productService.getProductById(id);
-
         if (errors.hasErrors()) {
+            // Only re-load the product for the form re-render (the happy path does not need it: the
+            // service already has the entity it updates, and updateProduct no longer takes the status).
+            final Product product = productService.getProductForForm(id);
             return editView(product, id, form);
         }
 
@@ -70,7 +71,6 @@ public class EditProductController extends BaseProductFormController {
                 form.getExistingImageOrder(),
                 form.getImageBytes(),
                 form.getPrice(),
-                product.getStatus(),
                 form.getSpecialPriceDtos(),
                 form.getSelectedSpotIds(),
                 form.getNewSpotDtos()

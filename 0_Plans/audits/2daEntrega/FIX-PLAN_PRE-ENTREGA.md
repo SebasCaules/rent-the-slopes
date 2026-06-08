@@ -162,11 +162,12 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 - **Fix:** migrar a `pawfn:fmtDateTime`.
 - **Fuente:** `docs/views-and-jsp.md` §"Formateo de fechas" · ESTADO §2 M-V-DATE-01.
 
-### ☐ F-21 · `createManualBlock` sin detección de solapamiento (= M-PAUSE-06)
+### ☑ F-21 · `createManualBlock` sin detección de solapamiento (= M-PAUSE-06)
 - **Archivo:** [`services/.../BlockServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/BlockServiceImpl.java):72-80
 - **Problema:** solo chequea `blockFrom.isBefore(LocalDate.now())`; no valida solapamiento con reservas (`hasConflictingRent`) ni con otros bloques manuales → una pausa puede pisar una reserva confirmada.
 - **Fix:** validar overlap antes de crear.
 - **Fuente:** ESTADO §2 M-PAUSE-06.
+- **HECHO (2026-06-08):** overlap validado en `createManualBlock` — rents vía `rentService.hasConflictingRent` (inyectado `@Lazy` por el ciclo de beans) + pausas manuales vía `blockDao.findManualByProduct` (in-memory, semántica inclusiva igual a `hasConflictingRent`); rechazo con `ConflictException` (409, patrón `createRent`, sin key i18n nueva porque el flujo 409 usa vista estática). 3 tests en `BlockServiceImplTest` (2 unhappy `assertThrows` + 1 happy). services compile + `BlockServiceImplTest` PASS (4/4). No se tocó `BlockDao` (respeta F-49).
 
 ---
 
@@ -190,8 +191,8 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☑ F-27 · `responseError` no consumido
 - [`RentRequestController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/RentRequestController.java):138 — flash `responseError` no se renderiza en `manage.jsp`. **Fix:** renderizarlo o devolver vista con `BindingResult`.
 
-### ☐ F-28 · Redirect de error siempre a `my-rents`
-- [`RentRequestControllerAdvice.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/RentRequestControllerAdvice.java):21 — `handleInvalidRentState` redirige siempre al dashboard del renter, mal para el provider. **Fix:** discriminar destino por rol.
+### ☑ F-28 · Redirect de error siempre a `my-rents`
+- [`RentRequestControllerAdvice.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/RentRequestControllerAdvice.java):21 — `handleInvalidRentState` redirige siempre al dashboard del renter, mal para el provider. **Fix:** discriminar destino por rol. **HECHO (2026-06-08):** redirect condicional — `rentService.isProvider(rentId,userId)` → `redirect:/dashboard/my-products-rents`, si no `redirect:/dashboard/my-rents` (fallback seguro). rentId del path vía `URI_TEMPLATE_VARIABLES_ATTRIBUTE` (patrón `ProductControllerAdvice`); user vía param `Authentication` + `AuthSupport.resolveUserId` (sin `SecurityContextHolder`). Flash `rentStateError` preservado; rutas como constantes. webapp compile PASS.
 
 ### ☐ F-29 · `RentJpaDao` SQL condicional + read extra
 - [`persistence/.../RentJpaDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/RentJpaDao.java):171,206,299,329 (concat condicional) + 343 (`transition` con `findById` extra). **Fix:** `(:statuses IS NULL OR ...)` + devolver entidad managed.
@@ -273,8 +274,9 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☑ F-53 · 🟠 medio · Form de invite-admin pierde el contexto de búsqueda
 - [`webapp/.../views/admin/users.jsp`](../../../webapp/src/main/webapp/WEB-INF/views/admin/users.jsp):118-119 — el `<form:form modelAttribute="inviteAdminForm">` no manda hidden `query`/`page`; al fallar la validación el controller re-renderiza con `query=null`/`page=1` → el admin pierde búsqueda/página. (Distinto de F-11, que es `deactivateUser`.) **Fix:** agregar hidden `query` y `page` (el controller ya los lee). **Fuente:** M-AP3.
 
-### ☐ F-70 · 🟡 bajo · Admin de productos no filtra DELETED
+### ☑ F-70 · 🟡 bajo · Admin de productos no filtra DELETED
 - [`persistence/.../ProductJpaDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ProductJpaDao.java):217-236 — `findAllPaginated` (admin) no filtra `status != DELETED` (a diferencia de `findByProvider`) → el admin ve productos borrados ocupando páginas. **Fix:** filtrar `status != DELETED` en COUNT + SELECT de ids. **Fuente:** B-PROD4.
+- **HECHO (2026-06-08):** filtro `status != DELETED` agregado al COUNT (JPQL, enum) y al SELECT de ids (native, `.name()`) de `findAllPaginated`, espejo de `findByProvider`. populator ya tenía 18 DELETED (no se tocó). 3 tests de `findAllPaginated` ajustados (admin pasa de 35 a 17 no-deleted, newest-first) + assert explícito de exclusión de DELETED e inclusión de PAUSED. ProductJpaDaoTest 85/85, compile PASS.
 
 ### ☑ F-71 · 🟡 bajo · Logout no borra la cookie remember-me
 - [`webapp/.../config/WebAuthConfig.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebAuthConfig.java):116-119 — el `.logout(...)` solo tiene `logoutUrl`+`logoutSuccessUrl`, sin `deleteCookies` (mitigado porque Spring re-valida por `enabled`, pero el token persiste). **Fix:** `.logout(l -> l.deleteCookies("JSESSIONID","remember-me"))`. **Fuente:** B-DEACT2.
@@ -331,11 +333,13 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☐ F-76 · 🟡 bajo · `cancelRent` no loguea quién canceló
 - [`services/.../RentServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java):307 — el INFO dice solo `rentId {} -> {}`, sin `cancelledByProvider`/`userId` → no auditable. **Fix:** agregar esos campos al log. **Fuente:** rent-lifecycle S-02.
 
-### ☐ F-77 · 🟡 bajo · `initiatePayment` hace 3 UPDATEs separados
+### ☑ F-77 · 🟡 bajo · `initiatePayment` hace 3 UPDATEs separados
 - [`services/.../RentServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java):244-258 — `updatePaymentImage`+`updatePaymentMethod`+`updateStatus` = 3 round-trips donde alcanza 1. (No lo cubre F-29.) **Fix:** un `updatePaymentAndStatus(...)` batch en el DAO. **Fuente:** rent-lifecycle A-02.
+- **HECHO (2026-06-08):** `updatePaymentAndStatus(rentId, image, method, status)` (1 query JPQL) reemplaza las 3 llamadas en `initiatePayment` (UPLOAD pasa imagen, CASH pasa `null`). Borrados `updatePaymentImage`/`updatePaymentMethod` (sin más callers); `updateStatus` conservado (lo usan cancel/transition/cron). 2 tests de persistencia (UPLOAD + CASH) con `em.flush` + `countRowsInTableWhere` de las 3 columnas. compile PASS; RentJpaDaoTest 63/63, RentServiceImplTest 80/80.
 
-### ☐ F-78 · 🟡 bajo · `computeProgressBar` con tokens de UI en el service
+### ☑ F-78 · 🟡 bajo · `computeProgressBar` con tokens de UI en el service
 - [`services/.../RentServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java):683-700 — strings `"done"/"active"/"future"` (clases CSS) asignados en el service → presentation logic en la capa de negocio. **Fix:** exponer enum `ProgressNodeState` y mapear a CSS en la vista. **Fuente:** rent-lifecycle L-02.
+- **HECHO (2026-06-08):** enum `ProgressNodeState{DONE,ACTIVE,FUTURE,ERROR}` en `models/enums`; `RentManageView.progressNodes` `List<String>`→`List<ProgressNodeState>` y `progressConnectors` `List<String>`→`List<Boolean>`. El service dejó de asignar clases CSS. `manage.jsp` mapea enum→CSS con `<c:choose>` explícito (sin acoplar al `.name()`). compile PASS; RentServiceImplTest 80/80.
 
 ## D) Hibernate / naming — [`ad-hoc/hibernate-jpa-migration-audit.md`](ad-hoc/hibernate-jpa-migration-audit.md) + [`commit_617aa238.md`](ad-hoc/commit_617aa238.md)
 
@@ -359,11 +363,13 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☐ F-67 · 🟠 medio · `ProductController.quote` try/catch de excepción de negocio — reincidente
 - [`webapp/.../controller/ProductController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/ProductController.java):118 — `catch (NoPriceForRentRangeException e)` en el controller (verificado). Anti-pattern nominal TP1 (try-catch de negocio en controller). **Reincidente.** **Fix:** `@ExceptionHandler(NoPriceForRentRangeException)` local que devuelva 422 para el endpoint JSON; sacar el try-catch. **Fuente:** V5 L4.
 
-### ☐ F-68 · 🟠 medio · `updateProduct` con param `status` muerto
+### ☑ F-68 · 🟠 medio · `updateProduct` con param `status` muerto
 - [`services/.../ProductServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/ProductServiceImpl.java):382,386 · [`webapp/.../controller/EditProductController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/EditProductController.java):73 — `updateProduct` recibe `ProductStatus status` que el controller siempre re-lee de la BD (`product.getStatus()`) → param muerto + `getProductDetail` caro. **Fix:** eliminar el param `status` (el service ya tiene el `Product`). **Fuente:** V5 M1.
+- **HECHO (2026-06-08):** param `status` removido de `updateProduct` (contrato + impl + 6 call-sites de `ProductServiceImplTest`); el service usa `product.getStatus()`. `EditProductController` dejó de re-quereár en el happy path (usa `getProductForForm` metadata-only solo en el branch de errores). El DAO `updateProduct` conserva su param status (el service le pasa el actual). compile PASS; ProductServiceImplTest 79/79, ProductJpaDaoTest 85/85.
 
-### ☐ F-69 · 🟠 medio · `Product` muta estado con setters genéricos
+### ☑ F-69 · 🟠 medio · `Product` muta estado con setters genéricos
 - [`models/.../Product.java`](../../../models/src/main/java/ar/edu/itba/paw/models/Product.java) (`setStatus`/`setStatusBeforeReview`) — sin métodos de intención (inconsistente con `Report`/`User` ya migrados en M-12/M-13). **Fix:** reemplazar por verbos de dominio (`pause`/`resume`/`markUnderReview`…), driven desde `ProductServiceImpl`. **Fuente:** V5 M4.
+- **HECHO (2026-06-08):** `setStatus`/`setStatusBeforeReview` eliminados de `Product`; verbos `pause()/resume()/markDeleted()/markUnderReview()/restoreStatusAfterReview(...)` (patrón `Report`/`User`, field-access JPA intacto). Los únicos call-sites eran fixtures de test (prod muta vía `updateStatus`/`updateStatusAndSnapshot` JPQL bulk, nunca por setters) → migrados `ProductServiceImplTest` + `ReportServiceImplTest` con overloads de constructor. compile PASS; PSI 79/79, RSI 22/22, ProductJpaDaoTest 85/85.
 
 ### ☐ F-81 · 🟡 bajo · Placeholder de arquetipo Maven en los 6 poms
 - [`pom.xml`](../../../pom.xml) (+ los 5 módulos) — `<url>http://www.example.com</url>` + `FIXME` del arquetipo. (Distinto de F-39, que es `application.example.properties`.) **Fix:** poner la URL real del proyecto o borrar el placeholder + FIXME. **Fuente:** V5 C4.

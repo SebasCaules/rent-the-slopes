@@ -159,8 +159,43 @@ public class Product {
     public boolean isDeleted()         { return status == ProductStatus.DELETED; }
     public boolean isUnderReview()     { return status == ProductStatus.UNDER_REVIEW; }
 
-    public void setStatus(final ProductStatus status) { this.status = status; }
-    public void setStatusBeforeReview(final ProductStatus statusBeforeReview) { this.statusBeforeReview = statusBeforeReview; }
+    // ============ Domain state transitions ============
+    // Intention-revealing methods that mutate the status cluster together. Callers express the
+    // transition (pause / resume / markDeleted / markUnderReview / restoreStatusAfterReview) instead
+    // of mutating status field-by-field, mirroring Report and User. The entity uses Hibernate field
+    // access, so these replace the generic public setters; the mutation surface stays semantically
+    // meaningful and confined to whole business operations.
+
+    /** Pauses the product (visible only to its provider). */
+    public void pause() {
+        this.status = ProductStatus.PAUSED;
+    }
+
+    /** Re-activates a paused product, making it catalog-visible again. */
+    public void resume() {
+        this.status = ProductStatus.ACTIVE;
+    }
+
+    /** Soft-deletes the product (terminal state). */
+    public void markDeleted() {
+        this.status = ProductStatus.DELETED;
+    }
+
+    /**
+     * Puts the product under administrative review, snapshotting its current status into
+     * {@code statusBeforeReview} so {@link #restoreStatusAfterReview(ProductStatus)} can return it to
+     * exactly that state once the review ends.
+     */
+    public void markUnderReview() {
+        this.statusBeforeReview = this.status;
+        this.status = ProductStatus.UNDER_REVIEW;
+    }
+
+    /** Restores the product to the given status after a review ends and clears the snapshot. */
+    public void restoreStatusAfterReview(final ProductStatus restored) {
+        this.status = restored;
+        this.statusBeforeReview = null;
+    }
 
     public List<Long> getImageIds() {
         return imageIds == null ? Collections.emptyList() : Collections.unmodifiableList(imageIds);

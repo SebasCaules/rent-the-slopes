@@ -383,11 +383,15 @@ public class ProductServiceImpl implements ProductService {
                                  final String description, final Long locationId, final Condition condition,
                                  final Size size, final String brand, final Gender gender, final Category category,
                                  final List<Long> existingImageOrder, final List<byte[]> newImageBytes,
-                                 final BigDecimal price, final ProductStatus status, final List<SpecialPriceDto> specialPrices,
+                                 final BigDecimal price, final List<SpecialPriceDto> specialPrices,
                                  final List<Long> selectedSpotIds, final List<NewPickupSpotDto> newSpots) {
         final Product product = getProductDetail(productId);
         final Long providerId = product.getProviderId();
-        if (product.getStatus() == ProductStatus.UNDER_REVIEW) {
+        // The edit form never changes the status; the product keeps the status it already has. Reuse the
+        // status off the loaded entity instead of having the controller re-read it from the DB and pass
+        // it back down (a dead parameter that forced a redundant read).
+        final ProductStatus status = product.getStatus();
+        if (status == ProductStatus.UNDER_REVIEW) {
             LOGGER.warn("Provider product update rejected productId={} providerId={} reason=under-review",
                     productId, providerId);
             throw new ConflictException("Product is under administrative review");

@@ -25,7 +25,6 @@ public class LocationServiceImplTest {
     private static final Long LOCATION_ID = 42L;
     private static final Long ADMIN_ID = 99L;
     private static final Long REQUESTER_ID = 7L;
-    private static final Long NON_EXISTENT_USER_ID = 9999L;
     private static final String LOCATION_NAME = "[LOCATION_NAME]";
     private static final String COUNTRY_REGION = "[COUNTRY_REGION]";
     private static final String SLUG = "new-slug";
@@ -40,9 +39,6 @@ public class LocationServiceImplTest {
 
     @Mock
     private EmailService emailService;
-
-    @Mock
-    private UserService userService;
 
     @InjectMocks
     private LocationServiceImpl locationService;
@@ -93,7 +89,6 @@ public class LocationServiceImplTest {
     public void testRequestLocationWhenUserExistsReturnsPendingLocation() {
         // 1. Arrange
         final User requester = userWithId(REQUESTER_ID, PREFERRED_LANGUAGE);
-        Mockito.when(userService.exists(REQUESTER_ID)).thenReturn(true);
         final Location persisted = new Location(LOCATION_NAME, COUNTRY_REGION, requester, REQUESTED_AT);
         ReflectionTestUtils.setField(persisted, "id", LOCATION_ID);
         Mockito.when(locationDao.createPending(LOCATION_NAME, COUNTRY_REGION, REQUESTER_ID)).thenReturn(persisted);
@@ -109,16 +104,6 @@ public class LocationServiceImplTest {
         Assertions.assertEquals(LocationStatus.PENDING, result.getStatus());
         Assertions.assertNull(result.getSlug());
         Assertions.assertEquals(requester, result.getRequester());
-    }
-
-    @Test
-    public void testRequestLocationWhenUserNotFoundThrowsResourceNotFoundException() {
-        // 1. Arrange
-        Mockito.when(userService.exists(NON_EXISTENT_USER_ID)).thenReturn(false);
-
-        // 2. Exercise + 3. Assert
-        Assertions.assertThrows(ResourceNotFoundException.class,
-                () -> locationService.requestLocation(LOCATION_NAME, COUNTRY_REGION, NON_EXISTENT_USER_ID));
     }
 
     // ---------------------------------------------------------------------

@@ -25,25 +25,22 @@ public class LocationServiceImpl implements LocationService {
     private final LocationDao    locationDao;
     private final ProductService productService;
     private final EmailService   emailService;
-    private final UserService    userService;
 
     @Autowired
     public LocationServiceImpl(final LocationDao locationDao,
                                final ProductService productService,
-                               final EmailService emailService,
-                               final UserService userService) {
+                               final EmailService emailService) {
         this.locationDao    = locationDao;
         this.productService = productService;
         this.emailService   = emailService;
-        this.userService    = userService;
     }
 
     @Override
     @Transactional
     public Location requestLocation(final String name, final String countryRegion, final Long requesterId) {
-        if (!userService.exists(requesterId)) {
-            throw new ResourceNotFoundException("User not found: " + requesterId);
-        }
+        // requesterId is always the authenticated user (resolved from the SecurityContext by
+        // CurrentUserAdvice and passed by the controller), so it provably exists — an existence
+        // pre-check here was just a wasted query.
         final Location saved = locationDao.createPending(name, countryRegion, requesterId);
         LOGGER.info("Location requested locationId={} name='{}' requesterId={}", saved.getId(), name, requesterId);
         return saved;

@@ -122,7 +122,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 - **Fix:** exponer `boolean hasProviderPendingSignal(Long userId)` en un servicio; el advice queda passthrough.
 - **Fuente:** `docs/domain-and-layering.md` §Controllers · `docs/correcciones-cohorte.md` §3.1 #1.
 
-### ☐ F-14 · `getMissingPublishPrerequisites` sin `@Transactional(readOnly=true)`
+### ☑ F-14 · `getMissingPublishPrerequisites` sin `@Transactional(readOnly=true)`
 - **Archivo:** [`services/.../UserServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/UserServiceImpl.java):227-240
 - **Problema:** método de lectura sin la anotación (verificado: solo `@Override`).
 - **Fix:** agregar `@Transactional(readOnly = true)`.
@@ -199,8 +199,8 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☑ F-30 · `@RequestMapping(method=POST)` en vez de `@PostMapping`
 - [`AdminLocationController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AdminLocationController.java):43,49,66,75 (+ `MyListingsReportsController`, `MyListingsProductReportsController`). **Fix:** migrar a `@PostMapping` (uniformidad con el resto). **HECHO (2026-06-08):** los 3 controllers migrados a `@GetMapping`/`@PostMapping` shorthand; eliminado el import `RequestMethod` en los 3 y `RequestMapping` en `MyListingsProductReportsController` (sin uso a nivel clase). Compila OK.
 
-### ☐ F-31 · `requestLocation` valida `exists()` innecesario
-- [`services/.../LocationServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/LocationServiceImpl.java):44-46 — el caller es siempre el logueado. **Fix:** remover el check (query extra).
+### ☑ F-31 · `requestLocation` valida `exists()` innecesario
+- [`services/.../LocationServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/LocationServiceImpl.java):44-46 — el caller es siempre el logueado. **Fix:** remover el check (query extra). **HECHO (2026-06-08):** removido el check + la cadena muerta que dejaba: campo/param `userService` de `LocationServiceImpl` (dead injection), método `UserService.exists` (contrato + impl, sin más callers). Test actualizado: borrado `@Mock UserService`, el stub `exists` del happy-path y el test negativo `WhenUserNotFound` (estado inalcanzable: el requester siempre existe). Se mantiene `UserDao.existsById` + sus 2 tests de persistencia (primitiva DAO, espeja `ProductDao.existsById`). Compila; LocationServiceImplTest 11/11, UserServiceImplTest 85/85.
 
 ### ☐ F-32 · `copyImages` secuencial
 - [`persistence/.../ImageJpaDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ImageJpaDao.java):38-43 — 2N round-trips (tradeoff cross-DB documentado). **Fix (opcional):** `INSERT ... SELECT ... RETURNING` en PostgreSQL.

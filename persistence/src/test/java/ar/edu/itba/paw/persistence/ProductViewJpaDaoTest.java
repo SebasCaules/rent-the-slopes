@@ -223,6 +223,28 @@ public class ProductViewJpaDaoTest {
     }
 
     @Test
+    public void testCountByUserWhenUserHasViewsReturnsCount() {
+        // 1. Arrange — user 2 has 3 views in populator.sql
+
+        // 2. Exercise
+        final long result = productViewDao.countByUser(USER_WITH_THREE_VIEWS);
+
+        // 3. Assert
+        Assertions.assertEquals(3L, result);
+    }
+
+    @Test
+    public void testCountByUserWhenUserHasNoViewsReturnsZero() {
+        // 1. Arrange — user 1 has no views in populator.sql
+
+        // 2. Exercise
+        final long result = productViewDao.countByUser(USER_WITH_NO_VIEWS);
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result);
+    }
+
+    @Test
     public void testSumViewCountByProductWhenHasViewsReturnsSum() {
         // 1. Arrange — product 2: one row with view_count=3
         final Long productId = PRODUCT_WITH_MULTI_COUNT_VIEW;

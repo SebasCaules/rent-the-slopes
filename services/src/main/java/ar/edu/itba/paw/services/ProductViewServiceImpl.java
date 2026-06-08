@@ -31,12 +31,17 @@ public class ProductViewServiceImpl implements ProductViewService {
     private final ProductViewDao productViewDao;
     // A service depends on another service (not the foreign DAO) to reuse its image-loading rules.
     private final ProductImageService productImageService;
+    // Performs the first-view INSERT in a nested transaction so a UNIQUE-violation race can be recovered
+    // without poisoning this service's transaction. See recordView + ProductViewWriter.
+    private final ProductViewWriter productViewWriter;
 
     @Autowired
     public ProductViewServiceImpl(final ProductViewDao productViewDao,
-                                  final ProductImageService productImageService) {
+                                  final ProductImageService productImageService,
+                                  final ProductViewWriter productViewWriter) {
         this.productViewDao = productViewDao;
         this.productImageService = productImageService;
+        this.productViewWriter = productViewWriter;
     }
 
     @Async
@@ -64,9 +69,23 @@ public class ProductViewServiceImpl implements ProductViewService {
                 productViewDao.touch(existing.get(), now);
                 LOGGER.info("Product view updated productId={} userId={} viewCount={}",
                         productId, viewerUserId, existing.get().getViewCount());
-            } else {
-                productViewDao.save(productId, viewerUserId, now);
+                return true;
+            }
+            // First view by this user. Insert in a NESTED transaction (ProductViewWriter) so a concurrent
+            // first view by the same user — which violates UNIQUE(user_id, product_id) — fails only that
+            // nested tx, leaving this one usable to recover.
+            try {
+                productViewWriter.insertNewView(productId, viewerUserId, now);
                 LOGGER.info("Product view recorded productId={} userId={}", productId, viewerUserId);
+            } catch (final RuntimeException insertFailed) {
+                // TOCTOU: if the row now exists, a parallel request won the insert — recover by touching
+                // it so the view still counts. If it does NOT exist, this was a genuine failure: rethrow.
+                final Optional<ProductView> raced = productViewDao.findByUserAndProduct(viewerUserId, productId);
+                if (raced.isEmpty()) {
+                    throw insertFailed;
+                }
+                productViewDao.touch(raced.get(), now);
+                LOGGER.info("Concurrent first-view race recovered productId={} userId={}", productId, viewerUserId);
             }
             return true;
         } catch (final RuntimeException e) {
@@ -82,7 +101,13 @@ public class ProductViewServiceImpl implements ProductViewService {
         if (userId == null) {
             return new Page<>(Collections.emptyList(), 1, HISTORY_PAGE_SIZE, 0L);
         }
-        final int page = pageNumber >= 1 ? pageNumber : 1;
+        // Clamp the requested page into [1, lastPage] BEFORE fetching content, so an out-of-range page
+        // (e.g. ?page=999) is served with a single paginated query. The controller used to fetch an
+        // empty page and then re-query the last page (two round-trips) — that double query is the fix.
+        final long totalCount = productViewDao.countByUser(userId);
+        final int lastPage = totalCount == 0L
+                ? 1 : (int) Math.ceil((double) totalCount / HISTORY_PAGE_SIZE);
+        final int page = Math.min(Math.max(pageNumber, 1), lastPage);
         final Page<ProductView> result = productViewDao.findByUser(userId, page, HISTORY_PAGE_SIZE);
         if (result.getContent().isEmpty()) {
             return result;

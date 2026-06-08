@@ -76,6 +76,18 @@ public class ProductViewJpaDao implements ProductViewDao {
     }
 
     @Override
+    public long countByUser(final Long userId) {
+        if (userId == null) {
+            return 0L;
+        }
+        final Long total = em.createQuery(
+                "SELECT COUNT(pv) FROM ProductView pv WHERE pv.user.id = :uid", Long.class)
+                .setParameter("uid", userId)
+                .getSingleResult();
+        return total != null ? total : 0L;
+    }
+
+    @Override
     public long sumViewCountByProduct(final Long productId) {
         final Long sum = em.createQuery(
                 "SELECT SUM(pv.viewCount) FROM ProductView pv WHERE pv.product.id = :pid",

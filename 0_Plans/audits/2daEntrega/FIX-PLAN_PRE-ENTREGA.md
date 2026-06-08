@@ -178,7 +178,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☐ F-23 · Mensaje hardcodeado español en `ImageProcessingException`
 - [`PublishProductForm.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/form/PublishProductForm.java):215 + [`ReviewForm.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/form/ReviewForm.java):61 — "Ocurrio un error al procesar las imagenes..." (sin tilde, sin i18n). **Fix:** mover a logger o key i18n.
 
-### ☐ F-24 · `recordView` TOCTOU
+### ☑ F-24 · `recordView` TOCTOU
 - [`persistence/.../ProductViewJpaDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ProductViewJpaDao.java):62-68 — find+save no atómico. **Fix:** UPSERT `ON CONFLICT` o catch `DataIntegrityViolationException` específico.
 
 ### ☐ F-25 · Email logueado a DEBUG (anti-enumeración)
@@ -241,7 +241,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☐ F-44 · Test con 2 llamadas en el Exercise (= B-T-STATS-01)
 - [`ProductViewJpaDaoTest.java`](../../../persistence/src/test/java/ar/edu/itba/paw/persistence/ProductViewJpaDaoTest.java):330-331 — `findByUser` llamado 2 veces en un mismo `@Test`. **Fix:** dividir en 2 tests.
 
-### ☐ F-45 · `HistoryController` doble query (= B-STATS-01)
+### ☑ F-45 · `HistoryController` doble query (= B-STATS-01)
 - [`HistoryController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/HistoryController.java):37-40 — `getViewHistory` 2 veces cuando `page>totalPages`. **Fix:** paginar una vez con el número clampeado.
 
 ### ☐ F-46 · `avgRentDurationDaysByProduct` AVG en Java (= B-L-STATS-01)

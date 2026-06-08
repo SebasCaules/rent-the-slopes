@@ -32,12 +32,9 @@ public class HistoryController {
     public ModelAndView myHistory(
             @ModelAttribute("loggedUser") final User loggedUser,
             @RequestParam(value = "page", defaultValue = "1") final int pageNumber) {
-        // GET query-param validation lives in the controller (not @Valid): clamp an out-of-range page
-        // to a valid one instead of rendering an empty page or 500ing. page < 1 -> 1; page > last -> last.
-        Page<ProductView> page = productViewService.getViewHistory(loggedUser.getId(), pageNumber);
-        if (pageNumber > page.getTotalPages()) {
-            page = productViewService.getViewHistory(loggedUser.getId(), page.getTotalPages());
-        }
+        // Out-of-range pages (page < 1 or page > last) are clamped inside the service with a single
+        // paginated query — the controller just forwards the requested page (no fetch-then-refetch).
+        final Page<ProductView> page = productViewService.getViewHistory(loggedUser.getId(), pageNumber);
 
         final List<Long> productIds = page.getContent().stream()
                 .map(pv -> pv.getProduct().getId())

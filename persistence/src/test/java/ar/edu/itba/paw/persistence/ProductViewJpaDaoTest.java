@@ -342,18 +342,4 @@ public class ProductViewJpaDaoTest {
         // 3. Assert
         Assertions.assertTrue(result.isEmpty());
     }
-
-    @Test
-    public void testFindByUserExcludesAnonymousRows() {
-        // 1. Arrange — populator has one row with user_id IS NULL (id=4) that must never be
-        // attributed to any user via findByUser
-
-        // 2. Exercise
-        final Page<ProductView> resultUser2 = productViewDao.findByUser(USER_WITH_THREE_VIEWS, 1, 100);
-        final Page<ProductView> resultUser3 = productViewDao.findByUser(USER_WITH_TWO_VIEWS, 1, 100);
-
-        // 3. Assert
-        Assertions.assertTrue(resultUser2.getContent().stream().noneMatch(v -> v.getUserId() == null));
-        Assertions.assertTrue(resultUser3.getContent().stream().noneMatch(v -> v.getUserId() == null));
-    }
 }

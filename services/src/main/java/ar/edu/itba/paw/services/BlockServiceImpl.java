@@ -17,6 +17,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 public class BlockServiceImpl implements BlockService {
@@ -66,13 +67,11 @@ public class BlockServiceImpl implements BlockService {
     @Override
     @Transactional(readOnly = true)
     public List<BlockedDateRange> getBlockedDateRanges(final Long productId) {
-        final List<BlockedDateRange> ranges = blockDao.getBlocksByProduct(productId).stream()
-                .map(b -> new BlockedDateRange(b.getBlockFrom(), b.getBlockTo()))
-                .collect(Collectors.toList());
-        blockDao.findManualByProduct(productId).stream()
-                .map(b -> new BlockedDateRange(b.getBlockFrom(), b.getBlockTo()))
-                .forEach(ranges::add);
-        return ranges;
+        return Stream.concat(
+                blockDao.getBlocksByProduct(productId).stream(),
+                blockDao.findManualByProduct(productId).stream()
+        ).map(b -> new BlockedDateRange(b.getBlockFrom(), b.getBlockTo()))
+                .collect(Collectors.toUnmodifiableList());
     }
 
     @Override

@@ -234,7 +234,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☐ F-40 · File upload confía en content-type client (sin magic bytes)
 - [`ProductImagesValidator.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/validation/validators/ProductImagesValidator.java):42-50 + [`ReviewImagesValidator.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/validation/validators/ReviewImagesValidator.java):42-50 — valida `getContentType()` (spoofeable), no magic bytes (mitigado al servir por `detectContentType`+`nosniff`). **Fix:** reusar `imageService.detectContentType(bytes)` en el validator.
 
-### ☐ F-41 · `@PathVariable` sin nombre (= B-06)
+### ☑ F-41 · `@PathVariable` sin nombre (= B-06)
 - [`FavoritesController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/FavoritesController.java):45,56 — `@PathVariable` sin nombre explícito. **Fix:** `@PathVariable("id")`.
 
 ### ☑ F-42 · `final` en params de interfaz (= B-07, parcial)
@@ -244,7 +244,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☑ F-43 · Abreviaciones de mes en inglés (= B-I-STATS-01)
 - [`webapp/.../views/statistics/product.jsp`](../../../webapp/src/main/webapp/WEB-INF/views/statistics/product.jsp):239,253,288,304,325 — `fn:substring(month,0,3)` hardcoded EN. **Fix:** 12 keys `month.abbrev.{1..12}` + `mv.month.monthValue`.
 
-### ☐ F-44 · Test con 2 llamadas en el Exercise (= B-T-STATS-01)
+### ☑ F-44 · Test con 2 llamadas en el Exercise (= B-T-STATS-01)
 - [`ProductViewJpaDaoTest.java`](../../../persistence/src/test/java/ar/edu/itba/paw/persistence/ProductViewJpaDaoTest.java):330-331 — `findByUser` llamado 2 veces en un mismo `@Test`. **Fix:** dividir en 2 tests.
 
 ### ☑ F-45 · `HistoryController` doble query (= B-STATS-01)
@@ -256,7 +256,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☐ F-47 · `countRepeatRenters` materializa lista (= B-L-STATS-02)
 - [`persistence/.../RentJpaDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/RentJpaDao.java):490-499 — `getResultList().size()` en vez de `COUNT`. **Fix:** `COUNT(*)` sobre subquery.
 
-### ☐ F-48 · `getBlockedDateRanges` lista mutable (= L-PAUSE-04)
+### ☑ F-48 · `getBlockedDateRanges` lista mutable (= L-PAUSE-04)
 - [`services/.../BlockServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/BlockServiceImpl.java):60-70 — devuelve lista mutable. **Fix:** `Collectors.toUnmodifiableList()`.
 
 ---

@@ -3810,6 +3810,7 @@ a.admin-status-badge {
 }
 
 .admin-pending-review__slug-wrap {
+  position: relative;
   display: flex;
   align-items: stretch;
   flex: 1 1 auto;
@@ -3845,7 +3846,7 @@ a.admin-status-badge {
   font-size: 0.85rem;
   font-family: ui-monospace, "SFMono-Regular", "Menlo", monospace;
   letter-spacing: 0.01em;
-  padding: 0.4rem 0.6rem;
+  padding: 0.4rem 3.6rem 0.4rem 0.6rem;
   color: var(--color-text);
   min-width: 0;
   width: 100%;
@@ -3855,6 +3856,38 @@ a.admin-status-badge {
   box-shadow: none;
   outline: none;
   background: transparent;
+}
+
+.admin-pending-review__slug-count {
+  position: absolute;
+  right: 0.45rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: baseline;
+  padding: 0.12rem 0.42rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+  pointer-events: none;
+  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.admin-pending-review__slug-wrap.is-near-limit .admin-pending-review__slug-count {
+  color: var(--color-warning-text);
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning-border);
+}
+
+.admin-pending-review__slug-wrap.is-at-limit .admin-pending-review__slug-count {
+  color: var(--color-danger-text);
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
 }
 
 .admin-pending-review__error {
@@ -4247,4 +4280,3 @@ a.admin-status-badge {
     margin: -1.25rem -1.5rem 1.1rem;
   }
 }
-

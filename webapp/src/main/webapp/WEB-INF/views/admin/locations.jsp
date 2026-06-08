@@ -127,7 +127,7 @@
                                                            cssClass="admin-pending-review__form" novalidate="novalidate">
                                                     <c:set var="slugValue" value="${approveErrorLocationId == loc.id ? approveLocationForm.slug : ''}"/>
                                                     <div class="admin-pending-review__slug-row">
-                                                        <label class="admin-pending-review__slug-wrap" for="approveSlug-${loc.id}">
+                                                        <label class="admin-pending-review__slug-wrap" for="approveSlug-${loc.id}" data-char-wrap="">
                                                             <span class="admin-pending-review__slug-prefix" aria-hidden="true">
                                                                 <i class="bi bi-link-45deg"></i>
                                                             </span>
@@ -137,7 +137,11 @@
                                                                    placeholder="<c:out value='${approveSlugPlaceholder}'/>" maxlength="50"
                                                                    autocomplete="off"
                                                                    spellcheck="false"
+                                                                   data-char-input="true"
                                                                    value="<c:out value='${slugValue}'/>"/>
+                                                            <span class="admin-pending-review__slug-count" data-char-count aria-live="polite">
+                                                                <span data-char-current>0</span>/<span data-char-max>50</span>
+                                                            </span>
                                                         </label>
                                                         <paw:button type="submit" variant="success-soft" size="sm"
                                                                     text="${approveLabel}"

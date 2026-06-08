@@ -152,7 +152,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 - **Fix:** borrar los 7 tests.
 - **Fuente:** `docs/testing.md` §"What to test in services".
 
-### ☐ F-18 · Cobertura ausente de métodos con lógica
+### ☑ F-18 · Cobertura ausente de métodos con lógica
 - **Archivos:** [`BlockServiceImplTest.java`](../../../services/src/test/java/ar/edu/itba/paw/services/BlockServiceImplTest.java) · [`AdminActionServiceImplTest.java`](../../../services/src/test/java/ar/edu/itba/paw/services/AdminActionServiceImplTest.java) · [`BlockJpaDaoTest.java`](../../../persistence/src/test/java/ar/edu/itba/paw/persistence/BlockJpaDaoTest.java) · [`ImageJpaDaoTest.java`](../../../persistence/src/test/java/ar/edu/itba/paw/persistence/ImageJpaDaoTest.java)
 - **Problema:** sin tests para: `BlockService.createManualBlock` (happy + fecha pasada) / `deleteManualBlock` (= M-T-PAUSE-01); `AdminActionService.findReportTimeline` + `findAllPaginated` clamp; `BlockJpaDao.findManualByProduct`/`deleteBlock` (= T-PAUSE-03); `ImageJpaDao` 6 writes (createProtectedImage, createImages, grantAccess×2, deleteById, deleteByIds).
 - **Fix:** sumar happy + `assertThrows` + asserts de BD con `em.flush()`.

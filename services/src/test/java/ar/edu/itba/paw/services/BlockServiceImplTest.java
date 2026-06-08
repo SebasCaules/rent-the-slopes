@@ -4,6 +4,8 @@ import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.persistence.BlockDao;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
+import ar.edu.itba.paw.services.exceptions.InvalidBlockDateException;
+import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 public class BlockServiceImplTest {
@@ -48,6 +51,18 @@ public class BlockServiceImplTest {
         Assertions.assertEquals(from, result.getBlockFrom());
         Assertions.assertEquals(to, result.getBlockTo());
         Assertions.assertEquals(42L, result.getProduct().getId());
+    }
+
+    @Test
+    public void testCreateManualBlockWhenPastDateThrowsInvalidBlockDateException() {
+        // 1. Arrange
+        final LocalDate from = LocalDate.now().minusDays(1);
+        final LocalDate to = LocalDate.now().plusDays(5);
+        final Long productId = 42L;
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(InvalidBlockDateException.class,
+                () -> blockService.createManualBlock(from, to, productId));
     }
 
     @Test
@@ -102,5 +117,47 @@ public class BlockServiceImplTest {
         Assertions.assertEquals(from, result.getBlockFrom());
         Assertions.assertEquals(to, result.getBlockTo());
         Assertions.assertEquals(productId, result.getProduct().getId());
+    }
+
+    @Test
+    public void testDeleteManualBlockWhenBlockExistsAndBelongsToProductDoesNotThrow() {
+        // 1. Arrange
+        final Long productId = 42L;
+        final Long blockId = 100L;
+        final Product product = Mockito.mock(Product.class);
+        Mockito.when(product.getId()).thenReturn(productId);
+        final Block block = new Block(blockId, LocalDate.now().plusDays(1), LocalDate.now().plusDays(7), product);
+        Mockito.when(blockDao.findById(blockId)).thenReturn(Optional.of(block));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertDoesNotThrow(() -> blockService.deleteManualBlock(productId, blockId));
+    }
+
+    @Test
+    public void testDeleteManualBlockWhenBlockNotFoundThrowsResourceNotFoundException() {
+        // 1. Arrange
+        final Long productId = 42L;
+        final Long blockId = 999L;
+        Mockito.when(blockDao.findById(blockId)).thenReturn(Optional.empty());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> blockService.deleteManualBlock(productId, blockId));
+    }
+
+    @Test
+    public void testDeleteManualBlockWhenBlockBelongsToDifferentProductThrowsResourceNotFoundException() {
+        // 1. Arrange
+        final Long productId = 42L;
+        final Long otherProductId = 99L;
+        final Long blockId = 100L;
+        final Product otherProduct = Mockito.mock(Product.class);
+        Mockito.when(otherProduct.getId()).thenReturn(otherProductId);
+        final Block block = new Block(blockId, LocalDate.now().plusDays(1), LocalDate.now().plusDays(7), otherProduct);
+        Mockito.when(blockDao.findById(blockId)).thenReturn(Optional.of(block));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class,
+                () -> blockService.deleteManualBlock(productId, blockId));
     }
 }

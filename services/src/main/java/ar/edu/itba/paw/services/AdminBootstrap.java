@@ -9,6 +9,13 @@ import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
+/**
+ * Promotes the user matching {@code admin.bootstrap.email} to ROLE_ADMIN on context refresh, so the
+ * first admin can be created without an existing admin. It runs on EVERY startup, not just the first:
+ * if that admin is later demoted or banned, the next restart re-promotes them. Operational rule —
+ * empty {@code admin.bootstrap.email} after the first deploy and promote further admins from the
+ * admin panel. See docs/setup.md "Admin bootstrap".
+ */
 @Component
 public class AdminBootstrap {
 

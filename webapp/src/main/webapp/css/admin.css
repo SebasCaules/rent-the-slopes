@@ -628,6 +628,21 @@ button.admin-role-badge {
 }
 
 /*
+ * Sub-text under the "Disabled" status chip explaining WHY the account is down:
+ * SELF (voluntary self-deactivation, user-recoverable) vs ADMIN (ban, only an
+ * admin can reactivate). Source: User.deactivationSource. Muted, small, on its
+ * own line below the chip; uses the design-system muted token so it tracks dark mode.
+ */
+.admin-status-source {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.68rem;
+  line-height: 1.3;
+  color: var(--color-text-muted);
+  white-space: normal;
+}
+
+/*
  * Disabled action slot for the acting admin's own row — wrapper that accepts
  * the native title tooltip while inner buttons/chips are non-interactive.
  * Covers both the reset-password button (.btn) and the role/status chips

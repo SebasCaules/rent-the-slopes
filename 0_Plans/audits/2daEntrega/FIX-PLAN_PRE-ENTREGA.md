@@ -261,25 +261,25 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 
 ## A) Admin panel / moderación — [`ad-hoc/admin-panel-and-deactivation-audit.md`](ad-hoc/admin-panel-and-deactivation-audit.md)
 
-### ☐ F-50 · 🟠 medio · `bulkResolve` sin lock → decisiones contradictorias
+### ☑ F-50 · 🟠 medio · `bulkResolve` sin lock → decisiones contradictorias
 - [`services/.../ReportServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/ReportServiceImpl.java):545 — `bulkResolveProductReports` deriva el estado de `pending.get(0).getProduct().getStatus()` sin lock; 2 admins en paralelo sobre el mismo producto → PAUSED+DELETED contradictorio. **No** lo cubre F-10 (ese es `adminForcePause`). **Fix:** `updateStatusAndSnapshot` que retorne filas afectadas + `ConflictException` si 0 (patrón `adminStartReview`), o lock pesimista. **Fuente:** M-MOD1.
 
-### ☐ F-51 · 🟠 medio · Badge de cuenta no distingue auto-baja vs ban admin
+### ☑ F-51 · 🟠 medio · Badge de cuenta no distingue auto-baja vs ban admin
 - [`webapp/.../views/admin/users.jsp`](../../../webapp/src/main/webapp/WEB-INF/views/admin/users.jsp):367-380 — el chip "Desactivado" no muestra `deactivationSource` SELF (recuperable) vs ADMIN (ban). El modelo ya expone `getDeactivationSource()` (dato disponible) pero la vista lo ignora. El plan `account-lifecycle/01` lo daba por cubierto pero **quedó sin implementar**. **Fix:** sub-texto en el badge + 2 keys i18n `admin.users.status.disabled.source.{self,admin}` (es/en/fr). **Fuente:** M-USR2.
 
-### ☐ F-52 · 🟠 medio · Success handler escapa el target URL a mano (frágil)
+### ☑ F-52 · 🟠 medio · Success handler escapa el target URL a mano (frágil)
 - [`webapp/.../config/WebAuthConfig.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebAuthConfig.java):165-168 — `replaceHistorySuccessHandler` hace 3 `.replace()` encadenados (`\\`,`'`,`<`) e inyecta en `<script>window.location.replace('...')</script>`; frágil ante `</script>`, U+2028/U+2029. **Fix:** `JavaScriptUtils.javaScriptEscape`, o escribir el target en `data-*` y leerlo por `dataset`. **Fuente:** M-SEC4.
 
-### ☐ F-53 · 🟠 medio · Form de invite-admin pierde el contexto de búsqueda
+### ☑ F-53 · 🟠 medio · Form de invite-admin pierde el contexto de búsqueda
 - [`webapp/.../views/admin/users.jsp`](../../../webapp/src/main/webapp/WEB-INF/views/admin/users.jsp):118-119 — el `<form:form modelAttribute="inviteAdminForm">` no manda hidden `query`/`page`; al fallar la validación el controller re-renderiza con `query=null`/`page=1` → el admin pierde búsqueda/página. (Distinto de F-11, que es `deactivateUser`.) **Fix:** agregar hidden `query` y `page` (el controller ya los lee). **Fuente:** M-AP3.
 
 ### ☐ F-70 · 🟡 bajo · Admin de productos no filtra DELETED
 - [`persistence/.../ProductJpaDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ProductJpaDao.java):217-236 — `findAllPaginated` (admin) no filtra `status != DELETED` (a diferencia de `findByProvider`) → el admin ve productos borrados ocupando páginas. **Fix:** filtrar `status != DELETED` en COUNT + SELECT de ids. **Fuente:** B-PROD4.
 
-### ☐ F-71 · 🟡 bajo · Logout no borra la cookie remember-me
+### ☑ F-71 · 🟡 bajo · Logout no borra la cookie remember-me
 - [`webapp/.../config/WebAuthConfig.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/config/WebAuthConfig.java):116-119 — el `.logout(...)` solo tiene `logoutUrl`+`logoutSuccessUrl`, sin `deleteCookies` (mitigado porque Spring re-valida por `enabled`, pero el token persiste). **Fix:** `.logout(l -> l.deleteCookies("JSESSIONID","remember-me"))`. **Fuente:** B-DEACT2.
 
-### ☐ F-72 · 🟡 bajo · Bootstrap re-promueve a un admin degradado (doc)
+### ☑ F-72 · 🟡 bajo · Bootstrap re-promueve a un admin degradado (doc)
 - [`services/.../AdminBootstrap.java`](../../../services/src/main/java/ar/edu/itba/paw/services/AdminBootstrap.java):27-52 — corre en cada `ContextRefreshedEvent`: si un admin bootstrap fue degradado a USER, el próximo restart lo re-promueve. **Fix:** documentar en `setup.md`/README que `admin.bootstrap.email` debe vaciarse tras el primer deploy (el propio audit lo propone como doc). **Fuente:** B-BOOT1.
 
 ## B) Pickup spots flow — [`ad-hoc/pickup-spots-flow/V1`](ad-hoc/pickup-spots-flow/V1/TODO_pickup-spots-flow.md) + [`V2`](ad-hoc/pickup-spots-flow/V2/TODO_pickup-spots-flow.md)

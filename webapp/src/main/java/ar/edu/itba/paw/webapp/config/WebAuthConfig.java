@@ -23,6 +23,7 @@ import org.springframework.security.web.authentication.AuthenticationSuccessHand
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
 import org.springframework.web.servlet.LocaleResolver;
+import org.springframework.web.util.JavaScriptUtils;
 
 import java.util.concurrent.TimeUnit;
 
@@ -116,6 +117,11 @@ public class WebAuthConfig {
             .logout(logout -> logout
                 .logoutUrl("/logout")
                 .logoutSuccessUrl("/login")
+                // Drop the session and the remember-me token cookies on logout. Without this the
+                // remember-me cookie survives logout; Spring re-validates the account on the next
+                // request (so a disabled user can't ride it), but an explicit logout should not
+                // leave a long-lived auth token in the browser.
+                .deleteCookies("JSESSIONID", "remember-me")
             )
             .exceptionHandling(ex -> ex
                 .accessDeniedPage("/error/403")
@@ -162,10 +168,11 @@ public class WebAuthConfig {
                 final String sanitized = AuthSupport.sanitizeInternalUrl(raw, request);
                 target = sanitized != null ? sanitized : home;
             }
-            final String escaped = target
-                    .replace("\\", "\\\\")
-                    .replace("'", "\\'")
-                    .replace("<", "\\u003c");
+            // Escape the target for embedding inside a single-quoted JS string literal in an inline
+            // <script>. JavaScriptUtils.javaScriptEscape handles backslash, both quote styles, the
+            // </script> breakout (it escapes '/' as '\/') and the U+2028/U+2029 line separators that
+            // a hand-rolled replace() chain misses.
+            final String escaped = JavaScriptUtils.javaScriptEscape(target);
             response.setContentType("text/html;charset=UTF-8");
             response.getWriter().write(
                     "<!DOCTYPE html><html><body><script>" +

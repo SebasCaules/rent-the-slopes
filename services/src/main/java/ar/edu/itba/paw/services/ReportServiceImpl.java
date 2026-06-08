@@ -531,6 +531,13 @@ public class ReportServiceImpl implements ReportService {
         if (resolution == null) {
             throw new MissingRequiredFieldException("resolution");
         }
+        // Serialize concurrent bulk resolutions of the SAME product: take a pessimistic write lock on
+        // the product before reading its pending reports. Two admins acting at once would otherwise both
+        // read the same pending set and apply contradictory terminal actions (one PAUSES while the other
+        // DELETES). With the lock the second admin blocks until the first commits, then finds no pending
+        // reports left and gets a clean ConflictException (409) instead of a contradictory write. Mirrors
+        // the pessimistic-lock pattern already used by createRent / syncOfferedSpots.
+        productService.getProductByIdForUpdate(productId);
         final List<Report> pending = reportDao.findPendingByProductId(productId);
         if (pending.isEmpty()) {
             throw new ConflictException("Product " + productId + " has no pending reports");

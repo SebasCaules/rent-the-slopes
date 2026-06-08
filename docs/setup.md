@@ -34,6 +34,20 @@
   - Password: `pawdbsecret`
   - URL: `jdbc:postgresql://localhost/paw`
 
+## Admin bootstrap (`admin.bootstrap.email`)
+
+`AdminBootstrap` (`services`) promotes the user whose email matches the `admin.bootstrap.email`
+property to `ROLE_ADMIN` so the very first admin can be created without a chicken-and-egg problem
+(you need an admin to promote users, but there is no admin yet).
+
+**Operational rule — empty it after the first deploy.** The bootstrap runs on **every** application
+startup (`ContextRefreshedEvent`), not just the first one. So if that admin is later **demoted or
+banned**, the next restart will silently **re-promote** them. After the initial deploy has created
+the admin account, set `admin.bootstrap.email` to blank (or remove it) in `application.properties`
+and leave it empty for the rest of the deployment's life. When blank, the bootstrap is skipped
+(it logs `Admin bootstrap skipped`). Promote any further admins from the in-app admin panel
+(`/admin/users`), not via this property.
+
 ## Build & Run Commands
 
 All Maven commands must be run from the **project root** (`/Users/magaligonzalezporzio/paw-2026a-10`).

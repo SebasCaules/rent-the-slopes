@@ -117,6 +117,12 @@
                 <form:form modelAttribute="inviteAdminForm" action="${inviteAdminUrl}" method="post"
                            cssClass="admin-toolbar${inviteToolbarErrorClass}"
                            autocomplete="off" novalidate="novalidate">
+                    <%-- Preserve the search/page context across an invite-admin validation error.
+                         The controller reads query+page as @RequestParam and re-renders buildUsersView
+                         with them; without these hidden fields a failed invite would drop the admin's
+                         current search/page back to query="" / page 1. --%>
+                    <input type="hidden" name="query" value="<c:out value='${query}'/>"/>
+                    <input type="hidden" name="page" value="${usersPage.pageNumber}"/>
                     <span class="admin-toolbar__icon" aria-hidden="true">
                         <i class="bi bi-envelope-plus"></i>
                     </span>
@@ -378,6 +384,20 @@
                                                 <c:out value="${statusDisabledLabel}"/>
                                                 <i class="bi bi-chevron-down admin-role-badge__affordance" aria-hidden="true"></i>
                                             </button>
+                                            <%-- Sub-text under the chip: distinguish a voluntary self-deactivation
+                                                 (SELF, user can restore it) from an admin ban (ADMIN, only an admin
+                                                 reactivates). deactivationSource may be null for legacy rows. --%>
+                                            <c:if test="${not empty u.deactivationSource}">
+                                                <c:choose>
+                                                    <c:when test="${u.deactivationSource == 'SELF'}">
+                                                        <spring:message code="admin.users.status.disabled.source.self" var="disabledSourceText"/>
+                                                    </c:when>
+                                                    <c:otherwise>
+                                                        <spring:message code="admin.users.status.disabled.source.admin" var="disabledSourceText"/>
+                                                    </c:otherwise>
+                                                </c:choose>
+                                                <span class="admin-status-source"><c:out value="${disabledSourceText}"/></span>
+                                            </c:if>
                                         </c:when>
                                         <c:otherwise>
                                             <spring:message code="admin.users.status.self.aria" var="statusSelfAria"/>

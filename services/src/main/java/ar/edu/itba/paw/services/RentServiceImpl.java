@@ -356,18 +356,6 @@ public class RentServiceImpl implements RentService{
 
     // --- System actions (no auth) ---
 
-    @Override
-    @Transactional
-    public Rent expirePayment(final Long rentId) {
-        return transition(rentId, RentStatus.PAYMENT_PENDING, RentStatus.PAYMENT_EXPIRED);
-    }
-
-    @Override
-    @Transactional
-    public Rent expireRent(final Long rentId) {
-        return transition(rentId, RentStatus.PAYMENT_ACCEPTED, RentStatus.EXPIRED);
-    }
-
     private Rent transition(final Long rentId, final RentStatus expected, final RentStatus next) {
         final Rent rent = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
         if (rent.getStatus() != expected) {

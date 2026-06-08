@@ -681,90 +681,6 @@ public class RentServiceImplTest {
         Assertions.assertThrows(InvalidRentStateException.class, () -> rentService.cancelPayment(1L));
     }
 
-    // ===== expirePayment =====
-
-    @Test
-    public void testExpirePaymentWhenPaymentPendingReturnsPaymentExpiredRent() {
-        // 1. Arrange
-        final Rent pending = Mockito.mock(Rent.class);
-        Mockito.when(pending.getStatus()).thenReturn(RentStatus.PAYMENT_PENDING);
-        final Rent expired = Mockito.mock(Rent.class);
-        Mockito.when(expired.getStatus()).thenReturn(RentStatus.PAYMENT_EXPIRED);
-        Mockito.when(rentDao.findById(1L))
-                .thenReturn(Optional.of(pending));
-        Mockito.when(rentDao.applyStatus(Mockito.eq(1L), Mockito.eq(RentStatus.PAYMENT_EXPIRED)))
-                .thenReturn(expired);
-
-        // 2. Exercise
-        final Rent result = rentService.expirePayment(1L);
-
-        // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertEquals(RentStatus.PAYMENT_EXPIRED, result.getStatus());
-    }
-
-    @Test
-    public void testExpirePaymentWhenInvalidStateReturnsException() {
-        // 1. Arrange
-        final Rent rent = Mockito.mock(Rent.class);
-        Mockito.when(rent.getStatus()).thenReturn(RentStatus.APPROVED);
-        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
-
-        // 2. Exercise & 3. Assert
-        Assertions.assertThrows(InvalidRentStateException.class, () -> rentService.expirePayment(1L));
-    }
-
-    @Test
-    public void testExpirePaymentWhenNotFoundReturnsException() {
-        // 1. Arrange
-        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.empty());
-
-        // 2. Exercise & 3. Assert
-        Assertions.assertThrows(RentNotFoundException.class, () -> rentService.expirePayment(1L));
-    }
-
-    // ===== expireRent =====
-
-    @Test
-    public void testExpireRentWhenPaymentAcceptedReturnsExpiredRent() {
-        // 1. Arrange
-        final Rent accepted = Mockito.mock(Rent.class);
-        Mockito.when(accepted.getStatus()).thenReturn(RentStatus.PAYMENT_ACCEPTED);
-        final Rent expired  = Mockito.mock(Rent.class);
-        Mockito.when(expired.getStatus()).thenReturn(RentStatus.EXPIRED);
-        Mockito.when(rentDao.findById(1L))
-                .thenReturn(Optional.of(accepted));
-        Mockito.when(rentDao.applyStatus(Mockito.eq(1L), Mockito.eq(RentStatus.EXPIRED)))
-                .thenReturn(expired);
-
-        // 2. Exercise
-        final Rent result = rentService.expireRent(1L);
-
-        // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertEquals(RentStatus.EXPIRED, result.getStatus());
-    }
-
-    @Test
-    public void testExpireRentWhenInvalidStateReturnsException() {
-        // 1. Arrange
-        final Rent rent = Mockito.mock(Rent.class);
-        Mockito.when(rent.getStatus()).thenReturn(RentStatus.PAYMENT_PENDING);
-        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
-
-        // 2. Exercise & 3. Assert
-        Assertions.assertThrows(InvalidRentStateException.class, () -> rentService.expireRent(1L));
-    }
-
-    @Test
-    public void testExpireRentWhenNotFoundReturnsException() {
-        // 1. Arrange
-        Mockito.when(rentDao.findById(1L)).thenReturn(Optional.empty());
-
-        // 2. Exercise & 3. Assert
-        Assertions.assertThrows(RentNotFoundException.class, () -> rentService.expireRent(1L));
-    }
-
     // ===== computePricePerDay (M-08 — canonical inclusive totalDays) =====
 
     @Test
@@ -1310,12 +1226,6 @@ public class RentServiceImplTest {
                         (Consumer<RentServiceImpl>) s -> s.acceptPayment(MATRIX_RENT_ID)),
                 Arguments.of("cancelPayment from APPROVED", RentStatus.APPROVED,
                         (Consumer<RentServiceImpl>) s -> s.cancelPayment(MATRIX_RENT_ID)),
-                Arguments.of("expirePayment from PAYMENT_ACCEPTED", RentStatus.PAYMENT_ACCEPTED,
-                        (Consumer<RentServiceImpl>) s -> s.expirePayment(MATRIX_RENT_ID)),
-                Arguments.of("expireRent from PENDING", RentStatus.PENDING,
-                        (Consumer<RentServiceImpl>) s -> s.expireRent(MATRIX_RENT_ID)),
-                Arguments.of("expireRent from RETURNED", RentStatus.RETURNED,
-                        (Consumer<RentServiceImpl>) s -> s.expireRent(MATRIX_RENT_ID)),
                 Arguments.of("confirmReturn from PAYMENT_ACCEPTED", RentStatus.PAYMENT_ACCEPTED,
                         (Consumer<RentServiceImpl>) s -> s.confirmReturn(MATRIX_RENT_ID)),
                 Arguments.of("confirmReturn from PENDING", RentStatus.PENDING,

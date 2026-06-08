@@ -333,8 +333,9 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☐ F-63 · 🟠 medio · El renter no puede cancelar una reserva PENDING
 - [`services/.../RentServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java):292 (`cancelRent`) — exige `APPROVED` → el renter queda atrapado en PENDING hasta que el provider responda o expire el cron. **Fix:** permitir al renter cancelar `PENDING`. **Fuente:** rent-lifecycle U-01/U-03.
 
-### ☐ F-64 · 🟠 medio · `PAYMENT_EXPIRED` estado huérfano + `expirePayment`/`expireRent` dead code
+### ☑ F-64 · 🟠 medio · `PAYMENT_EXPIRED` estado huérfano + `expirePayment`/`expireRent` dead code
 - [`services/.../RentServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java):325-333,454-461 · [`models/.../enums/RentStatus.java`](../../../models/src/main/java/ar/edu/itba/paw/models/enums/RentStatus.java) — `PAYMENT_EXPIRED` solo lo emite `expirePayment`, que es dead code (solo lo llaman tests); el cron usa `PAYMENT_ACCEPTANCE_EXPIRED`. Queda en enum/schema/JSP sin path real. **Fix:** remover `PAYMENT_EXPIRED` + `expirePayment`/`expireRent` del enum/contrato/impl/JSP, o documentar por qué se conservan. **Fuente:** rent-lifecycle U-06/D-01/C-01 + V5 M5.
+- **HECHO:** `expirePayment` y `expireRent` eliminados del contrato (`RentService`), impl (`RentServiceImpl`) y sus 6 tests + 3 entradas de la matriz de estados en `RentServiceImplTest`. `PAYMENT_EXPIRED` conservado en enum/JSP/i18n (sin migración — ningún rent llega a ese estado, pero removerlo del schema requeriría Flyway innecesario).
 
 ### ☑ F-76 · 🟡 bajo · `cancelRent` no loguea quién canceló
 - [`services/.../RentServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java):307 — el INFO dice solo `rentId {} -> {}`, sin `cancelledByProvider`/`userId` → no auditable. **Fix:** agregar esos campos al log. **Fuente:** rent-lifecycle S-02.

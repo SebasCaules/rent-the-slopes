@@ -64,10 +64,6 @@ public interface RentService {
     Rent cancelRent(final Long rentId, final Long userId);
     Rent cancelPayment(final Long rentId);
 
-    // System (no auth required)
-    Rent expirePayment(final Long rentId);
-    Rent expireRent(final Long rentId);
-
     /** Auto-expires non-firm rents whose block_from is tomorrow and sends 24h reminders for
      *  firm (PAYMENT_ACCEPTED) ones. Idempotent. Returns a summary so callers/tests can assert
      *  how many rents were affected. */

@@ -25,6 +25,8 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -147,6 +149,9 @@ public class ProductJpaDaoTest {
     @Autowired
     private ProductDao productDao;
 
+    @PersistenceContext
+    private EntityManager em;
+
     @Autowired
     private DataSource dataSource;
 
@@ -221,6 +226,8 @@ public class ProductJpaDaoTest {
         final Product result = productDao.createProduct(
                 userId, TEST_PRODUCT_TITLE, TEST_PRODUCT_DESCRIPTION,
                 locationId, condition, size, TEST_BRAND, gender, category, status);
+
+        em.flush();
 
         // 3. Assert
         Assertions.assertNotNull(result);

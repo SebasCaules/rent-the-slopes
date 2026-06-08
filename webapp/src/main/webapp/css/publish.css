@@ -1497,7 +1497,7 @@ textarea.publish-field__control {
    link that matches the rest of the app (no default browser-blue underline). */
 .publish-field__hint {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 0.45rem;
     margin: 0;
     font-size: 0.8rem;
@@ -1506,7 +1506,6 @@ textarea.publish-field__control {
 }
 .publish-field__hint i {
     flex-shrink: 0;
-    margin-top: 0.1rem;
     color: var(--color-accent);
 }
 .publish-field__hint a {

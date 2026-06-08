@@ -11,9 +11,8 @@ import ar.edu.itba.paw.services.ReportService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
@@ -48,7 +47,7 @@ public class MyListingsProductReportsController {
     }
 
     @PreAuthorize("@productAccessHandler.isOwner(authentication, #productId)")
-    @RequestMapping(value = "/my-listings/products/{productId}/reports", method = RequestMethod.GET)
+    @GetMapping("/my-listings/products/{productId}/reports")
     public ModelAndView productReports(
             @PathVariable("productId") final Long productId,
             @RequestParam(value = "page", defaultValue = "1") final int pageNumber) {

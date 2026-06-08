@@ -15,10 +15,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -50,7 +51,7 @@ public class MyListingsReportsController {
         this.productService = productService;
     }
 
-    @RequestMapping(method = RequestMethod.GET)
+    @GetMapping
     public ModelAndView listAwaiting(
             @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
             @RequestParam(value = "page", defaultValue = "1") final int pageNumber) {
@@ -63,7 +64,7 @@ public class MyListingsReportsController {
     }
 
     @PreAuthorize("@reportAccessHandler.isProviderOfReport(authentication, #reportId)")
-    @RequestMapping(value = "/{reportId}", method = RequestMethod.GET)
+    @GetMapping("/{reportId}")
     public ModelAndView respondView(
             @PathVariable("reportId") final Long reportId,
             @ModelAttribute("providerResponseForm") final ProviderResponseForm form) {
@@ -71,7 +72,7 @@ public class MyListingsReportsController {
     }
 
     @PreAuthorize("@reportAccessHandler.isProviderOfReport(authentication, #reportId)")
-    @RequestMapping(value = "/{reportId}/respond", method = RequestMethod.POST)
+    @PostMapping("/{reportId}/respond")
     public ModelAndView respond(
             @PathVariable("reportId") final Long reportId,
             @Valid @ModelAttribute("providerResponseForm") final ProviderResponseForm form,

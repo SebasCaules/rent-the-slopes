@@ -196,8 +196,8 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☐ F-29 · `RentJpaDao` SQL condicional + read extra
 - [`persistence/.../RentJpaDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/RentJpaDao.java):171,206,299,329 (concat condicional) + 343 (`transition` con `findById` extra). **Fix:** `(:statuses IS NULL OR ...)` + devolver entidad managed.
 
-### ☐ F-30 · `@RequestMapping(method=POST)` en vez de `@PostMapping`
-- [`AdminLocationController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AdminLocationController.java):43,49,66,75 (+ `MyListingsReportsController`, `MyListingsProductReportsController`). **Fix:** migrar a `@PostMapping` (uniformidad con el resto).
+### ☑ F-30 · `@RequestMapping(method=POST)` en vez de `@PostMapping`
+- [`AdminLocationController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AdminLocationController.java):43,49,66,75 (+ `MyListingsReportsController`, `MyListingsProductReportsController`). **Fix:** migrar a `@PostMapping` (uniformidad con el resto). **HECHO (2026-06-08):** los 3 controllers migrados a `@GetMapping`/`@PostMapping` shorthand; eliminado el import `RequestMethod` en los 3 y `RequestMapping` en `MyListingsProductReportsController` (sin uso a nivel clase). Compila OK.
 
 ### ☐ F-31 · `requestLocation` valida `exists()` innecesario
 - [`services/.../LocationServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/LocationServiceImpl.java):44-46 — el caller es siempre el logueado. **Fix:** remover el check (query extra).

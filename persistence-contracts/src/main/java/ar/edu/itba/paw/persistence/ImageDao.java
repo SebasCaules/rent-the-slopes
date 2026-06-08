@@ -7,9 +7,9 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ImageDao { // Tiago
-    Image createImage(final byte[] bytes);
-    List<Image> createImages(final List<byte[]> bytes);
-    Image createProtectedImage(final byte[] bytes);
+    Image createImage(byte[] bytes);
+    List<Image> createImages(List<byte[]> bytes);
+    Image createProtectedImage(byte[] bytes);
 
     /**
      * Copies each existing image into a brand-new row, duplicating its bytes and {@code protected} flag
@@ -18,11 +18,11 @@ public interface ImageDao { // Tiago
      * replicating a product so its (possibly several multi-MB) images are duplicated without loading any
      * source blob into memory. Empty/null input yields an empty list.
      */
-    List<Long> copyImages(final List<Long> sourceImageIds);
-    Optional<Image> findById(final Long id);
-    void grantAccess(final Long imageId, final Long userId);
-    void grantAccess(final Long imageId, final Collection<Long> userIds);
-    boolean hasAccess(final Long imageId, final Long userId);
-    void deleteById(final Long imageId);
-    void deleteByIds(final Collection<Long> imageIds);
+    List<Long> copyImages(List<Long> sourceImageIds);
+    Optional<Image> findById(Long id);
+    void grantAccess(Long imageId, Long userId);
+    void grantAccess(Long imageId, Collection<Long> userIds);
+    boolean hasAccess(Long imageId, Long userId);
+    void deleteById(Long imageId);
+    void deleteByIds(Collection<Long> imageIds);
 }

@@ -214,17 +214,21 @@ public class AdminActionJpaDaoTest {
     }
 
     @Test
-    public void testFindAllWhenThirdPageBeyondLastReturnsEmptyContent() {
-        // 1. Arrange — only 3 actions; page 3 with size 2 is past the last page.
+    public void testFindAllWhenThirdPageBeyondLastClampsToLastPage() {
+        // 1. Arrange — only 3 actions (PAGE_SIZE 2) → last page is 2 with the oldest action; an
+        // out-of-range page (3) clamps to it and renders the last page with results instead of an empty
+        // ghost page (mirrors the catalog: ?page=999 → last page).
         final int pageNumber = 3;
+        final int lastPageNumber = 2;
+        final List<Long> expectedIds = List.of(POPULATOR_PRODUCT_PAUSED_ACTION_ID);
 
         // 2. Exercise
         final Page<AdminAction> result = adminActionDao.findAll(pageNumber, PAGE_SIZE);
 
         // 3. Assert
         Assertions.assertEquals(POPULATOR_TOTAL_ACTIONS, result.getTotalCount());
-        Assertions.assertTrue(result.getContent().isEmpty());
-        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(expectedIds, result.getContent().stream().map(AdminAction::getId).toList());
+        Assertions.assertEquals(lastPageNumber, result.getPageNumber());
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 

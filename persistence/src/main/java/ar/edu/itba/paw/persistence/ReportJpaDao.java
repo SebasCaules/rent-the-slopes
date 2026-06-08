@@ -62,9 +62,13 @@ public class ReportJpaDao implements ReportDao {
 
         final Long total = countQuery.getSingleResult();
         final long totalCount = total != null ? total : 0L;
-        final int offset = Math.max(0, (pageNumber - 1) * pageSize);
+        // Clamp an out-of-range page to the last available page (matches ProductJpaDao.findAllPaginated):
+        // the count is already known, so ?page=999 renders the last page with results instead of a ghost
+        // empty page. The lower bound (page >= 1) is already normalized by the service.
+        final int lastPage = totalCount == 0L ? 1 : (int) Math.ceil((double) totalCount / pageSize);
+        final int clampedPage = Math.min(pageNumber, lastPage);
         if (totalCount == 0L) {
-            return new Page<>(Collections.emptyList(), pageNumber, pageSize, totalCount);
+            return new Page<>(Collections.emptyList(), clampedPage, pageSize, totalCount);
         }
 
         // Patron 1+1 para evitar N+1: query 1 → solo IDs paginados.
@@ -75,11 +79,8 @@ public class ReportJpaDao implements ReportDao {
         if (reason != null) idsQuery.setParameter("reason", reason);
         if (fromDate != null) idsQuery.setParameter("fromDateTime", fromDate.atStartOfDay());
         if (toDate != null) idsQuery.setParameter("toDateTime", LocalDateTime.of(toDate, LocalTime.MAX));
-        idsQuery.setFirstResult(offset).setMaxResults(pageSize);
+        idsQuery.setFirstResult((clampedPage - 1) * pageSize).setMaxResults(pageSize);
         final List<Long> ids = idsQuery.getResultList();
-        if (ids.isEmpty()) {
-            return new Page<>(Collections.emptyList(), pageNumber, pageSize, totalCount);
-        }
 
         // Query 2 → entidades con JOIN FETCH de product+provider+reporter para evitar N+1
         // al renderizar r.product.title y r.reporter.email en el dashboard.
@@ -93,7 +94,7 @@ public class ReportJpaDao implements ReportDao {
                 Report.class)
                 .setParameter("ids", ids)
                 .getResultList();
-        return new Page<>(content, pageNumber, pageSize, totalCount);
+        return new Page<>(content, clampedPage, pageSize, totalCount);
     }
 
     @Override
@@ -106,21 +107,21 @@ public class ReportJpaDao implements ReportDao {
                 .setParameter("pid", productId)
                 .getSingleResult();
         final long totalCount = total != null ? total : 0L;
-        final int offset = Math.max(0, (pageNumber - 1) * pageSize);
+        // Clamp an out-of-range page to the last page (matches ProductJpaDao.findAllPaginated): an
+        // out-of-range page renders the last page with results instead of a ghost empty page.
+        final int lastPage = totalCount == 0L ? 1 : (int) Math.ceil((double) totalCount / pageSize);
+        final int clampedPage = Math.min(pageNumber, lastPage);
         if (totalCount == 0L) {
-            return new Page<>(Collections.emptyList(), pageNumber, pageSize, totalCount);
+            return new Page<>(Collections.emptyList(), clampedPage, pageSize, totalCount);
         }
         // Patron 1+1: page de IDs, luego fetch con joins
         final List<Long> ids = em.createQuery(
                 "SELECT r.id FROM Report r WHERE r.product.id = :pid ORDER BY r.createdAt DESC, r.id DESC",
                 Long.class)
                 .setParameter("pid", productId)
-                .setFirstResult(offset)
+                .setFirstResult((clampedPage - 1) * pageSize)
                 .setMaxResults(pageSize)
                 .getResultList();
-        if (ids.isEmpty()) {
-            return new Page<>(Collections.emptyList(), pageNumber, pageSize, totalCount);
-        }
         final List<Report> content = em.createQuery(
                 "SELECT DISTINCT r FROM Report r " +
                         "JOIN FETCH r.reporter " +
@@ -129,7 +130,7 @@ public class ReportJpaDao implements ReportDao {
                 Report.class)
                 .setParameter("ids", ids)
                 .getResultList();
-        return new Page<>(content, pageNumber, pageSize, totalCount);
+        return new Page<>(content, clampedPage, pageSize, totalCount);
     }
 
     @Override
@@ -229,9 +230,12 @@ public class ReportJpaDao implements ReportDao {
                 .setParameter("pending", ReportStatus.PENDING)
                 .getSingleResult();
         final long totalCount = total != null ? total : 0L;
-        final int offset = Math.max(0, (pageNumber - 1) * pageSize);
+        // Clamp an out-of-range page to the last page (matches ProductJpaDao.findAllPaginated): an
+        // out-of-range page renders the last page with results instead of a ghost empty page.
+        final int lastPage = totalCount == 0L ? 1 : (int) Math.ceil((double) totalCount / pageSize);
+        final int clampedPage = Math.min(pageNumber, lastPage);
         if (totalCount == 0L) {
-            return new Page<>(Collections.emptyList(), pageNumber, pageSize, totalCount);
+            return new Page<>(Collections.emptyList(), clampedPage, pageSize, totalCount);
         }
         final List<Long> ids = em.createQuery(
                 "SELECT r.id FROM Report r WHERE r.product.provider.id = :pid " +
@@ -240,18 +244,15 @@ public class ReportJpaDao implements ReportDao {
                         "ORDER BY r.adminQuestionAt DESC, r.id DESC", Long.class)
                 .setParameter("pid", providerId)
                 .setParameter("pending", ReportStatus.PENDING)
-                .setFirstResult(offset)
+                .setFirstResult((clampedPage - 1) * pageSize)
                 .setMaxResults(pageSize)
                 .getResultList();
-        if (ids.isEmpty()) {
-            return new Page<>(Collections.emptyList(), pageNumber, pageSize, totalCount);
-        }
         final List<Report> content = em.createQuery(
                 "SELECT DISTINCT r FROM Report r JOIN FETCH r.product p WHERE r.id IN :ids " +
                         "ORDER BY r.adminQuestionAt DESC, r.id DESC", Report.class)
                 .setParameter("ids", ids)
                 .getResultList();
-        return new Page<>(content, pageNumber, pageSize, totalCount);
+        return new Page<>(content, clampedPage, pageSize, totalCount);
     }
 
     @Override

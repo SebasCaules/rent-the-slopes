@@ -218,18 +218,21 @@ public class ReportJpaDaoTest {
     }
 
     @Test
-    public void testFindAllWhenSecondPageNoFiltersWithMatchesAndTotalLessThanOrEqualToPageSizeReturnsEmpty() {
-        // 1. Arrange — REJECTED has exactly 1 row → second page is empty.
+    public void testFindAllWhenSecondPageNoFiltersWithMatchesAndTotalLessThanOrEqualToPageSizeClampsToLastPage() {
+        // 1. Arrange — REJECTED has exactly 1 row → last page is 1; an out-of-range page (2) clamps to it
+        // and renders the last page with results instead of an empty ghost page (mirrors the catalog).
         final int pageNumber = 2;
+        final int lastPageNumber = 1;
         final ReportStatus status = ReportStatus.REJECTED;
+        final List<Long> expectedIds = List.of(POPULATOR_REPORT_REJECTED_PROD2_ID);
 
         // 2. Exercise
         final Page<Report> result = reportDao.findAll(pageNumber, PAGE_SIZE, status, null, null, null);
 
         // 3. Assert
         Assertions.assertEquals(POPULATOR_REJECTED_COUNT, result.getTotalCount());
-        Assertions.assertTrue(result.getContent().isEmpty());
-        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(expectedIds, result.getContent().stream().map(Report::getId).toList());
+        Assertions.assertEquals(lastPageNumber, result.getPageNumber());
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 
@@ -286,18 +289,21 @@ public class ReportJpaDaoTest {
     }
 
     @Test
-    public void testFindAllWhenSecondPageWithFiltersAndTotalLessThanOrEqualToPageSizeReturnsEmpty() {
-        // 1. Arrange — RESOLVED has exactly 1 row → second page is empty.
+    public void testFindAllWhenSecondPageWithFiltersAndTotalLessThanOrEqualToPageSizeClampsToLastPage() {
+        // 1. Arrange — RESOLVED has exactly 1 row → last page is 1; an out-of-range page (2) clamps to it
+        // and renders the last page with results instead of an empty ghost page (mirrors the catalog).
         final int pageNumber = 2;
+        final int lastPageNumber = 1;
         final ReportStatus status = ReportStatus.RESOLVED;
+        final List<Long> expectedIds = List.of(POPULATOR_REPORT_RESOLVED_PROD2_ID);
 
         // 2. Exercise
         final Page<Report> result = reportDao.findAll(pageNumber, PAGE_SIZE, status, null, null, null);
 
         // 3. Assert
         Assertions.assertEquals(POPULATOR_RESOLVED_COUNT, result.getTotalCount());
-        Assertions.assertTrue(result.getContent().isEmpty());
-        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(expectedIds, result.getContent().stream().map(Report::getId).toList());
+        Assertions.assertEquals(lastPageNumber, result.getPageNumber());
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 
@@ -367,6 +373,26 @@ public class ReportJpaDaoTest {
         // 3. Assert
         Assertions.assertEquals(0L, result.getTotalCount());
         Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void testFindByProductIdWhenPageBeyondLastClampsToLastPage() {
+        // 1. Arrange — product 1 has exactly 2 reports (= PAGE_SIZE) → last page is 1; an out-of-range
+        // page (2) clamps to it and renders the last page with results instead of an empty ghost page.
+        final Long productId = POPULATOR_PRODUCT_1_ID;
+        final int pageNumber = 2;
+        final int lastPageNumber = 1;
+        final List<Long> expectedIds = List.of(POPULATOR_REPORT_PENDING_PROD1_ID,
+                POPULATOR_REPORT_PENDING_PROD1_OLDEST_ID);
+
+        // 2. Exercise
+        final Page<Report> result = reportDao.findByProductId(productId, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(2L, result.getTotalCount());
+        Assertions.assertEquals(expectedIds, result.getContent().stream().map(Report::getId).toList());
+        Assertions.assertEquals(lastPageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 
     // ---------------------------------------------------------------------
@@ -627,6 +653,25 @@ public class ReportJpaDaoTest {
         // 3. Assert
         Assertions.assertEquals(0L, result.getTotalCount());
         Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void testFindAwaitingProviderResponseByProviderIdWhenPageBeyondLastClampsToLastPage() {
+        // 1. Arrange — provider 1 has exactly 1 awaiting report → last page is 1; an out-of-range page (2)
+        // clamps to it and renders the last page with results instead of an empty ghost page.
+        final Long providerId = POPULATOR_PROVIDER_1_ID;
+        final int pageNumber = 2;
+        final int lastPageNumber = 1;
+        final List<Long> expectedIds = List.of(POPULATOR_REPORT_PENDING_PROD5_AWAITING_RESPONSE_ID);
+
+        // 2. Exercise
+        final Page<Report> result = reportDao.findAwaitingProviderResponseByProviderId(providerId, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(expectedIds, result.getContent().stream().map(Report::getId).toList());
+        Assertions.assertEquals(lastPageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 
     // ---------------------------------------------------------------------

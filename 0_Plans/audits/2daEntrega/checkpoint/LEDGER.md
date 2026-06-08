@@ -92,7 +92,7 @@
 | F-02 | grave | ABIERTO | alta (verif. orquestador) | S2 |
 | F-03..F-05 | medio | ABIERTO | alta (verif. grep) | S3 |
 | F-06..F-07 | medio | ABIERTO | media | S2 |
-| F-08 | medio | ABIERTO | alta | S1-V3+S1-V4 |
+| F-08 | medio | ARREGLADO (2026-06-08) | alta | S1-V3+S1-V4 |
 | F-09..F-11 | medio | ABIERTO | alta | S1-V4 |
 | F-12 | medio | ABIERTO | alta | S3-C2 |
 | F-13..F-14 | medio | ABIERTO | alta (verif.) | S1-V1 |

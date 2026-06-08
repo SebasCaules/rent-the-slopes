@@ -597,7 +597,8 @@ public class RentServiceImpl implements RentService{
                                                       final RentDashboardCategory category,
                                                       final int pageNumber) {
         final Map<RentDashboardCategory, Long> counts = getDashboardCountsAsRenter(renterId);
-        final Page<Rent> page = getRenterDashboardRents(renterId, category, pageNumber);
+        final int clampedPage = clampPageToLast(pageNumber, counts.getOrDefault(category, 0L));
+        final Page<Rent> page = getRenterDashboardRents(renterId, category, clampedPage);
         final List<RentData> rents = assembleAsRenter(page.getContent());
         return buildDashboardView(category, page, rents, counts);
     }
@@ -608,9 +609,22 @@ public class RentServiceImpl implements RentService{
                                                         final RentDashboardCategory category,
                                                         final int pageNumber) {
         final Map<RentDashboardCategory, Long> counts = getDashboardCountsAsProvider(providerId);
-        final Page<Rent> page = getProviderDashboardRents(providerId, category, pageNumber);
+        final int clampedPage = clampPageToLast(pageNumber, counts.getOrDefault(category, 0L));
+        final Page<Rent> page = getProviderDashboardRents(providerId, category, clampedPage);
         final List<RentData> rents = assembleAsProvider(page.getContent());
         return buildDashboardView(category, page, rents, counts);
+    }
+
+    /**
+     * Clamps a requested dashboard page into {@code [1, lastPage]}. The per-category total is already in
+     * hand (the dashboard view fetches the category counts before the page), so an out-of-range page
+     * (e.g. {@code ?page=999}) renders the last page with results instead of an empty ghost page — with
+     * no extra count query. Mirrors the single-query clamp of {@code ProductViewServiceImpl.getViewHistory}.
+     */
+    private static int clampPageToLast(final int requestedPage, final long totalCount) {
+        final int lastPage = totalCount == 0L
+                ? 1 : (int) Math.ceil((double) totalCount / DASHBOARD_PAGE_SIZE);
+        return Math.min(Math.max(requestedPage, 1), lastPage);
     }
 
     private static final DateTimeFormatter MANAGE_DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");

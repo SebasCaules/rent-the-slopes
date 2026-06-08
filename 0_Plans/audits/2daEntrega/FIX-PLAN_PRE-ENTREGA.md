@@ -86,11 +86,15 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 
 ## Controllers / Services
 
-### ☐ F-08 · Paginación sin clamp `page > totalPages`
-- **Archivos:** [`services/.../RentServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java):498,506 · [`webapp/.../HistoryController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/HistoryController.java) (dashboards) · `ReportServiceImpl`/listados admin
+### ☑ F-08 · Paginación sin clamp `page > totalPages`
+- **Archivos:** [`services/.../RentServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java) (dashboards) · [`persistence/.../ReportJpaDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ReportJpaDao.java) · [`persistence/.../AdminActionJpaDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/AdminActionJpaDao.java)
 - **Problema:** se clampea solo `page >= 1` (verificado), no `page > totalPages` → `?page=999` devuelve `Page` vacío con `pageNumber=999` (la cátedra penaliza este patrón).
-- **Fix:** clamp `page = min(page, max(totalPages,1))` en el **controller** (capa correcta para validar query param GET), espejo del fix M-05 ya aplicado en History/Catalog.
+- **Fix:** clamp `page = min(page, lastPage)` con el conteo ya conocido (single pass, sin doble fetch).
 - **Fuente:** `docs/pagination-and-search.md` ("clamp to nearest valid page") · S1-V3 + S1-V4.
+- **HECHO (2026-06-08):** El fix se aplica en la capa donde el total ya se conoce en un solo pase — **no** en el controller (eso reintroduciría el doble query que F-45 penaliza; ningún endpoint paginado del repo clampea en el controller). Dos precedentes reales del codebase:
+  - **Reports/admin (DAO-side, espejo de `ProductJpaDao.findAllPaginated`):** `ReportJpaDao.findAll`/`findByProductId`/`findAwaitingProviderResponseByProviderId` + `AdminActionJpaDao.findAll` calculan `lastPage = ceil(total/size)` y `clampedPage = min(pageNumber, lastPage)` (el service ya normaliza `page>=1`), usan `clampedPage` para el offset y el `Page` devuelto, y se eliminó la rama-fantasma `if (ids.isEmpty())` (inalcanzable con `clampedPage<=lastPage ∧ total>0`).
+  - **Dashboards de rents (service-side, espejo de `ProductViewServiceImpl.getViewHistory`):** `RentServiceImpl.buildRenterDashboardView`/`buildProviderDashboardView` clampean con `counts.get(category)` (ya fetcheado por `getDashboardCounts*` antes de la página → **cero query extra**; probado: el count por categoría usa el mismo `status IN :statuses` que el `total` del fetch). Helper `clampPageToLast`. Los métodos muertos `getRentsAsRenter/Provider` (sin consumidor en services) quedan fuera de scope.
+  - **Tests:** 2 reescritos en `ReportJpaDaoTest` (scenarios 4/8 `ReturnsEmpty`→`ClampsToLastPage`) + 2 nuevos (`findByProductId`/`findAwaiting` clamp); 1 reescrito en `AdminActionJpaDaoTest` (`ThirdPageBeyondLast`→`ClampsToLastPage`); 2 nuevos en `RentServiceImplTest` (`buildRenter/ProviderDashboardView...ClampsToLastPage`, mocked). persistence 402 + services 430 PASS; webapp compila. History/Catalog ya tenían el clamp (M-05).
 
 ### ☐ F-09 · `startReview` no valida `productId == report.product.id`
 - **Archivo:** [`webapp/.../controller/AdminController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AdminController.java):369-373
@@ -233,8 +237,9 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☐ F-41 · `@PathVariable` sin nombre (= B-06)
 - [`FavoritesController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/FavoritesController.java):45,56 — `@PathVariable` sin nombre explícito. **Fix:** `@PathVariable("id")`.
 
-### ☐ F-42 · `final` en params de interfaz (= B-07, parcial)
+### ☑ F-42 · `final` en params de interfaz (= B-07, parcial)
 - [`persistence-contracts/.../ImageDao.java`](../../../persistence-contracts/src/main/java/ar/edu/itba/paw/persistence/ImageDao.java):10-27 — `final` en params de métodos de interfaz (ruido, inconsistente con `ProductImageDao`). **Nota:** la parte "dead code `TotalPriceSummary`" de B-07 es **STALE** (la clase ya no existe). **Fix:** quitar `final` de los params de interfaz.
+- **HECHO (2026-06-08):** quitado `final` de los 11 params de los 9 métodos de `ImageDao` (ahora consistente con `ProductImageDao`, que nunca declaró `final` en sus params). Cambio source/binary-compatible (la finalidad de params de interfaz no afecta callers ni a la impl `ImageJpaDao`, que conserva sus `final`). Compila OK (persistence + services + webapp).
 
 ### ☑ F-43 · Abreviaciones de mes en inglés (= B-I-STATS-01)
 - [`webapp/.../views/statistics/product.jsp`](../../../webapp/src/main/webapp/WEB-INF/views/statistics/product.jsp):239,253,288,304,325 — `fn:substring(month,0,3)` hardcoded EN. **Fix:** 12 keys `month.abbrev.{1..12}` + `mv.month.monthValue`.

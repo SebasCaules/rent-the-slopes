@@ -4,8 +4,6 @@ import ar.edu.itba.paw.services.PasswordResetService;
 import ar.edu.itba.paw.webapp.form.ForgotPasswordForm;
 import ar.edu.itba.paw.webapp.form.LoginForm;
 import ar.edu.itba.paw.webapp.form.ResetPasswordForm;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
@@ -20,8 +18,6 @@ import javax.validation.Valid;
 
 @Controller
 public class PasswordResetController {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(PasswordResetController.class);
 
     private final PasswordResetService passwordResetService;
 
@@ -40,7 +36,6 @@ public class PasswordResetController {
             mav.addObject("openForgotModal", true);
             return mav;
         }
-        LOGGER.debug("Password reset requested for email={}", form.getEmail());
         passwordResetService.requestReset(form.getEmail());
         ra.addFlashAttribute("forgotSent", true);
         return new ModelAndView("redirect:/login");

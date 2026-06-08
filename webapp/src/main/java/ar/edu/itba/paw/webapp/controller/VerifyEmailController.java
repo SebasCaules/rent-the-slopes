@@ -68,7 +68,6 @@ public class VerifyEmailController {
             return mav;
         }
         final String email = form.getEmail() == null ? "" : form.getEmail().trim();
-        LOGGER.debug("Verification resend requested for email={}", email);
         verificationService.resendByEmail(email);
         ra.addFlashAttribute("resendSent", true);
         return new ModelAndView("redirect:/verify-email/sent?email=" +

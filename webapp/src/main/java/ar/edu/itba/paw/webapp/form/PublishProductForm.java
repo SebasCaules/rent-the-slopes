@@ -249,7 +249,7 @@ public class PublishProductForm implements HasPickupSpotSelection, HasCategoryAn
             try {
                 result.add(file.getBytes());
             } catch (final IOException ex) {
-                throw new ImageProcessingException("Ocurrio un error al procesar las imagenes, intenta de nuevo.", ex);
+                throw new ImageProcessingException(ex);
             }
         }
         return result;

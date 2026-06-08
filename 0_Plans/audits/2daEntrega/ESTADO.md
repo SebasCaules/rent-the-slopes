@@ -16,11 +16,11 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 | Bloque | Pendientes | Estado |
 |---|---|---|
 | [§1 ALTOS](#1-altos-pendientes) | 1 | ☐ |
-| [§2 MEDIOS](#2-medios-pendientes) | 6 | ☐ |
+| [§2 MEDIOS](#2-medios-pendientes) | 5 | ☐ |
 | [§3 BAJOS](#3-bajos-pendientes) | 7 | ☐ |
 | [§4 Cerrados](#4-cerrados-registro) | 17 (registro) | ☑ |
 
-**Total pendiente: 14 fixes** (0 crítico · 1 alto · 6 medios · 7 bajos). Prioridad: §1 (IDOR), luego §2.
+**Total pendiente: 13 fixes** (0 crítico · 1 alto · 5 medios · 7 bajos). Prioridad: §1 (IDOR), luego §2.
 
 ---
 
@@ -45,7 +45,7 @@ Este documento es la **fuente única** del estado de la 2da entrega: qué falta 
 | ☐ | ID | Descripción | Archivo:línea | Detalle | Fuente | Reinc. |
 |---|----|-------------|---------------|---------|--------|--------|
 | ☐ | M-MOD-10 | **N+1 en `LocationJpaDao.findByStatus`** — la query no hace JOIN FETCH de `requester`; el admin panel itera locaciones PENDING y accede a `location.requester.email` en la vista → 1 query extra por locación. Solo `findByIdWithRequester` (usada en `approve`/`reject`) hace el fetch correcto. | `persistence/.../LocationJpaDao.java:65-69` | V5 audit `vertical-MODERATION.md` | V5 | — |
-| ☐ | M-V-DATE-01 | **2 `fn:substring` de fecha restantes en `report-detail.jsp`** — líneas 422 (`a.createdAt`) y 440 (`report.createdAt`) siguen usando `fn:replace(fn:substring(...,0,16),'T',' ')` en lugar de `pawfn:fmtDateTime`. El resto de las vistas admin ya migradas. | `webapp/.../views/admin/report-detail.jsp:422,440` | V5 audit `vertical-MODERATION.md` | V5 | — |
+| ☑ | M-V-DATE-01 | **2 `fn:substring` de fecha restantes en `report-detail.jsp`** — líneas 422 (`a.createdAt`) y 440 (`report.createdAt`) siguen usando `fn:replace(fn:substring(...,0,16),'T',' ')` en lugar de `pawfn:fmtDateTime`. El resto de las vistas admin ya migradas. | `webapp/.../views/admin/report-detail.jsp:422,440` | V5 audit `vertical-MODERATION.md` | V5 | — |
 | ☐ | M-T-PAUSE-01 | **Cobertura insuficiente en `BlockServiceImplTest`** — solo 5 tests passthrough; sin unhappy path para `createManualBlock` (e.g. `blockFrom` en el pasado), sin tests para `deleteManualBlock`, sin tests para `getBlockedDateRanges`. La cátedra exige happy+unhappy paths para métodos con lógica. | `services/.../BlockServiceImplTest.java` | V5 audit `vertical-PAUSES-AVAIL.md` | V5 | — |
 | ☐ | M-PAUSE-06 | **Sin detección de solapamiento en `createManualBlock`** — solo chequea `blockFrom.isBefore(LocalDate.now())`; no valida solapamiento con reservas existentes (`hasConflictingRent`) ni con otros bloques manuales. Una pausa manual puede pisar una reserva ya confirmada. | `services/.../BlockServiceImpl.java:72-80` | V5 audit `vertical-PAUSES-AVAIL.md` | V5 | — |
 | ☐ | L-PAUSE-04 | **`getBlockedDateRanges` devuelve lista mutable** — usa `Collectors.toList()` y luego `forEach(ranges::add)` sobre el resultado; el caller recibe una lista mutable. Preferir `Stream.concat(...).collect(Collectors.toUnmodifiableList())`. | `services/.../BlockServiceImpl.java:60-70` | V5 audit `vertical-PAUSES-AVAIL.md` | V5 | — |

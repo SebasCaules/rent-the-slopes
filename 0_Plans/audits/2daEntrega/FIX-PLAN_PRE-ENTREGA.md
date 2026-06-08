@@ -160,7 +160,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 
 ## Otros medios de ESTADO
 
-### ☐ F-20 · `report-detail.jsp` con `fn:substring` de fecha (= M-V-DATE-01)
+### ☑ F-20 · `report-detail.jsp` con `fn:substring` de fecha (= M-V-DATE-01)
 - **Archivo:** [`webapp/.../views/admin/report-detail.jsp`](../../../webapp/src/main/webapp/WEB-INF/views/admin/report-detail.jsp):422,440
 - **Problema:** 2 fechas siguen con `fn:replace(fn:substring(...,0,16),'T',' ')` en vez de `pawfn:fmtDateTime`.
 - **Fix:** migrar a `pawfn:fmtDateTime`.
@@ -180,13 +180,13 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☑ F-22 · `detail.jsp` meta-description rota
 - [`webapp/.../views/products/detail.jsp`](../../../webapp/src/main/webapp/WEB-INF/views/products/detail.jsp):12 — usa `${product.X}` cuando el atributo del modelo es `publication` → meta " — " vacía. **Fix:** `${publication.title}`/`${publication.description}`.
 
-### ☐ F-23 · Mensaje hardcodeado español en `ImageProcessingException`
+### ☑ F-23 · Mensaje hardcodeado español en `ImageProcessingException`
 - [`PublishProductForm.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/form/PublishProductForm.java):215 + [`ReviewForm.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/form/ReviewForm.java):61 — "Ocurrio un error al procesar las imagenes..." (sin tilde, sin i18n). **Fix:** mover a logger o key i18n.
 
 ### ☑ F-24 · `recordView` TOCTOU
 - [`persistence/.../ProductViewJpaDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ProductViewJpaDao.java):62-68 — find+save no atómico. **Fix:** UPSERT `ON CONFLICT` o catch `DataIntegrityViolationException` específico.
 
-### ☐ F-25 · Email logueado a DEBUG (anti-enumeración)
+### ☑ F-25 · Email logueado a DEBUG (anti-enumeración)
 - [`PasswordResetController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/PasswordResetController.java):43 + [`VerifyEmailController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/VerifyEmailController.java):71 — `LOGGER.debug(...email...)` (prod WARN/INFO mitiga). **Fix:** bajar a `trace`/eliminar; loguear solo `userId`.
 
 ### ☐ F-26 · `Image.bytes` no es `@Basic(LAZY)`
@@ -351,7 +351,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☑ F-65 · 🟠 medio · `OpenEntityManagerInViewFilter` enmascara N+1
 - [`webapp/.../WEB-INF/web.xml`](../../../webapp/src/main/webapp/WEB-INF/web.xml):38-45 — OSIV habilitado, mapeado a `/*`, sin comentario justificante → cualquier acceso lazy accidental en un JSP dispara queries en silencio en vez de fallar (la disciplina anti-N+1 vive en los `JOIN FETCH`). **Fix:** quitar el filtro (recomendado, tras QA de vistas) **o** dejar un comentario justificándolo como red de seguridad. **Fuente:** H-OSIV.
 
-### ☐ F-79 · 🟡 bajo · TODO obsoleto en `ImageJpaDao`
+### ☑ F-79 · 🟡 bajo · TODO obsoleto en `ImageJpaDao`
 - [`persistence/.../ImageJpaDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ImageJpaDao.java):96-98 — TODO "once User is a Hibernate entity, replace grantAccess/hasAccess native queries with `@ManyToMany`" — la precondición ya se cumplió. **Fix:** borrar el TODO (o modelar `image_access` como `@ManyToMany(LAZY)`). **Fuente:** C-STALETODO.
 
 ### ☐ F-80 · 🟡 bajo · Residuo de naming `Publication` (marginal)

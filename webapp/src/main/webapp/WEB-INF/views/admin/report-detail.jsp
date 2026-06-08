@@ -419,7 +419,7 @@
                       <ul class="admin-timeline">
                         <c:forEach var="a" items="${historyActions}">
                             <spring:message code="admin.action.type.${a.actionType}" var="actLbl"/>
-                            <c:set var="actCreatedDisplay" value="${fn:replace(fn:substring(a.createdAt, 0, 16), 'T', ' ')}"/>
+                            <c:set var="actCreatedDisplay" value="${pawfn:fmtDateTime(a.createdAt)}"/>
                             <c:set var="itemClass" value=""/>
                             <c:if test="${a.actionType == 'REPORT_RESOLVED' or a.actionType == 'PRODUCT_RESUMED' or a.actionType == 'USER_REACTIVATED'}"><c:set var="itemClass" value="admin-timeline__item--resolved"/></c:if>
                             <c:if test="${a.actionType == 'REPORT_REJECTED' or a.actionType == 'PRODUCT_PAUSED'}"><c:set var="itemClass" value="admin-timeline__item--rejected"/></c:if>
@@ -437,7 +437,7 @@
                             <span class="admin-timeline__dot" aria-hidden="true"></span>
                             <span class="admin-timeline__action"><c:out value="${historyEvtCreated}"/></span>
                             <span class="admin-timeline__meta">
-                                <c:out value="${fn:replace(fn:substring(report.createdAt, 0, 16), 'T', ' ')}"/>
+                                <c:out value="${pawfn:fmtDateTime(report.createdAt)}"/>
                             </span>
                         </li>
                       </ul>

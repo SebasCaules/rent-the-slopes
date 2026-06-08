@@ -25,7 +25,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface ValidReviewImages {
 
-    String message() default "{validation.reviewForm.reviewImages}";
+    String message() default "";
 
     Class<?>[] groups() default {};
 

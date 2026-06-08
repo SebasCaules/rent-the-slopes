@@ -46,19 +46,19 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 
 ## i18n (cluster: solo `.properties`)
 
-### ☐ F-03 · EN sin la página de error 409
+### ☑ F-03 · EN sin la página de error 409
 - **Archivo:** [`webapp/.../i18n/messages_en.properties`](../../../webapp/src/main/resources/i18n/messages_en.properties)
 - **Problema:** las 4 keys `error.409.{pageTitle,heading,description,goHome}` están en default (4) y FR (4) pero **0 en EN** (verificado por grep). Un usuario EN que dispara `ConflictException`/`AlreadyReviewed`/`ReviewAlreadyReplied` ve la 409 en español.
 - **Fix:** copiar las 4 keys a `messages_en.properties` (existen en default + FR).
 - **Fuente:** `docs/views-and-jsp.md` §i18n · uso en [`views/error/409.jsp`](../../../webapp/src/main/webapp/WEB-INF/views/error/409.jsp):8-11.
 
-### ☐ F-04 · EN **y** FR sin las keys del footer
+### ☑ F-04 · EN **y** FR sin las keys del footer
 - **Archivos:** [`messages_en.properties`](../../../webapp/src/main/resources/i18n/messages_en.properties) · [`messages_fr.properties`](../../../webapp/src/main/resources/i18n/messages_fr.properties)
 - **Problema:** `footer.destinations.title` y `footer.links.title` están en default pero faltan en EN y FR (verificado). El footer se renderiza en **todas** las páginas → "Destinos"/"Accesos rápidos" en español para EN/FR.
 - **Fix:** EN → `Destinations` / `Quick links`; FR → `Destinations` / `Liens rapides`.
 - **Fuente:** `docs/views-and-jsp.md` §i18n · uso en [`tags/footer.tag`](../../../webapp/src/main/webapp/WEB-INF/tags/footer.tag):7-8,45,54.
 
-### ☐ F-05 · FR sin el aria-label de reset-password propio
+### ☑ F-05 · FR sin el aria-label de reset-password propio
 - **Archivo:** [`messages_fr.properties`](../../../webapp/src/main/resources/i18n/messages_fr.properties)
 - **Problema:** `admin.users.action.resetPassword.self.aria` está en default + EN pero falta en FR (verificado). Admin FR ve el tooltip en español.
 - **Fix:** `admin.users.action.resetPassword.self.aria=Vous ne pouvez pas réinitialiser votre propre mot de passe`.
@@ -211,7 +211,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☐ F-34 · Asserts `size()+contains()` + pageSize hardcoded en tests
 - [`ProductJpaDaoTest.java`](../../../persistence/src/test/java/ar/edu/itba/paw/persistence/ProductJpaDaoTest.java):665,672-673,1635-1636,1651 — `pageSize=50` literal + asserts no exactos. **Fix:** hoist a constante + `assertEquals(List.of(...), ids)`.
 
-### ☐ F-35 · Key i18n parent muerta
+### ☑ F-35 · Key i18n parent muerta
 - [`messages.properties`](../../../webapp/src/main/resources/i18n/messages.properties):31 — `validation.reviewForm.reviewImages` no se usa (subkeys cubren), falta en EN/FR. **Fix:** eliminar la key.
 
 ### ☐ F-36 · `spring:message arguments` email sin escape (defense-in-depth, bajado de medio)
@@ -235,7 +235,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☐ F-42 · `final` en params de interfaz (= B-07, parcial)
 - [`persistence-contracts/.../ImageDao.java`](../../../persistence-contracts/src/main/java/ar/edu/itba/paw/persistence/ImageDao.java):10-27 — `final` en params de métodos de interfaz (ruido, inconsistente con `ProductImageDao`). **Nota:** la parte "dead code `TotalPriceSummary`" de B-07 es **STALE** (la clase ya no existe). **Fix:** quitar `final` de los params de interfaz.
 
-### ☐ F-43 · Abreviaciones de mes en inglés (= B-I-STATS-01)
+### ☑ F-43 · Abreviaciones de mes en inglés (= B-I-STATS-01)
 - [`webapp/.../views/statistics/product.jsp`](../../../webapp/src/main/webapp/WEB-INF/views/statistics/product.jsp):239,253,288,304,325 — `fn:substring(month,0,3)` hardcoded EN. **Fix:** 12 keys `month.abbrev.{1..12}` + `mv.month.monthValue`.
 
 ### ☐ F-44 · Test con 2 llamadas en el Exercise (= B-T-STATS-01)

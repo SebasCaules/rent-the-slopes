@@ -236,7 +236,8 @@
                                     <c:set var="x"          value="${idx * 40 + 5}"/>
                                     <c:set var="barH"       value="${mv.barHeightPercent * chartHeight / 100}"/>
                                     <c:set var="y"          value="${chartHeight - barH}"/>
-                                    <c:set var="monthLabel" value="${fn:substring(mv.month.month, 0, 3)} ${mv.month.year}"/>
+                                    <spring:message code="month.abbrev.${mv.month.monthValue}" var="mvMonthAbbrev"/>
+                                    <c:set var="monthLabel" value="${mvMonthAbbrev} ${mv.month.year}"/>
                                     <spring:message code="productStats.tooltip.month"
                                                     arguments="${monthLabel},${mv.value}" var="barTooltip"/>
                                     <rect class="stats-bar"
@@ -250,7 +251,7 @@
                                           title="${barTooltip}"/>
                                     <text x="${x + barWidth/2}" y="${chartHeight + 15}"
                                           text-anchor="middle">
-                                        <c:out value="${fn:substring(mv.month.month, 0, 3)}"/>
+                                        <spring:message code="month.abbrev.${mv.month.monthValue}"/>
                                     </text>
                                     <c:set var="idx" value="${idx + 1}"/>
                                 </c:forEach>
@@ -285,7 +286,8 @@
                                     <c:set var="x"           value="${idx * 40 + 5}"/>
                                     <c:set var="barH"        value="${mv.barHeightPercent * chartHeight / 100}"/>
                                     <c:set var="y"           value="${chartHeight - barH}"/>
-                                    <c:set var="monthLabel"  value="${fn:substring(mv.month.month, 0, 3)} ${mv.month.year}"/>
+                                    <spring:message code="month.abbrev.${mv.month.monthValue}" var="mvMonthAbbrev"/>
+                                    <c:set var="monthLabel"  value="${mvMonthAbbrev} ${mv.month.year}"/>
                                     <fmt:formatNumber value="${mv.value}" maxFractionDigits="2" minFractionDigits="2" groupingUsed="false" var="monthRevenueFormatted"/>
                                     <c:set var="tooltipValue" value="${stats.currency.symbol} ${monthRevenueFormatted}"/>
                                     <spring:message code="productStats.tooltip.month"
@@ -301,7 +303,7 @@
                                           title="${barTooltip}"/>
                                     <text x="${x + barWidth/2}" y="${chartHeight + 15}"
                                           text-anchor="middle">
-                                        <c:out value="${fn:substring(mv.month.month, 0, 3)}"/>
+                                        <spring:message code="month.abbrev.${mv.month.monthValue}"/>
                                     </text>
                                     <c:set var="idx" value="${idx + 1}"/>
                                 </c:forEach>
@@ -322,7 +324,7 @@
                     <c:set var="cellClass"
                            value="${stats.monthsWithRentsThisYear.contains(m) ? 'calendar-cell calendar-cell--active text text-meta' : 'calendar-cell text text-meta'}"/>
                     <div class="${cellClass}" title="<c:out value='${m}'/>">
-                        <span class="calendar-cell__label"><c:out value="${fn:substring(m, 0, 3)}"/></span>
+                        <span class="calendar-cell__label"><spring:message code="month.abbrev.${m.value}"/></span>
                         <c:if test="${stats.monthsWithRentsThisYear.contains(m)}">
                             <i class="bi bi-check2 calendar-cell__check" aria-hidden="true"></i>
                         </c:if>

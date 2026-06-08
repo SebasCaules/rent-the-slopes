@@ -109,7 +109,9 @@
 }
 
 .stats-chart text {
-    font-size: 0.75rem;
+    /* Responsive so 4-char month abbreviations (FR: Févr, Sept, Juil…) scale down
+       with the chart on narrow screens instead of crowding the 30px bars. */
+    font-size: clamp(0.55rem, 2.4vw, 0.75rem);
     fill: var(--color-text-muted);
 }
 

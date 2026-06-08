@@ -322,7 +322,7 @@ public class RentServiceImpl implements RentService{
         final boolean cancelledByProvider = rent.getProduct() != null
                 && userId.equals(rent.getProduct().getProviderId());
         rentDao.updateStatus(rentId, RentStatus.CANCELLED);
-        LOGGER.info("Rent transitioned rentId={} {} -> {}", rentId, RentStatus.APPROVED, RentStatus.CANCELLED);
+        LOGGER.info("Rent transitioned rentId={} {} -> {} cancelledByProvider={} userId={}", rentId, RentStatus.APPROVED, RentStatus.CANCELLED, cancelledByProvider, userId);
         final Rent updated = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
         emailService.sendRentCancelled(cancelledByProvider, buildEmailPayload(rentId));
         return updated;

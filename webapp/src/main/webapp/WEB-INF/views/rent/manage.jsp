@@ -906,7 +906,19 @@
          =================================================================== -->
     <spring:message code="manage.review.footer.eyebrow"  var="reviewEyebrow"/>
     <spring:message code="manage.review.footer.title"    var="reviewTitle"/>
-    <c:set var="reviewEmptyKey" value="manage.review.footer.empty.${view.viewerProvider ? 'provider' : 'renter'}.${reviewWindowOpen ? 'open' : 'pending'}"/>
+    <%-- open: review can be left now · closed: rent ended without completing, no review will ever exist · pending: still in progress --%>
+    <c:choose>
+        <c:when test="${reviewWindowOpen}">
+            <c:set var="reviewEmptyState" value="open"/>
+        </c:when>
+        <c:when test="${view.rentStatus.rejected or view.rentStatus.expired}">
+            <c:set var="reviewEmptyState" value="closed"/>
+        </c:when>
+        <c:otherwise>
+            <c:set var="reviewEmptyState" value="pending"/>
+        </c:otherwise>
+    </c:choose>
+    <c:set var="reviewEmptyKey" value="manage.review.footer.empty.${view.viewerProvider ? 'provider' : 'renter'}.${reviewEmptyState}"/>
     <spring:message code="${reviewEmptyKey}"             var="reviewEmpty"/>
     <spring:message code="manage.review.footer.cta"      var="reviewCta"/>
     <spring:message code="manage.review.reply.form.label" var="replyFormLabel"/>

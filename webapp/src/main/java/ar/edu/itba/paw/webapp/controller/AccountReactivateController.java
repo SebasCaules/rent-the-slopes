@@ -3,6 +3,7 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
+import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.webapp.form.ReactivateAccountForm;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -65,6 +66,13 @@ public class AccountReactivateController {
             // Race: the deactivation source flipped from SELF to ADMIN between validation and the
             // service call, or the credentials no longer match. Same generic inline error.
             LOGGER.warn("Reactivation forbidden: {}", ex.getMessage());
+            errors.rejectValue("password", "validation.account.reactivate.credentials");
+            return new ModelAndView("auth/reactivate-account");
+        } catch (final ResourceNotFoundException ex) {
+            // TOCTOU: the account was hard-removed between validation and the service call. Surfacing a
+            // 404 here would both break the anonymous flow and leak that the email was/wasn't a real
+            // account. Bind the same generic credentials error (anti-enumeration) instead.
+            LOGGER.warn("Reactivation race: account no longer exists mid-request ({})", ex.getMessage());
             errors.rejectValue("password", "validation.account.reactivate.credentials");
             return new ModelAndView("auth/reactivate-account");
         }

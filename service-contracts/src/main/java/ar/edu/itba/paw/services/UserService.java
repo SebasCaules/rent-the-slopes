@@ -86,8 +86,8 @@ public interface UserService {
     boolean promoteToAdmin(Long actorUserId, Long targetUserId);
 
     /** Removes ROLE_ADMIN from targetUserId. Returns true if removed, false if the user wasn't admin.
-     *  Throws ForbiddenException if the actor tries to demote themselves or if doing so would
-     *  leave the system without admins. */
+     *  Throws ConflictException (409) if the actor tries to demote themselves or if doing so would
+     *  leave the system without admins — both are state conflicts, not authorization failures. */
     boolean demoteFromAdmin(Long actingUserId, Long targetUserId);
 
     boolean isAdmin(Long userId);

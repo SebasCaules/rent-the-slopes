@@ -642,24 +642,24 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testDemoteFromAdminWhenSelfReturnsForbiddenException() {
+    public void testDemoteFromAdminWhenSelfReturnsConflictException() {
         // 1. Arrange
         final Long userId = 1L;
 
         // 2. Exercise & 3. Assert
-        Assertions.assertThrows(ForbiddenException.class,
+        Assertions.assertThrows(ConflictException.class,
                 () -> userService.demoteFromAdmin(userId, userId));
     }
 
     @Test
-    public void testDemoteFromAdminWhenLastAdminReturnsForbiddenException() {
+    public void testDemoteFromAdminWhenLastAdminReturnsConflictException() {
         // 1. Arrange
         final Long actorId = 99L;
         final Long targetId = 1L;
         Mockito.when(userDao.findIdsByRole(UserRole.ADMIN)).thenReturn(List.of(targetId));
 
         // 2. Exercise & 3. Assert
-        Assertions.assertThrows(ForbiddenException.class,
+        Assertions.assertThrows(ConflictException.class,
                 () -> userService.demoteFromAdmin(actorId, targetId));
     }
 

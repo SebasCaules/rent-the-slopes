@@ -1,11 +1,12 @@
-package ar.edu.itba.paw.webapp.dto;
+package ar.edu.itba.paw.services.dto;
 
 /**
  * Pre-computed boolean flags consumed by the navbar to render notification dots.
  *
- * <p>Populated once per request by {@code CurrentUserAdvice} via lightweight EXISTS-style
- * queries (no entity hydration, no full counts). Each flag is {@code false} when the
- * underlying signal is absent or when the user is not logged in.</p>
+ * <p>Populated once per request (via {@code NavbarService}) using lightweight EXISTS-style queries
+ * (no entity hydration, no full counts). Each flag is {@code false} when the underlying signal is
+ * absent or when the user is not logged in. Pure data carrier — the derived accessors only OR the
+ * carrier's own fields, they hold no business logic.</p>
  */
 public final class NavbarCounters {
 

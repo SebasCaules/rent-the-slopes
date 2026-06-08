@@ -402,12 +402,14 @@ public class UserServiceImpl implements UserService {
     public boolean demoteFromAdmin(final Long actingUserId, final Long targetUserId) {
         if (actingUserId.equals(targetUserId)) {
             LOGGER.warn("Admin action rejected actor={} action=DEMOTE target={} reason=self-demote", actingUserId, targetUserId);
-            throw new ForbiddenException("Admins cannot demote themselves");
+            // Not an authorization failure (the actor IS an admin) but a state-rule conflict → 409, not 403.
+            throw new ConflictException("Admins cannot demote themselves");
         }
         final List<Long> currentAdmins = userDao.findIdsByRole(UserRole.ADMIN);
         if (currentAdmins.size() <= 1 && currentAdmins.contains(targetUserId)) {
             LOGGER.warn("Admin action rejected actor={} action=DEMOTE target={} reason=last-admin", actingUserId, targetUserId);
-            throw new ForbiddenException("Cannot remove the last admin");
+            // Leaving the system with zero admins is a state conflict, not an authorization failure → 409.
+            throw new ConflictException("Cannot remove the last admin");
         }
         if (!currentAdmins.contains(targetUserId)) {
             return false;

@@ -116,7 +116,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 - **Fix:** path-integrity: cargar el spot y tirar `ResourceNotFoundException` si pertenece a otro usuario (como `BlockServiceImpl.deleteManualBlock`), o eliminar el chequeo y confiar en `@PreAuthorize`.
 - **Fuente:** `docs/security.md` §Ownership · `docs/correcciones-cohorte.md` §3.1 #2, §4.2.
 
-### ☐ F-13 · Lógica de dominio en `CurrentUserAdvice`
+### ☑ F-13 · Lógica de dominio en `CurrentUserAdvice`
 - **Archivo:** [`webapp/.../controller/CurrentUserAdvice.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/CurrentUserAdvice.java):56-58
 - **Problema:** `navbarCounters` compone una regla de dominio ("provider tiene acción pendiente") con OR de 2 servicios dentro del `@ControllerAdvice`.
 - **Fix:** exponer `boolean hasProviderPendingSignal(Long userId)` en un servicio; el advice queda passthrough.
@@ -217,10 +217,10 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☐ F-36 · `spring:message arguments` email sin escape (defense-in-depth, bajado de medio)
 - [`webapp/.../views/admin/users.jsp`](../../../webapp/src/main/webapp/WEB-INF/views/admin/users.jsp):263-264,308,316-317 — email en `alt`/`title`/`aria-label` sin `fn:escapeXml` (mitigado por `@Email`, **no es XSS** según C1). **Fix:** envolver en `fn:escapeXml`.
 
-### ☐ F-37 · `demoteFromAdmin` ForbiddenException debería ser 409 (semántica, bajado de medio)
+### ☑ F-37 · `demoteFromAdmin` ForbiddenException debería ser 409 (semántica, bajado de medio)
 - [`services/.../UserServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/UserServiceImpl.java):405,410 — reglas de estado (self-demote/last-admin) usan `ForbiddenException` (403); **no es ownership** (C2). **Fix:** reemplazar por `ConflictException` (409).
 
-### ☐ F-38 · `selfReactivate` TOCTOU
+### ☑ F-38 · `selfReactivate` TOCTOU
 - [`AccountReactivateController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/AccountReactivateController.java):54-72 — `ResourceNotFoundException`(404) si el user se borra mid-flow rompe anti-enumeración. **Fix:** catchear `ResourceNotFoundException` y bindear el error genérico de credenciales.
 
 ### ☐ F-39 · Falta `application.example.properties` (COINCIDE C4a+C4b)

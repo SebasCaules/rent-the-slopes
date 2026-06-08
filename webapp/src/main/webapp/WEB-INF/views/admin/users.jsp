@@ -401,10 +401,20 @@
                                         <c:if test="${u.enabled}">
                                             <c:choose>
                                                 <c:when test="${not isSelf}">
-                                                    <c:url var="resetUrl" value="/admin/users/${u.id}/reset-password"/>
-                                                    <form action="${resetUrl}" method="post" class="admin-table__action-form">
-                                                        <paw:button text="${resetPasswordLabel}" variant="outline" size="sm" type="submit"/>
-                                                    </form>
+                                                    <%-- Reset password opens a confirmation modal (mirrors the
+                                                         deactivate/reactivate chips) explaining that the user gets
+                                                         a non-mandatory "reset your password" email. The form
+                                                         action is built from data-user-id on show. --%>
+                                                    <spring:message code="admin.users.action.resetPassword" var="resetPasswordAria"/>
+                                                    <button type="button"
+                                                            class="btn btn-custom btn-outline-custom btn-sm-custom"
+                                                            data-bs-toggle="modal"
+                                                            data-bs-target="#resetPasswordModal"
+                                                            data-user-id="<c:out value='${u.id}'/>"
+                                                            data-user-email="<c:out value='${u.email}'/>"
+                                                            aria-label="${resetPasswordAria}">
+                                                        <c:out value="${resetPasswordLabel}"/>
+                                                    </button>
                                                 </c:when>
                                                 <c:otherwise>
                                                     <spring:message code="admin.users.action.resetPassword.self.aria" var="resetSelfAria"/>
@@ -702,6 +712,70 @@
             var userId = btn.getAttribute('data-user-id') || '';
             var email = btn.getAttribute('data-user-email') || '';
             if (form) form.action = baseUrl + encodeURIComponent(userId) + '/reactivate';
+            if (emailEl) emailEl.textContent = email;
+        });
+    })();
+</script>
+
+<%-- Reset password modal — the accent-success mirror of the reactivate modal:
+     same feedback-modal shell + email pill, no extra fields. Opened from the
+     "Reset password" action button. The intro explains that the target user
+     gets a (non-mandatory) "reset your password" email; the form action is
+     built from data-user-id on show. The intro renders statically
+     (apostrophe-safe in translated copy). --%>
+<spring:message code="admin.users.reset.confirm.title" var="resetModalTitle"/>
+<spring:message code="admin.users.reset.confirm.confirm" var="resetConfirmLabel"/>
+<spring:message code="admin.users.reset.confirm.cancel"  var="resetCancelLabel"/>
+<spring:message code="admin.users.reset.modal.intro"     var="resetIntroText"/>
+<div class="modal fade" id="resetPasswordModal" tabindex="-1"
+     aria-labelledby="resetPasswordModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 position-relative">
+            <form method="post" action="" id="resetPasswordForm" class="m-0">
+                <button type="button" class="btn-close position-absolute modal-close-corner"
+                        data-bs-dismiss="modal" aria-label="${closeLabel}"></button>
+
+                <div class="px-4 pt-4 pb-0 text-center">
+                    <div class="feedback-modal__icon feedback-modal__icon--success mb-3">
+                        <i class="bi bi-key-fill feedback-modal__icon-glyph" aria-hidden="true"></i>
+                    </div>
+                    <h5 class="fw-bold mb-0 feedback-modal__title" id="resetPasswordModalLabel">
+                        <c:out value="${resetModalTitle}"/>
+                    </h5>
+                </div>
+
+                <div class="px-4 pt-3 pb-1 text-center">
+                    <p class="feedback-modal__body mb-2"><c:out value="${resetIntroText}"/></p>
+                    <span class="admin-modal__email" id="resetPasswordModalEmail"></span>
+                </div>
+
+                <div class="d-flex justify-content-center gap-2 px-4 pb-4 pt-3">
+                    <button type="button" class="btn btn-custom btn-secondary-custom btn-md-custom"
+                            data-bs-dismiss="modal">
+                        <c:out value="${resetCancelLabel}"/>
+                    </button>
+                    <button type="submit" class="btn btn-custom btn-primary-custom btn-md-custom">
+                        <c:out value="${resetConfirmLabel}"/>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var modal = document.getElementById('resetPasswordModal');
+        if (!modal) return;
+        var form = document.getElementById('resetPasswordForm');
+        var emailEl = document.getElementById('resetPasswordModalEmail');
+        var baseUrl = '<c:url value="/admin/users/"/>';
+        modal.addEventListener('show.bs.modal', function (event) {
+            var btn = event.relatedTarget;
+            if (!btn) return;
+            var userId = btn.getAttribute('data-user-id') || '';
+            var email = btn.getAttribute('data-user-email') || '';
+            if (form) form.action = baseUrl + encodeURIComponent(userId) + '/reset-password';
             if (emailEl) emailEl.textContent = email;
         });
     })();

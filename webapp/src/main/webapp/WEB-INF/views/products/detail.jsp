@@ -364,11 +364,16 @@
                  with its own schedule (info only). --%>
             <c:if test="${not empty pickupSpots}">
                 <spring:message code="product.pickupSpots.label" var="spotsLabel"/>
+                <c:set var="spotCount" value="${fn:length(pickupSpots)}"/>
+                <%-- Show the first 2 spots; the rest collapse behind a CSS-only
+                     "Ver más / Ver menos" toggle so a long catalog can't blow up
+                     the layout. The hidden checkbox drives the reveal via ~ selectors. --%>
                 <div class="product-pickup-spots mt-3">
                     <span class="product-pickup-spots__label"><c:out value="${spotsLabel}"/></span>
+                    <input type="checkbox" id="pickup-spots-more" class="product-pickup-spots__toggle-check visually-hidden"/>
                     <ul class="product-pickup-spots__list">
-                        <c:forEach var="spot" items="${pickupSpots}">
-                            <li class="product-attribute product-pickup-spot">
+                        <c:forEach var="spot" items="${pickupSpots}" varStatus="st">
+                            <li class="product-attribute product-pickup-spot${st.index >= 2 ? ' product-pickup-spot--overflow' : ''}">
                                 <span class="product-attribute__icon" aria-hidden="true">
                                     <i class="bi bi-geo-alt-fill"></i>
                                 </span>
@@ -385,6 +390,14 @@
                             </li>
                         </c:forEach>
                     </ul>
+                    <c:if test="${spotCount > 2}">
+                        <spring:message code="product.pickupSpots.showMore" var="spotsShowMore" arguments="${spotCount - 2}"/>
+                        <spring:message code="product.pickupSpots.showLess" var="spotsShowLess"/>
+                        <label for="pickup-spots-more" class="product-pickup-spots__toggle">
+                            <span class="product-pickup-spots__toggle-more"><c:out value="${spotsShowMore}"/> <i class="bi bi-chevron-down" aria-hidden="true"></i></span>
+                            <span class="product-pickup-spots__toggle-less"><c:out value="${spotsShowLess}"/> <i class="bi bi-chevron-up" aria-hidden="true"></i></span>
+                        </label>
+                    </c:if>
                 </div>
             </c:if>
 
@@ -393,7 +406,7 @@
                 <spring:message code="product.detail.paymentMethods.label" var="paymentMethodsLabel"/>
                 <div class="product-pickup-spots mt-3">
                     <span class="product-pickup-spots__label"><c:out value="${paymentMethodsLabel}"/></span>
-                    <ul class="product-pickup-spots__list">
+                    <ul class="product-pickup-spots__list product-pickup-spots__list--inline">
                         <c:if test="${publication.paymentPreference.acceptsCash()}">
                             <li class="product-attribute">
                                 <span class="product-attribute__icon" aria-hidden="true"><i class="bi bi-cash-coin"></i></span>

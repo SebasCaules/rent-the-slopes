@@ -219,24 +219,38 @@
 
 <%-- Payment methods this publication offers. At least one; bank transfer requires the provider's CBU
      (enforced server-side by @ValidProductPaymentMethods). --%>
-<spring:message code="product.payment.section"           var="paymentSection"/>
-<spring:message code="product.payment.intro"             var="paymentIntro"/>
-<spring:message code="product.payment.cash.label"        var="paymentCashLabel"/>
+<spring:message code="product.payment.section"            var="paymentSection"/>
+<spring:message code="product.payment.intro"              var="paymentIntro"/>
+<spring:message code="product.payment.cash.label"         var="paymentCashLabel"/>
+<spring:message code="product.payment.cash.desc"          var="paymentCashDesc"/>
 <spring:message code="product.payment.bankTransfer.label" var="paymentTransferLabel"/>
-<spring:message code="product.payment.cbuHint"           var="paymentCbuHint"/>
-<spring:message code="product.payment.cbuLink"           var="paymentCbuLink"/>
+<spring:message code="product.payment.bankTransfer.desc"  var="paymentTransferDesc"/>
+<spring:message code="product.payment.cbuHint"            var="paymentCbuHint"/>
+<spring:message code="product.payment.cbuLink"            var="paymentCbuLink"/>
 <paw:form-section title="${paymentSection}" description="${paymentIntro}">
+    <%-- Selectable tiles (mirrors the pickup-spot tiles): two multi-select
+         checkboxes — at least one is required, and bank transfer requires a
+         CBU, both enforced server-side by @ValidProductPaymentMethods. --%>
     <div class="publish-payment">
-        <div class="form-check">
-            <form:checkbox path="acceptsCash" id="pay-cash" cssClass="form-check-input"/>
-            <label class="form-check-label" for="pay-cash"><c:out value="${paymentCashLabel}"/></label>
+        <div class="payment-method-options">
+            <label class="payment-method-option">
+                <form:checkbox path="acceptsCash" id="pay-cash" cssClass="payment-method-option__check"/>
+                <span class="payment-method-option__indicator" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                <span class="payment-method-option__body">
+                    <span class="payment-method-option__name"><i class="bi bi-cash-coin payment-method-option__glyph" aria-hidden="true"></i><c:out value="${paymentCashLabel}"/></span>
+                    <span class="payment-method-option__desc"><c:out value="${paymentCashDesc}"/></span>
+                </span>
+            </label>
+            <label class="payment-method-option">
+                <form:checkbox path="acceptsBankTransfer" id="pay-transfer" cssClass="payment-method-option__check"/>
+                <span class="payment-method-option__indicator" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                <span class="payment-method-option__body">
+                    <span class="payment-method-option__name"><i class="bi bi-bank payment-method-option__glyph" aria-hidden="true"></i><c:out value="${paymentTransferLabel}"/></span>
+                    <span class="payment-method-option__desc"><c:out value="${paymentTransferDesc}"/></span>
+                </span>
+            </label>
         </div>
         <form:errors path="acceptsCash" cssClass="publish-field__error" element="p"/>
-
-        <div class="form-check">
-            <form:checkbox path="acceptsBankTransfer" id="pay-transfer" cssClass="form-check-input"/>
-            <label class="form-check-label" for="pay-transfer"><c:out value="${paymentTransferLabel}"/></label>
-        </div>
         <form:errors path="acceptsBankTransfer" cssClass="publish-field__error" element="p"/>
 
         <c:url value="/profile" var="profileUrl"/>

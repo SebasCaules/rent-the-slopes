@@ -33,6 +33,7 @@
 <spring:message code="admin.reports.filter.all"           var="filterAllLabel"/>
 <spring:message code="admin.reports.filter.apply"         var="filterApplyLabel"/>
 <spring:message code="admin.reports.filter.clear"         var="filterClearLabel"/>
+<spring:message code="admin.reports.filters.pending"      var="filterPendingLabel"/>
 <spring:message code="admin.reports.tab.dashboard"        var="reportsTabDashboard"/>
 <spring:message code="admin.reports.tab.repeated"         var="reportsTabRepeated"/>
 <spring:message code="admin.reports.subTabs.aria"         var="reportsSubTabsAria"/>
@@ -72,19 +73,15 @@
 
         <c:url var="filterAction" value="/admin/reports"/>
 
-        <%-- Active-filter chip summary. An exact-date filter (fromDate == toDate) is one
-             logical filter, so it counts and renders as a single chip — not two. --%>
-        <c:set var="isExactDate" value="${filterFromDate != null and filterToDate != null and filterFromDate eq filterToDate}"/>
+        <%-- Active-filter chips. Each × is a *staged* removal: it clears the matching form
+             field client-side and the change is committed only when "Aplicar" is pressed
+             (no auto-reload). The date is a single logical filter → one chip. --%>
+        <c:set var="hasDateFilter" value="${filterFromDate != null or filterToDate != null}"/>
+        <c:set var="isExactDate"   value="${filterFromDate != null and filterToDate != null and filterFromDate eq filterToDate}"/>
         <c:set var="activeFilterCount" value="0"/>
         <c:if test="${not empty filterStatus}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
         <c:if test="${not empty filterReason}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
-        <c:choose>
-            <c:when test="${isExactDate}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:when>
-            <c:otherwise>
-                <c:if test="${filterFromDate != null}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
-                <c:if test="${filterToDate != null}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
-            </c:otherwise>
-        </c:choose>
+        <c:if test="${hasDateFilter}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
 
         <section class="admin-panel" aria-labelledby="adminReportsFiltersTitle">
             <header class="admin-panel__header">
@@ -189,74 +186,56 @@
                         <spring:message code="report.status.${filterStatus}" var="chipStatusVal"/>
                         <spring:message code="admin.reports.filters.chip.status" arguments="${chipStatusVal}" var="chipStatus"/>
                         <spring:message code="admin.reports.filters.chip.remove" arguments="${chipStatus}" var="chipStatusRemove"/>
-                        <c:url var="removeStatusUrl" value="/admin/reports">
-                            <c:if test="${not empty filterReason}"><c:param name="reason" value="${filterReason}"/></c:if>
-                            <c:if test="${filterFromDate != null}"><c:param name="fromDate" value="${filterFromDate}"/></c:if>
-                            <c:if test="${filterToDate != null}"><c:param name="toDate" value="${filterToDate}"/></c:if>
-                        </c:url>
-                        <span class="admin-filter-chip">
+                        <span class="admin-filter-chip" data-filter-chip>
                             <i class="bi bi-shield-check" aria-hidden="true"></i><c:out value="${chipStatus}"/>
-                            <a class="admin-filter-chip__remove" href="${removeStatusUrl}" aria-label="${chipStatusRemove}" title="${chipStatusRemove}"><i class="bi bi-x" aria-hidden="true"></i></a>
+                            <button type="button" class="admin-filter-chip__remove" data-clear-filter="status"
+                                    aria-label="${chipStatusRemove}" title="${chipStatusRemove}"><i class="bi bi-x" aria-hidden="true"></i></button>
                         </span>
                     </c:if>
                     <c:if test="${not empty filterReason}">
                         <spring:message code="report.reason.${filterReason}" var="chipReasonVal"/>
                         <spring:message code="admin.reports.filters.chip.reason" arguments="${chipReasonVal}" var="chipReason"/>
                         <spring:message code="admin.reports.filters.chip.remove" arguments="${chipReason}" var="chipReasonRemove"/>
-                        <c:url var="removeReasonUrl" value="/admin/reports">
-                            <c:if test="${not empty filterStatus}"><c:param name="status" value="${filterStatus}"/></c:if>
-                            <c:if test="${filterFromDate != null}"><c:param name="fromDate" value="${filterFromDate}"/></c:if>
-                            <c:if test="${filterToDate != null}"><c:param name="toDate" value="${filterToDate}"/></c:if>
-                        </c:url>
-                        <span class="admin-filter-chip">
+                        <span class="admin-filter-chip" data-filter-chip>
                             <i class="bi bi-flag" aria-hidden="true"></i><c:out value="${chipReason}"/>
-                            <a class="admin-filter-chip__remove" href="${removeReasonUrl}" aria-label="${chipReasonRemove}" title="${chipReasonRemove}"><i class="bi bi-x" aria-hidden="true"></i></a>
+                            <button type="button" class="admin-filter-chip__remove" data-clear-filter="reason"
+                                    aria-label="${chipReasonRemove}" title="${chipReasonRemove}"><i class="bi bi-x" aria-hidden="true"></i></button>
                         </span>
                     </c:if>
-                    <c:choose>
-                        <c:when test="${isExactDate}">
-                            <spring:message code="admin.reports.filters.chip.exactDate" arguments="${filterFromDate}" var="chipExact"/>
-                            <spring:message code="admin.reports.filters.chip.remove" arguments="${chipExact}" var="chipExactRemove"/>
-                            <c:url var="removeExactUrl" value="/admin/reports">
-                                <c:if test="${not empty filterStatus}"><c:param name="status" value="${filterStatus}"/></c:if>
-                                <c:if test="${not empty filterReason}"><c:param name="reason" value="${filterReason}"/></c:if>
-                            </c:url>
-                            <span class="admin-filter-chip">
-                                <i class="bi bi-calendar-event" aria-hidden="true"></i><c:out value="${chipExact}"/>
-                                <a class="admin-filter-chip__remove" href="${removeExactUrl}" aria-label="${chipExactRemove}" title="${chipExactRemove}"><i class="bi bi-x" aria-hidden="true"></i></a>
-                            </span>
-                        </c:when>
-                        <c:otherwise>
-                            <c:if test="${filterFromDate != null}">
-                                <spring:message code="admin.reports.filters.chip.fromDate" arguments="${filterFromDate}" var="chipFrom"/>
-                                <spring:message code="admin.reports.filters.chip.remove" arguments="${chipFrom}" var="chipFromRemove"/>
-                                <c:url var="removeFromUrl" value="/admin/reports">
-                                    <c:if test="${not empty filterStatus}"><c:param name="status" value="${filterStatus}"/></c:if>
-                                    <c:if test="${not empty filterReason}"><c:param name="reason" value="${filterReason}"/></c:if>
-                                    <c:if test="${filterToDate != null}"><c:param name="toDate" value="${filterToDate}"/></c:if>
-                                </c:url>
-                                <span class="admin-filter-chip">
-                                    <i class="bi bi-arrow-right-circle" aria-hidden="true"></i><c:out value="${chipFrom}"/>
-                                    <a class="admin-filter-chip__remove" href="${removeFromUrl}" aria-label="${chipFromRemove}" title="${chipFromRemove}"><i class="bi bi-x" aria-hidden="true"></i></a>
-                                </span>
-                            </c:if>
-                            <c:if test="${filterToDate != null}">
-                                <spring:message code="admin.reports.filters.chip.toDate" arguments="${filterToDate}" var="chipTo"/>
-                                <spring:message code="admin.reports.filters.chip.remove" arguments="${chipTo}" var="chipToRemove"/>
-                                <c:url var="removeToUrl" value="/admin/reports">
-                                    <c:if test="${not empty filterStatus}"><c:param name="status" value="${filterStatus}"/></c:if>
-                                    <c:if test="${not empty filterReason}"><c:param name="reason" value="${filterReason}"/></c:if>
-                                    <c:if test="${filterFromDate != null}"><c:param name="fromDate" value="${filterFromDate}"/></c:if>
-                                </c:url>
-                                <span class="admin-filter-chip">
-                                    <i class="bi bi-arrow-left-circle" aria-hidden="true"></i><c:out value="${chipTo}"/>
-                                    <a class="admin-filter-chip__remove" href="${removeToUrl}" aria-label="${chipToRemove}" title="${chipToRemove}"><i class="bi bi-x" aria-hidden="true"></i></a>
-                                </span>
-                            </c:if>
-                        </c:otherwise>
-                    </c:choose>
+                    <c:if test="${hasDateFilter}">
+                        <c:choose>
+                            <c:when test="${isExactDate}">
+                                <spring:message code="admin.reports.filters.chip.exactDate" arguments="${filterFromDate}" var="chipDateLabel"/>
+                            </c:when>
+                            <c:when test="${filterFromDate != null and filterToDate != null}">
+                                <spring:message code="admin.reports.filters.chip.rangeDate" var="chipDateLabel">
+                                    <spring:argument value="${filterFromDate}"/>
+                                    <spring:argument value="${filterToDate}"/>
+                                </spring:message>
+                            </c:when>
+                            <c:when test="${filterFromDate != null}">
+                                <spring:message code="admin.reports.filters.chip.fromDate" arguments="${filterFromDate}" var="chipDateLabel"/>
+                            </c:when>
+                            <c:otherwise>
+                                <spring:message code="admin.reports.filters.chip.toDate" arguments="${filterToDate}" var="chipDateLabel"/>
+                            </c:otherwise>
+                        </c:choose>
+                        <spring:message code="admin.reports.filters.chip.remove" arguments="${chipDateLabel}" var="chipDateRemove"/>
+                        <span class="admin-filter-chip" data-filter-chip>
+                            <i class="bi bi-calendar-event" aria-hidden="true"></i><c:out value="${chipDateLabel}"/>
+                            <button type="button" class="admin-filter-chip__remove" data-clear-filter="date"
+                                    aria-label="${chipDateRemove}" title="${chipDateRemove}"><i class="bi bi-x" aria-hidden="true"></i></button>
+                        </span>
+                    </c:if>
                 </div>
             </c:if>
+
+            <%-- Staged-change hint: shown when the admin removes a chip or edits a dropdown but
+                 has not yet pressed "Aplicar". The filter list is NOT updated until then. --%>
+            <p id="admin-filters-pending" class="admin-filters__pending" hidden>
+                <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                <c:out value="${filterPendingLabel}"/>
+            </p>
         </form>
             </div>
         </section>
@@ -404,6 +383,63 @@
 
     </div>
 </section>
+
+<script>
+(function () {
+    "use strict";
+    var form = document.querySelector(".admin-filters");
+    if (!form) { return; }
+    var pending = document.getElementById("admin-filters-pending");
+
+    function markPending() {
+        if (pending) { pending.hidden = false; }
+        form.classList.add("admin-filters--pending");
+    }
+
+    function calendarInstance() {
+        var input = document.getElementById("filterReportsDateRange");
+        var root = input ? input.closest("[data-calendar-picker]") : null;
+        return root ? root._calendarInstance : null;
+    }
+
+    function clearDate() {
+        var ci = calendarInstance();
+        if (ci && typeof ci.setDates === "function") { ci.setDates(null, null); return; }
+        // Fallback if the calendar widget has not initialised: clear the hidden inputs directly.
+        var from = form.querySelector('input[name="fromDate"]');
+        var to   = form.querySelector('input[name="toDate"]');
+        if (from) { from.value = ""; }
+        if (to)   { to.value = ""; }
+    }
+
+    // Removing a chip is a STAGED change: it clears the matching form field client-side and
+    // leaves the page as-is. Nothing is filtered until the admin presses "Aplicar".
+    form.addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-clear-filter]");
+        if (!btn) { return; }
+        e.preventDefault();
+        var which = btn.getAttribute("data-clear-filter");
+        if (which === "status") {
+            var s = document.getElementById("filterStatus"); if (s) { s.value = ""; }
+        } else if (which === "reason") {
+            var r = document.getElementById("filterReason"); if (r) { r.value = ""; }
+        } else if (which === "date") {
+            clearDate();
+        }
+        var chip = btn.closest("[data-filter-chip]");
+        if (chip) {
+            chip.classList.add("admin-filter-chip--removing");
+            window.setTimeout(function () { chip.remove(); }, 170);
+        }
+        markPending();
+    });
+
+    // Editing a dropdown is also a staged change → same hint to press "Aplicar".
+    form.querySelectorAll("select").forEach(function (sel) {
+        sel.addEventListener("change", markPending);
+    });
+}());
+</script>
 
 <paw:footer></paw:footer>
 </body>

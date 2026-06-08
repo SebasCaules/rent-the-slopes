@@ -77,6 +77,11 @@
 <c:if test="${not empty cssClass}">
     <c:set var="wrapperClass" value="${wrapperClass} ${cssClass}" />
 </c:if>
+<%-- Filter mode → single, compact month so the popover stays inside its column and
+     never sprawls over the apply/clear buttons or the active-filter chips below it. --%>
+<c:if test="${filterModes eq true}">
+    <c:set var="wrapperClass" value="${wrapperClass} calendar-picker--single-month" />
+</c:if>
 
 <div
     class="${wrapperClass}"

@@ -1632,6 +1632,14 @@ a.admin-status-badge {
   border: 1px solid var(--color-accent-border);
   font-size: 0.78rem;
   font-weight: 600;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+/* Staged removal: the chip fades out before being detached from the DOM. */
+.admin-filter-chip--removing {
+  opacity: 0;
+  transform: scale(0.88);
+  pointer-events: none;
 }
 
 .admin-filter-chip i {
@@ -1643,10 +1651,15 @@ a.admin-status-badge {
   align-items: center;
   justify-content: center;
   margin-left: 0.1rem;
+  padding: 0;
   width: 1.05rem;
   height: 1.05rem;
+  border: 0;
   border-radius: 999px;
+  background: transparent;
   color: inherit;
+  font: inherit;
+  cursor: pointer;
   text-decoration: none;
   line-height: 1;
   transition: background-color 150ms ease, color 150ms ease;
@@ -1661,6 +1674,33 @@ a.admin-status-badge {
   background: var(--color-accent);
   color: var(--color-text-on-accent, #fff);
   outline: none;
+}
+
+/* ---------------- Staged-change hint ----------------
+   Removing a chip / editing a dropdown does not reload the list — it only stages
+   the change. This pill tells the admin the filters are not applied until "Aplicar". */
+
+.admin-filters__pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.85rem 0 0;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  background: var(--color-warning-soft);
+  color: var(--color-warning-text);
+  border: 1px solid var(--color-warning-border);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.admin-filters__pending i {
+  font-size: 0.9rem;
+}
+
+/* While there are staged changes, draw attention to the primary "Aplicar" button. */
+.admin-filters--pending .admin-filters__actions .btn-primary-custom {
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
 }
 
 /* ---------------- Report meta grid (detail page summary) ---------------- */

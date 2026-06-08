@@ -705,3 +705,30 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Single-month, compact popover — used by the filter calendar so the dropdown
+   stays inside its filter column instead of sprawling 34rem over the adjacent
+   apply/clear buttons and the active-filter chips. One month is plenty for
+   picking a single filter bound. */
+
+.calendar-picker--single-month .calendar-picker__popover {
+  min-width: 19rem;
+  width: min(100vw - 2rem, 21rem);
+}
+
+.calendar-picker--single-month .calendar-picker__months {
+  grid-template-columns: 1fr;
+}
+
+.calendar-picker--single-month .calendar-picker__month-panel:last-child {
+  display: none;
+}
+
+.calendar-picker--single-month .calendar-picker__nav--single-next {
+  display: inline-flex;
+}
+
+/* In the narrower popover the four mode chips read better as a 2×2 grid. */
+.calendar-picker--single-month .calendar-filter__modes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}

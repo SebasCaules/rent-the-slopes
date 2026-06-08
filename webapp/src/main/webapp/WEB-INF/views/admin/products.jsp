@@ -25,6 +25,8 @@
 <spring:message code="admin.products.delete.confirm.confirm" var="adminDeleteConfirmText"/>
 <spring:message code="admin.products.delete.confirm.cancel"  var="adminDeleteCancelText"/>
 <spring:message code="admin.products.column.thumb.aria"      var="adminProductsColThumbAria"/>
+<spring:message code="admin.products.column.actions"         var="adminProductsColActions"/>
+<spring:message code="admin.products.action.view"            var="adminProductsViewLabel"/>
 
 <!DOCTYPE html>
 <html lang="${pageContext.response.locale}">
@@ -99,6 +101,7 @@
                             <th><spring:message code="admin.products.column.title"/></th>
                             <th><spring:message code="admin.products.column.provider"/></th>
                             <th class="admin-table__cell-status-col"><spring:message code="admin.products.column.status"/></th>
+                            <th class="admin-table__cell-actions"><c:out value="${adminProductsColActions}"/></th>
                         </tr>
                         </thead>
                         <tbody>
@@ -219,6 +222,10 @@
                                         </c:otherwise>
                                     </c:choose>
                                 </td>
+                                <td class="admin-table__cell-actions">
+                                    <paw:button text="${adminProductsViewLabel}" variant="outline" size="sm"
+                                                href="${detailUrl}" iconClass="bi-eye-fill"/>
+                                </td>
                             </tr>
                         </c:forEach>
                         </tbody>
@@ -313,6 +320,7 @@
     document.querySelectorAll('.admin-table tbody tr[data-href]').forEach(function (row) {
         row.addEventListener('click', function (e) {
             if (e.target.closest('.admin-table__cell-status')) return;
+            if (e.target.closest('.admin-table__cell-actions')) return;
             window.location.href = row.dataset.href;
         });
     });

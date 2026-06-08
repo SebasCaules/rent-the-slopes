@@ -1,5 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c"      uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn"     uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="form"   uri="http://www.springframework.org/tags/form" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
@@ -266,7 +267,7 @@
                                         <c:choose>
                                             <c:when test="${not empty profilePictureByUserId[u.id]}">
                                                 <c:url var="userAvatarUrl" value="/images/${profilePictureByUserId[u.id]}"/>
-                                                <spring:message code="admin.users.avatar.alt" arguments="${u.email}" var="userAvatarAlt"/>
+                                                <spring:message code="admin.users.avatar.alt" arguments="${fn:escapeXml(u.email)}" var="userAvatarAlt"/>
                                                 <img src="${userAvatarUrl}" alt="${userAvatarAlt}" class="admin-user-avatar__img"/>
                                             </c:when>
                                             <c:otherwise>
@@ -311,7 +312,7 @@
                                            and unclickable. Tooltip explains why. --%>
                                     <c:choose>
                                         <c:when test="${u.enabled and u.id != loggedUser.id}">
-                                            <spring:message code="admin.users.role.manage.aria" arguments="${u.email}" var="manageRoleAria"/>
+                                            <spring:message code="admin.users.role.manage.aria" arguments="${fn:escapeXml(u.email)}" var="manageRoleAria"/>
                                             <button type="button"
                                                     class="admin-role-badge ${roleBadgeClass} admin-role-badge--interactive"
                                                     data-bs-toggle="modal"

@@ -5,12 +5,6 @@
     <property name="defaultPattern"
               value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"/>
 
-    <appender name="console-appender" class="ch.qos.logback.core.ConsoleAppender">
-        <encoder>
-            <pattern>${defaultPattern:-}</pattern>
-        </encoder>
-    </appender>
-
     <appender name="root-appender" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <file>${LOG_DIR}/paw-2026a-10-warnings.log</file>
         <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
@@ -37,10 +31,12 @@
         <appender-ref ref="root-appender"/>
     </root>
 
-    <!-- Default INFO for app code. Override with -Dar.edu.itba.log.level=DEBUG in dev. -->
+    <!-- Default INFO for app code. Override with -Dar.edu.itba.log.level=DEBUG in dev.
+         App logs go ONLY to the project's own rolling file here. The console lives in logback-test.xml
+         (dev); in prod a ConsoleAppender would duplicate every app log into the container's catalina.out,
+         mixed with other apps — the cátedra flags logging to generic container files. -->
     <logger name="ar.edu.itba" level="${ar.edu.itba.log.level:-INFO}" additivity="false">
         <appender-ref ref="paw-appender"/>
-        <appender-ref ref="console-appender"/>
     </logger>
 
 </configuration>

@@ -205,7 +205,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☐ F-32 · `copyImages` secuencial
 - [`persistence/.../ImageJpaDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ImageJpaDao.java):38-43 — 2N round-trips (tradeoff cross-DB documentado). **Fix (opcional):** `INSERT ... SELECT ... RETURNING` en PostgreSQL.
 
-### ☐ F-33 · `console-appender` en prod → `catalina.out`
+### ☑ F-33 · `console-appender` en prod → `catalina.out`
 - [`webapp/.../logback.xml`](../../../webapp/src/main/resources/logback.xml):8-12,43 — el logger `ar.edu.itba` tiene console-appender en la config de prod. **Fix:** quitar el `appender-ref` del console en `logback.xml` (dejar solo el rolling file).
 
 ### ☐ F-34 · Asserts `size()+contains()` + pageSize hardcoded en tests
@@ -214,7 +214,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☑ F-35 · Key i18n parent muerta
 - [`messages.properties`](../../../webapp/src/main/resources/i18n/messages.properties):31 — `validation.reviewForm.reviewImages` no se usa (subkeys cubren), falta en EN/FR. **Fix:** eliminar la key.
 
-### ☐ F-36 · `spring:message arguments` email sin escape (defense-in-depth, bajado de medio)
+### ☑ F-36 · `spring:message arguments` email sin escape (defense-in-depth, bajado de medio)
 - [`webapp/.../views/admin/users.jsp`](../../../webapp/src/main/webapp/WEB-INF/views/admin/users.jsp):263-264,308,316-317 — email en `alt`/`title`/`aria-label` sin `fn:escapeXml` (mitigado por `@Email`, **no es XSS** según C1). **Fix:** envolver en `fn:escapeXml`.
 
 ### ☑ F-37 · `demoteFromAdmin` ForbiddenException debería ser 409 (semántica, bajado de medio)

@@ -135,10 +135,15 @@ public class RentRequestController {
     public ModelAndView respond(@PathVariable("rentId") final Long rentId,
                                 @Valid @ModelAttribute("rentResponseForm") final RentResponseForm form,
                                 final BindingResult errors,
+                                @ModelAttribute("loggedUser") final User loggedUser,
                                 final RedirectAttributes redirectAttrs) {
         if (errors.hasErrors()) {
-            redirectAttrs.addFlashAttribute("responseError", true);
-            return new ModelAndView("redirect:/rents/" + rentId);
+            // Re-render the manage page so the BindingResult survives (a redirect would drop it, PRG).
+            // The previous "responseError" flash was an orphan — no view ever consumed it, so the error
+            // was swallowed silently. Mirrors the initiatePayment validation-error path.
+            final ModelAndView mav = new ModelAndView("rent/manage");
+            mav.addObject("view", rentService.buildRentManageView(rentId, loggedUser.getId()));
+            return mav;
         }
         // @NotNull on form.accepted guarantees non-null here.
         final boolean accepted = form.getAccepted();

@@ -172,7 +172,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 
 # 🟡 BAJO
 
-### ☐ F-22 · `detail.jsp` meta-description rota
+### ☑ F-22 · `detail.jsp` meta-description rota
 - [`webapp/.../views/products/detail.jsp`](../../../webapp/src/main/webapp/WEB-INF/views/products/detail.jsp):12 — usa `${product.X}` cuando el atributo del modelo es `publication` → meta " — " vacía. **Fix:** `${publication.title}`/`${publication.description}`.
 
 ### ☐ F-23 · Mensaje hardcodeado español en `ImageProcessingException`
@@ -187,7 +187,7 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☐ F-26 · `Image.bytes` no es `@Basic(LAZY)`
 - [`models/.../Image.java`](../../../models/src/main/java/ar/edu/itba/paw/models/Image.java):20-22 — `@OneToOne(LAZY)` opcional degrada a EAGER → navbar carga bytes del avatar. **Fix:** `@Basic(LAZY)`+bytecode enhancement, o sacar bytes. **Verificar con SQL logs antes.**
 
-### ☐ F-27 · `responseError` no consumido
+### ☑ F-27 · `responseError` no consumido
 - [`RentRequestController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/RentRequestController.java):138 — flash `responseError` no se renderiza en `manage.jsp`. **Fix:** renderizarlo o devolver vista con `BindingResult`.
 
 ### ☐ F-28 · Redirect de error siempre a `my-rents`

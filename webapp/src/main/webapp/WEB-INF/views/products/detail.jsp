@@ -9,7 +9,9 @@
 <!DOCTYPE html>
 <html lang="${pageContext.response.locale}">
 <head>
-    <c:set var="metaDescription" value="${product.title} — ${product.description}"/>
+    <%-- The model attribute is exposed as "publication" (ProductController), not "product"; using
+         ${product.*} here left the meta description as an empty " — ". head.jsp <c:out>-escapes it. --%>
+    <c:set var="metaDescription" value="${publication.title} — ${publication.description}"/>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
     <c:url var="carouselCssUrl" value="/css/carousel.css" />
     <c:url var="publishCssUrl"  value="/css/publish.css" />

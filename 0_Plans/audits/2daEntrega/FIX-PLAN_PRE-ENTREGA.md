@@ -284,34 +284,34 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 
 ## B) Pickup spots flow — [`ad-hoc/pickup-spots-flow/V1`](ad-hoc/pickup-spots-flow/V1/TODO_pickup-spots-flow.md) + [`V2`](ad-hoc/pickup-spots-flow/V2/TODO_pickup-spots-flow.md)
 
-### ☐ F-54 · 🟠 medio · Guard de borrado de spot no excluye productos DELETED
+### ☑ F-54 · 🟠 medio · Guard de borrado de spot no excluye productos DELETED
 - [`persistence/.../ProductPickupSpotJpaDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ProductPickupSpotJpaDao.java):77-86 — `countProductsOfferingOnlySpot` no filtra `pp.product.status <> DELETED` → bloquea borrar un spot cuyo único oferente es una publicación ya borrada (falso positivo del guard). **Fix:** agregar `AND pp.product.status <> :deleted`. **Fuente:** pickup V2 A-01 (tiene plan paso-a-paso).
 
-### ☐ F-55 · 🟠 medio · Producto con 0 pickup spots queda reservable por terceros
+### ☑ F-55 · 🟠 medio · Producto con 0 pickup spots queda reservable por terceros
 - [`services/.../RentServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java):102 (`createRent`) — un producto migrado con 0 spots queda `ACTIVE` y reservable; el muro de onboarding solo ataja al dueño, `createRent` nunca chequea presencia de spot. **Bug de consistencia de dominio.** **Fix:** guard en `createRent`: si `findOfferedByProductId(id).isEmpty()` → `ConflictException("rent.error.noPickupSpot")` (409) + i18n×3. **Fuente:** pickup V2 A-02 (tiene plan).
 
-### ☐ F-56 · 🟠 medio · `providerAvailability=null` permanente → mensaje engañoso + dead code
+### ☑ F-56 · 🟠 medio · `providerAvailability=null` permanente → mensaje engañoso + dead code
 - [`services/.../RentServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/RentServiceImpl.java):635 · [`service-contracts/.../dto/RentManageView.java`](../../../service-contracts/src/main/java/ar/edu/itba/paw/services/dto/RentManageView.java):42,137 · [`tags/rent-action-panel.tag`](../../../webapp/src/main/webapp/WEB-INF/tags/rent-action-panel.tag):590-597 — `providerAvailability = null;` siempre → el manage dice "el proveedor no configuró horario" aunque haya pickup spots; dead code end-to-end (DTO + 5 call-sites + rama JSP). **Fix:** enhebrar `hydratedProduct.getPickupSpots()` al `RentManageView` y renderizarlos; eliminar el campo muerto. **Fuente:** pickup V2 A-03 (tiene plan).
 
-### ☐ F-57 · 🟠 medio · Unicidad de pickup spots perdida (sin validador)
+### ☑ F-57 · 🟠 medio · Unicidad de pickup spots perdida (sin validador)
 - [`webapp/.../form/PublishProductForm.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/form/PublishProductForm.java):89-91 — no existe `@UniquePickupSpot`/`@UniqueDeliverySpots` (grep=0); ni `addSpot` ni `assignPickupSpots` deduplican → N spots activos idénticos. `docs/forms-and-validation.md` aún documenta `@UniqueDeliverySpots` apuntando a código inexistente. **Reincidente** (validator). **Fix:** crear `@UniquePickupSpotEntries` class-level (normaliza trim+lowercase) contra el catálogo activo del owner + actualizar el doc. **Fuente:** pickup V2 F-01 (tiene plan).
 
-### ☐ F-58 · 🟠 medio · `newSpots` sin `@Size(max)` → DoS de escritura
+### ☑ F-58 · 🟠 medio · `newSpots` sin `@Size(max)` → DoS de escritura
 - [`webapp/.../form/PublishProductForm.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/form/PublishProductForm.java):89-91 — `newSpots` sin `@Size` → 10.000 entradas inline = 10.000 filas en una tx (el resto de campos variables sí tienen `@Size`). **Fix:** `@Size(max = MAX_INLINE_SPOTS)` (~20) + i18n×3. **Fuente:** pickup V2 F-02.
 
-### ☐ F-59 · 🟠 medio · El muro de onboarding encierra al ADMIN + usa snapshot stale
+### ☑ F-59 · 🟠 medio · El muro de onboarding encierra al ADMIN + usa snapshot stale
 - [`webapp/.../interceptor/PickupSpotOnboardingInterceptor.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/interceptor/PickupSpotOnboardingInterceptor.java):31-34,60 — `ALLOWLIST_PREFIXES` no incluye `/admin/` y no excluye por rol → un admin que cae en el predicado queda fuera de `/admin/**`; además evalúa el perfil sobre el snapshot de `AuthUser` (login) mientras consulta spots live. **Fix:** excluir ADMIN (o allowlistear `/admin/`) + resolver `User` fresco. **Fuente:** pickup V2 S-02 + A-05.
 
-### ☐ F-60 · 🟠 medio · `syncOfferedSpots` sin lock pesimista
+### ☑ F-60 · 🟠 medio · `syncOfferedSpots` sin lock pesimista
 - [`services/.../ProductPickupSpotServiceImpl.java`](../../../services/src/main/java/ar/edu/itba/paw/services/ProductPickupSpotServiceImpl.java) (`syncOfferedSpots`) — SELECT luego INSERT sin lock → ediciones concurrentes del mismo producto chocan en PK (500); asimétrico con `createRent` que sí usa `PESSIMISTIC_WRITE`. **Fix:** lock pesimista del producto al inicio de la tx (reusar `getProductByIdForUpdate`). **Fuente:** pickup V2 A-04.
 
-### ☐ F-73 · 🟡 bajo · Tokens CSS inexistentes en pickup-spot-list → roto en dark mode
+### ☑ F-73 · 🟡 bajo · Tokens CSS inexistentes en pickup-spot-list → roto en dark mode
 - [`webapp/.../css/profile.css`](../../../webapp/src/main/webapp/css/profile.css):504,523,547 · [`publish.css`](../../../webapp/src/main/webapp/css/publish.css):1552 — usan `var(--border-color)`/`var(--text-muted)` que **no existen** (los reales son `--color-border`/`--color-text-muted`) → cae al fallback HEX, borde/horario rotos en dark mode. **Fix:** usar los tokens correctos. **Fuente:** pickup V1 V-02.
 
-### ☐ F-74 · 🟡 bajo · `schema.sql` test sin los FK-indexes de V48/V49
+### ☑ F-74 · 🟡 bajo · `schema.sql` test sin los FK-indexes de V48/V49
 - [`persistence/src/test/resources/schema.sql`](../../../persistence/src/test/resources/schema.sql) — no replica `idx_uds_user_id` (V48) ni `idx_dspp_spot` (V49) → drift de paridad Flyway↔schema. **Fix:** agregar los 2 `CREATE INDEX`. **Fuente:** pickup V1 B-01.
 
-### ☐ F-75 · 🟡 bajo · Backfill de V49 siembra productos DELETED
+### ☑ F-75 · 🟡 bajo · Backfill de V49 siembra productos DELETED
 - [`persistence/.../db/migration/V49__create_delivery_spots_per_product.sql`](../../../persistence/src/main/resources/db/migration/V49__create_delivery_spots_per_product.sql):18-21 — el `JOIN products` del backfill no filtra `status != 'DELETED'` (el backfill Java sí). **Fix forward-only** (no editar V49): nueva migración `DELETE ... WHERE p.status='DELETED'`. **Fuente:** pickup V2 B-01.
 
 ## C) Rent lifecycle — [`ad-hoc/rent-lifecycle-backend-audit.md`](ad-hoc/rent-lifecycle-backend-audit.md)

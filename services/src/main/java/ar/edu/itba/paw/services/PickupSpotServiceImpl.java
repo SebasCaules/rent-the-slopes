@@ -2,6 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.PickupSpot;
 import ar.edu.itba.paw.persistence.PickupSpotDao;
+import ar.edu.itba.paw.services.exceptions.DuplicatePickupSpotException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.PickupSpotInUseException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
@@ -42,7 +43,19 @@ public class PickupSpotServiceImpl implements PickupSpotService {
     @Transactional
     public PickupSpot addSpot(final Long userId, final String description,
                               final LocalTime availabilityFrom, final LocalTime availabilityTo) {
-        final PickupSpot spot = pickupSpotDao.create(userId, description, availabilityFrom, availabilityTo);
+        // Authoritative catalog uniqueness (F-57): reject a description that already exists among the
+        // user's ACTIVE spots (normalized: trimmed, case-insensitive). Covers both the profile flow and
+        // inline spots created while publishing/editing. Re-creating a soft-deleted spot stays allowed
+        // (only active spots are compared). The stored description is trimmed in a single place here.
+        final String normalized = description == null ? "" : description.trim();
+        final boolean duplicate = pickupSpotDao.findActiveByUserId(userId).stream()
+                .anyMatch(s -> s.getDescription() != null
+                        && s.getDescription().trim().equalsIgnoreCase(normalized));
+        if (duplicate) {
+            LOGGER.warn("Pickup spot add rejected userId={} reason=duplicate-description", userId);
+            throw new DuplicatePickupSpotException("Active pickup spot with the same description already exists");
+        }
+        final PickupSpot spot = pickupSpotDao.create(userId, normalized, availabilityFrom, availabilityTo);
         LOGGER.info("Pickup spot added userId={} spotId={}", userId, spot.getId());
         return spot;
     }

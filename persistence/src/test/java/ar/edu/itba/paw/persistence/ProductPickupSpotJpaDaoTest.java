@@ -34,6 +34,7 @@ public class ProductPickupSpotJpaDaoTest {
     private static final Long SPOT_1_ID = 1L;   // active in catalog, offered by products 1 and 2
     private static final Long SPOT_2_ID = 2L;   // active in catalog, offered by product 1
     private static final Long SPOT_4_ID = 4L;   // active in catalog, offered by product 1 but bridge INACTIVE
+    private static final Long SPOT_5_ID = 5L;   // active in catalog, offered ONLY by product 23 (DELETED)
 
     @Autowired
     private ProductPickupSpotDao productPickupSpotDao;
@@ -175,6 +176,18 @@ public class ProductPickupSpotJpaDaoTest {
         final long result = productPickupSpotDao.countProductsOfferingOnlySpot(spotId);
 
         // 3. Assert
+        Assertions.assertEquals(0L, result);
+    }
+
+    @Test
+    public void testCountProductsOfferingOnlySpotExcludesDeletedProducts() {
+        // 1. Arrange — spot 5 is offered solely by product 23, which is DELETED
+        final Long spotId = SPOT_5_ID;
+
+        // 2. Exercise
+        final long result = productPickupSpotDao.countProductsOfferingOnlySpot(spotId);
+
+        // 3. Assert — the deleted product is excluded, so the spot counts as nobody's sole offering
         Assertions.assertEquals(0L, result);
     }
 }

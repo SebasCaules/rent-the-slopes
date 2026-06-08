@@ -74,6 +74,7 @@ public class RentServiceImpl implements RentService{
     private final RentDao rentDao;
     private final BlockService blockService;
     private final ProductService productService;
+    private final ProductPickupSpotService productPickupSpotService;
     private final ProductImageService productImageService;
     private final UserService userService;
     private final ImageService imageService;
@@ -83,6 +84,7 @@ public class RentServiceImpl implements RentService{
     @Autowired
     public RentServiceImpl(final RentDao rentDao, final BlockService blockService,
                            final ProductService productService,
+                           final ProductPickupSpotService productPickupSpotService,
                            final ProductImageService productImageService,
                            final UserService userService,
                            final ImageService imageService, final EmailService emailService,
@@ -90,6 +92,7 @@ public class RentServiceImpl implements RentService{
         this.rentDao = rentDao;
         this.blockService = blockService;
         this.productService = productService;
+        this.productPickupSpotService = productPickupSpotService;
         this.productImageService = productImageService;
         this.userService = userService;
         this.imageService = imageService;
@@ -118,6 +121,14 @@ public class RentServiceImpl implements RentService{
             LOGGER.warn("Rent creation rejected productId={} renterId={} reason=provider-disabled providerId={}",
                     productId, renterId, provider.getId());
             throw new ConflictException("Product " + productId + " is not available for rent");
+        }
+
+        // A-02: a product offering zero active pickup spots is not rentable by anyone. V48 only seeded
+        // spots for users with a complete profile, so a partially-onboarded provider's products stayed
+        // ACTIVE with no spot; the onboarding wall stops the owner but never a third-party renter.
+        if (productPickupSpotService.findOfferedByProductId(productId).isEmpty()) {
+            LOGGER.warn("Rent creation rejected productId={} renterId={} reason=no-pickup-spot", productId, renterId);
+            throw new ConflictException("Product " + productId + " has no active pickup spot and cannot be rented");
         }
 
         // M-06 — close the TOCTOU race: the block/date overlap is checked by the form validator
@@ -630,10 +641,6 @@ public class RentServiceImpl implements RentService{
         final BigDecimal rentTotal = rent.getTotalPrice();
         final String totalPrice = rentTotal != null ? rentTotal.toPlainString() : null;
 
-        // Availability is now a property of each pickup spot (no single per-product window). The manage
-        // view's pickup-spot list is wired in Etapa 06; for now no aggregate availability string is shown.
-        final String providerAvailability = null;
-
         final String renterFullName = renter != null
                 ? trimToNull(nullToEmpty(renter.getName()) + " " + nullToEmpty(renter.getSurname()))
                 : null;
@@ -666,7 +673,6 @@ public class RentServiceImpl implements RentService{
                 currentPrice,
                 dateFrom, dateTo, totalDays, canInitiateReturn,
                 pricePerDay, totalPrice,
-                providerAvailability,
                 progress.nodes,
                 progress.connectors);
     }

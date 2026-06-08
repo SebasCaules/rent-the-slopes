@@ -92,16 +92,19 @@ INSERT INTO user_delivery_spots (id, user_id, description, availability_from, av
     (1, 1, 'Centro de la ciudad', '10:00:00', '18:00:00', TRUE),
     (2, 1, 'Aeropuerto',          '09:00:00', '20:00:00', TRUE),
     (3, 1, 'Spot borrado',        '10:00:00', '12:00:00', FALSE),
-    (4, 1, 'Terminal de buses',   '08:00:00', '22:00:00', TRUE);
+    (4, 1, 'Terminal de buses',   '08:00:00', '22:00:00', TRUE),
+    (5, 5, 'Spot de provider borrado', '09:00:00', '17:00:00', TRUE);
 
 -- Qué spots ofrece cada producto (productos 1 y 2 pertenecen al provider 1).
 --   - product 1 ofrece spots 1 y 2 (activos) y dejó inactivo el 4 (lo deseleccionó).
 --   - product 2 ofrece solo el spot 1 → es su ÚNICO spot (guard de removeSpot).
+--   - product 23 (DELETED, provider 5) ofrece solo el spot 5 → el guard debe IGNORARLO (F-54).
 INSERT INTO delivery_spots_per_product (product_id, delivery_spot_id, active) VALUES
     (1, 1, TRUE),
     (1, 2, TRUE),
     (2, 1, TRUE),
-    (1, 4, FALSE);
+    (1, 4, FALSE),
+    (23, 5, TRUE);
 
 INSERT INTO prices (id, price_from, price_to, product_id, amount, currency, inserted_at) VALUES
     (1, '2020-01-01', NULL, 1, 100.00, 'ARS', '2025-01-01 00:00:00'),

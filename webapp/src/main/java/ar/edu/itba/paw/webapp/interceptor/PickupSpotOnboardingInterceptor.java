@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.webapp.interceptor;
 
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.UserRole;
+import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.webapp.auth.AuthUser;
 import ar.edu.itba.paw.webapp.auth.AuthenticationFacade;
 import ar.edu.itba.paw.webapp.onboarding.PickupSpotOnboardingPolicy;
@@ -35,12 +37,15 @@ public class PickupSpotOnboardingInterceptor implements HandlerInterceptor {
 
     private final PickupSpotOnboardingPolicy onboardingPolicy;
     private final AuthenticationFacade authenticationFacade;
+    private final UserService userService;
 
     @Autowired
     public PickupSpotOnboardingInterceptor(final PickupSpotOnboardingPolicy onboardingPolicy,
-                                           final AuthenticationFacade authenticationFacade) {
+                                           final AuthenticationFacade authenticationFacade,
+                                           final UserService userService) {
         this.onboardingPolicy = onboardingPolicy;
         this.authenticationFacade = authenticationFacade;
+        this.userService = userService;
     }
 
     @Override
@@ -57,7 +62,18 @@ public class PickupSpotOnboardingInterceptor implements HandlerInterceptor {
             return true;   // let the user reach the setup screen, log out, load assets, etc.
         }
 
-        final User user = authUserOpt.get().getUser();
+        // A-05: evaluate the wall against a freshly loaded User (live profile + spots), not the AuthUser
+        // snapshot frozen at login — mirrors CurrentUserAdvice as the single source of truth.
+        final AuthUser authUser = authUserOpt.get();
+        final User user = userService.findById(authUser.getUserId()).orElse(authUser.getUser());
+
+        // S-02: the wall is a provider profile-completion rule, never an admin one. An admin (promoted
+        // from a half-set-up account, or an invite stub that also has publications) must keep reaching
+        // /admin/** instead of being redirected to the setup screen.
+        if (user.getRole() == UserRole.ADMIN) {
+            return true;
+        }
+
         if (!onboardingPolicy.requiresOnboarding(user)) {
             return true;
         }

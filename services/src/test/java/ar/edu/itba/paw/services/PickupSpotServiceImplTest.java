@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.PickupSpot;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.UserRole;
 import ar.edu.itba.paw.persistence.PickupSpotDao;
+import ar.edu.itba.paw.services.exceptions.DuplicatePickupSpotException;
 import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.PickupSpotInUseException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
@@ -55,6 +56,27 @@ public class PickupSpotServiceImplTest {
         Assertions.assertEquals(TO, result.getAvailabilityTo());
         Assertions.assertTrue(result.isActive());
         Assertions.assertEquals(1, fakeDao.findActiveByUserId(OWNER_ID).size());
+    }
+
+    @Test
+    public void testAddSpotWhenDuplicateActiveDescriptionThrows() {
+        // 1. Arrange — the user already has an active spot with this description
+        fakeDao.create(OWNER_ID, DESC, FROM, TO);
+
+        // 2. Exercise + 3. Assert
+        Assertions.assertThrows(DuplicatePickupSpotException.class,
+                () -> service.addSpot(OWNER_ID, DESC, FROM, TO));
+    }
+
+    @Test
+    public void testAddSpotWhenDuplicateDescriptionDifferentCaseAndSpacingThrows() {
+        // 1. Arrange — existing "Centro"; the new one differs only in case/whitespace
+        fakeDao.create(OWNER_ID, DESC, FROM, TO);
+        final String duplicateVariant = "  centro  ";
+
+        // 2. Exercise + 3. Assert — normalization (trim + case-insensitive) catches it
+        Assertions.assertThrows(DuplicatePickupSpotException.class,
+                () -> service.addSpot(OWNER_ID, duplicateVariant, FROM, TO));
     }
 
     @Test

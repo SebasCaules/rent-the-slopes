@@ -3,6 +3,7 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.PickupSpot;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
@@ -64,6 +65,9 @@ public class RentServiceImplTest {
 
     @Mock
     private ProductService productService;
+
+    @Mock
+    private ProductPickupSpotService productPickupSpotService;
 
     @Mock
     private ProductImageService productImageService;
@@ -144,6 +148,8 @@ public class RentServiceImplTest {
         Mockito.when(created.getRenter()).thenReturn(renter);
         // C-01: createRent now resolves the product up front to validate ACTIVE status + provider enabled.
         Mockito.when(productService.getProductByIdForUpdate(1L)).thenReturn(product);
+        Mockito.when(productPickupSpotService.findOfferedByProductId(1L))
+                .thenReturn(List.of(Mockito.mock(PickupSpot.class)));
         Mockito.when(productService.computeRentPrice(1L, startDate, endDate))
                 .thenReturn(new RentPriceResult(BigDecimal.valueOf(500), Currency.ARS));
         Mockito.when(blockService.createBlock(startDate, endDate, 1L)).thenReturn(block);
@@ -162,6 +168,21 @@ public class RentServiceImplTest {
     }
 
     @Test
+    public void testCreateRentWhenProductHasNoActivePickupSpotThrowsConflict() {
+        // 1. Arrange — A-02: ACTIVE product, enabled provider, but it offers zero active pickup spots.
+        final LocalDate startDate = LocalDate.of(2026, 5, 1);
+        final LocalDate endDate = LocalDate.of(2026, 5, 10);
+        final Long renterId = 3L;
+        final Product product = productWithProvider(1L, 2L);
+        Mockito.when(productService.getProductByIdForUpdate(1L)).thenReturn(product);
+        Mockito.when(productPickupSpotService.findOfferedByProductId(1L)).thenReturn(List.of());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ConflictException.class,
+                () -> rentService.createRent(startDate, endDate, 1L, renterId));
+    }
+
+    @Test
     public void testCreateRentWhenNoPriceSegmentsThrowsException() {
         // 1. Arrange
         final LocalDate startDate = LocalDate.of(2026, 5, 1);
@@ -170,6 +191,8 @@ public class RentServiceImplTest {
         final Long renterId = 3L;
         // C-01: createRent now resolves the product before computing price.
         Mockito.when(productService.getProductByIdForUpdate(1L)).thenReturn(product);
+        Mockito.when(productPickupSpotService.findOfferedByProductId(1L))
+                .thenReturn(List.of(Mockito.mock(PickupSpot.class)));
         Mockito.when(productService.computeRentPrice(1L, startDate, endDate))
                 .thenThrow(new NoPriceForRentRangeException(1L, startDate, endDate));
 
@@ -224,6 +247,8 @@ public class RentServiceImplTest {
         final Long renterId = 3L;
         final Product product = productWithProvider(1L, 2L);
         Mockito.when(productService.getProductByIdForUpdate(1L)).thenReturn(product);
+        Mockito.when(productPickupSpotService.findOfferedByProductId(1L))
+                .thenReturn(List.of(Mockito.mock(PickupSpot.class)));
         Mockito.when(rentDao.hasConflictingRent(1L, startDate, endDate)).thenReturn(true);
 
         // 2. Exercise & 3. Assert

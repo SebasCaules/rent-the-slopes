@@ -6,6 +6,7 @@ import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalTime;
@@ -29,7 +30,9 @@ public class ProductPickupSpotServiceImplTest {
     public void setUp() {
         fakeDao = new FakeBridgeDao();
         fakeCatalog = new FakeCatalogService(List.of(SPOT_A, SPOT_B));   // owner's active catalog
-        service = new ProductPickupSpotServiceImpl(fakeDao, fakeCatalog);
+        // ProductService is only used to acquire the product's pessimistic lock (return discarded);
+        // a bare mock suffices, no stubbing needed.
+        service = new ProductPickupSpotServiceImpl(fakeDao, fakeCatalog, Mockito.mock(ProductService.class));
     }
 
     private static List<Long> idsOf(final List<PickupSpot> spots) {

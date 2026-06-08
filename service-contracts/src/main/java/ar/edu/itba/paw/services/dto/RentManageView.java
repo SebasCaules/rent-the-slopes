@@ -39,7 +39,6 @@ public final class RentManageView {
     private final boolean canInitiateReturn;
     private final String pricePerDay;
     private final String totalPrice;
-    private final String providerAvailability;
 
     private final List<String> progressNodes;
     private final List<String> progressConnectors;
@@ -64,7 +63,6 @@ public final class RentManageView {
                           final boolean canInitiateReturn,
                           final String pricePerDay,
                           final String totalPrice,
-                          final String providerAvailability,
                           final List<String> progressNodes,
                           final List<String> progressConnectors) {
         this.rentId = rentId;
@@ -87,7 +85,6 @@ public final class RentManageView {
         this.canInitiateReturn = canInitiateReturn;
         this.pricePerDay = pricePerDay;
         this.totalPrice = totalPrice;
-        this.providerAvailability = providerAvailability;
         this.progressNodes = progressNodes == null
                 ? Collections.emptyList() : Collections.unmodifiableList(progressNodes);
         this.progressConnectors = progressConnectors == null
@@ -134,7 +131,6 @@ public final class RentManageView {
     public boolean isCanInitiateReturn() { return canInitiateReturn; }
     public String getPricePerDay() { return pricePerDay; }
     public String getTotalPrice() { return totalPrice; }
-    public String getProviderAvailability() { return providerAvailability; }
     public List<String> getProgressNodes() { return progressNodes; }
     public List<String> getProgressConnectors() { return progressConnectors; }
     public boolean isHistorical() { return rentStatus.isFinal(); }

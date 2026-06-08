@@ -1549,7 +1549,7 @@ textarea.publish-field__control {
     flex-direction: column;
     gap: 0.75rem;
     padding: 0.85rem;
-    border: 1px solid var(--border-color, #e0e0e0);
+    border: 1px solid var(--color-border);
     border-radius: 0.65rem;
     margin-bottom: 0.75rem;
 }

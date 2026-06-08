@@ -6,6 +6,7 @@ import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,12 +22,17 @@ public class ProductPickupSpotServiceImpl implements ProductPickupSpotService {
 
     private final ProductPickupSpotDao productPickupSpotDao;
     private final PickupSpotService pickupSpotService;
+    // @Lazy breaks the ProductService <-> ProductPickupSpotService cycle (ProductService injects this
+    // service). Only used to acquire the product's pessimistic write lock inside syncOfferedSpots.
+    private final ProductService productService;
 
     @Autowired
     public ProductPickupSpotServiceImpl(final ProductPickupSpotDao productPickupSpotDao,
-                                        final PickupSpotService pickupSpotService) {
+                                        final PickupSpotService pickupSpotService,
+                                        @Lazy final ProductService productService) {
         this.productPickupSpotDao = productPickupSpotDao;
         this.pickupSpotService = pickupSpotService;
+        this.productService = productService;
     }
 
     @Override
@@ -52,6 +58,11 @@ public class ProductPickupSpotServiceImpl implements ProductPickupSpotService {
                 throw new ResourceNotFoundException("Pickup spot not in owner catalog: " + id);
             }
         }
+
+        // Pessimistic write lock on the product (F-60): serializes concurrent edits of the same
+        // product's offered spots so the SELECT-then-INSERT below can't race and collide on the
+        // delivery_spots_per_product PK. Held until this transaction commits; the entity is unused.
+        productService.getProductByIdForUpdate(productId);
 
         final Set<Long> active = new LinkedHashSet<>(productPickupSpotDao.findActiveSpotIdsByProductId(productId));
         final Set<Long> existing = new LinkedHashSet<>(productPickupSpotDao.findAllSpotIdsByProductId(productId));

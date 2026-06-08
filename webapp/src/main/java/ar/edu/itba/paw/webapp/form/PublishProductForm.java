@@ -14,6 +14,7 @@ import ar.edu.itba.paw.webapp.validation.annotations.NoOverlappingSpecialPrices;
 import ar.edu.itba.paw.webapp.validation.annotations.NoSpecialMatchingDefault;
 import ar.edu.itba.paw.webapp.validation.annotations.ProductSizeForCategory;
 import ar.edu.itba.paw.webapp.validation.annotations.RequiredNewImages;
+import ar.edu.itba.paw.webapp.validation.annotations.UniquePickupSpotEntries;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidDateRange;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidNewPickupSpotEntries;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidProductImages;
@@ -39,9 +40,14 @@ import java.util.stream.Collectors;
 @NoSpecialMatchingDefault
 @RequiredNewImages(groups = PublishGroup.class)
 @AtLeastOnePickupSpot
+@UniquePickupSpotEntries
 public class PublishProductForm implements HasPickupSpotSelection {
 
     public static final int DESCRIPTION_MAX_LENGTH = 1000;
+
+    // Cap on inline new pickup spots per submit — bounds the write so a single form can't create
+    // thousands of catalog spots at once (the rest is validated per-entry by @ValidNewPickupSpotEntries).
+    public static final int MAX_INLINE_SPOTS = 20;
 
     // Mirrors the DB column prices.amount NUMERIC(12,2): 10 integer digits + 2 decimals.
     // Authoritative max inputtable value: 9999999999.99.
@@ -88,6 +94,7 @@ public class PublishProductForm implements HasPickupSpotSelection {
     // Brand-new pickup spots typed inline; each row is either empty (ignored) or complete (from < to).
     @Valid
     @ValidNewPickupSpotEntries
+    @javax.validation.constraints.Size(max = MAX_INLINE_SPOTS, message = "{product.pickupSpots.newSpot.max}")
     private List<NewPickupSpotFormEntry> newSpots = new ArrayList<>();
 
     @ValidProductImages

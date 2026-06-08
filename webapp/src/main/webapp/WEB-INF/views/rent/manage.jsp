@@ -438,7 +438,7 @@
                                         renterEmail="${view.renterEmail}"
                                         providerEmail="${view.providerEmail}"
                                         providerCbu="${view.providerCbu}"
-                                        providerAvailability="${view.providerAvailability}"
+                                        pickupSpots="${view.product.pickupSpots}"
                                         responded="${responded}"
                                         canReview="${canReview}"/>
                             </c:when>
@@ -475,7 +475,7 @@
                                         renterEmail="${view.renterEmail}"
                                         providerEmail="${view.providerEmail}"
                                         providerCbu="${view.providerCbu}"
-                                        providerAvailability="${view.providerAvailability}"
+                                        pickupSpots="${view.product.pickupSpots}"
                                         responded="${responded}"
                                         canReview="${canReview}"/>
                             </c:when>
@@ -527,7 +527,7 @@
                                         renterEmail="${view.renterEmail}"
                                         providerEmail="${view.providerEmail}"
                                         providerCbu="${view.providerCbu}"
-                                        providerAvailability="${view.providerAvailability}"
+                                        pickupSpots="${view.product.pickupSpots}"
                                         responded="${responded}"
                                         canReview="${canReview}"/>
                             </c:when>
@@ -656,7 +656,7 @@
                                         renterEmail="${view.renterEmail}"
                                         providerEmail="${view.providerEmail}"
                                         providerCbu="${view.providerCbu}"
-                                        providerAvailability="${view.providerAvailability}"
+                                        pickupSpots="${view.product.pickupSpots}"
                                         returnDueDate="${view.dateTo}"
                                         canInitiateReturn="${view.canInitiateReturn}"
                                         responded="${responded}"
@@ -762,7 +762,7 @@
                                         renterEmail="${view.renterEmail}"
                                         providerEmail="${view.providerEmail}"
                                         providerCbu="${view.providerCbu}"
-                                        providerAvailability="${view.providerAvailability}"
+                                        pickupSpots="${view.product.pickupSpots}"
                                         returnDueDate="${view.dateTo}"
                                         responded="${responded}"
                                         canReview="${canReview}"/>

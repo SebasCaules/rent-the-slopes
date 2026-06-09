@@ -426,8 +426,9 @@ public class RentServiceImplTest {
         Mockito.when(approved.getStatus()).thenReturn(RentStatus.APPROVED);
         Mockito.when(rentDao.findById(1L))
                 .thenReturn(Optional.of(pending))
-                .thenReturn(Optional.of(pending))
-                .thenReturn(Optional.of(approved));
+                .thenReturn(Optional.of(pending));
+        Mockito.when(rentDao.applyStatus(Mockito.eq(1L), Mockito.eq(RentStatus.APPROVED)))
+                .thenReturn(approved);
 
         // 2. Exercise
         final Rent result = rentService.approveRent(1L);
@@ -1603,7 +1604,7 @@ public class RentServiceImplTest {
                 Mockito.any(LocalDate.class), Mockito.eq(1), Mockito.eq(12)))
                 .thenReturn(rentPage);
         final Set<Long> expectedIds = Set.of(1L, 2L);
-        Mockito.when(reviewService.findReviewableRentIds(renterId, Mockito.anyList())).thenReturn(expectedIds);
+        Mockito.when(reviewService.findReviewableRentIds(Mockito.eq(renterId), Mockito.anyList())).thenReturn(expectedIds);
 
         // 2. Exercise
         final RentDashboardView view = rentService.buildRenterDashboardView(renterId, category, 1);
@@ -1624,7 +1625,7 @@ public class RentServiceImplTest {
         Mockito.when(rentDao.findDashboardRentsAsRenter(Mockito.eq(renterId), Mockito.eq(category),
                 Mockito.any(LocalDate.class), Mockito.eq(1), Mockito.eq(12)))
                 .thenReturn(rentPage);
-        Mockito.when(reviewService.findReviewableRentIds(renterId, Mockito.anyList())).thenReturn(Collections.emptySet());
+        Mockito.when(reviewService.findReviewableRentIds(Mockito.eq(renterId), Mockito.anyList())).thenReturn(Collections.emptySet());
 
         // 2. Exercise
         final RentDashboardView view = rentService.buildRenterDashboardView(renterId, category, 1);

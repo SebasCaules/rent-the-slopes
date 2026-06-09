@@ -15,11 +15,13 @@ import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.enums.PaymentMethod;
 import ar.edu.itba.paw.models.enums.ProductStatus;
+import ar.edu.itba.paw.models.enums.ProgressNodeState;
 import ar.edu.itba.paw.models.enums.RentDashboardCategory;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.RentDao;
 import ar.edu.itba.paw.services.dto.RentDashboardView;
 import ar.edu.itba.paw.services.dto.RentData;
+import ar.edu.itba.paw.services.dto.RentManageView;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.RentReminderSummary;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
@@ -1633,5 +1635,109 @@ public class RentServiceImplTest {
         // 3. Assert
         Assertions.assertNotNull(view);
         Assertions.assertEquals(Collections.emptySet(), view.getReviewableRentIds());
+    }
+
+    // ===== computeProgressBar (via buildRentManageView) =====
+
+    private Rent mockRentForProgressBar(final RentStatus status) {
+        final Rent rent = Mockito.mock(Rent.class);
+        final Product product = productWithProvider(1L, 2L);
+        final Block block = Mockito.mock(Block.class);
+        Mockito.when(rent.getId()).thenReturn(10L);
+        Mockito.when(rent.getStatus()).thenReturn(status);
+        Mockito.when(rent.getProduct()).thenReturn(product);
+        Mockito.when(rent.getBlock()).thenReturn(block);
+        Mockito.when(block.getBlockFrom()).thenReturn(LocalDate.of(2025, 1, 1));
+        Mockito.when(block.getBlockTo()).thenReturn(LocalDate.of(2025, 1, 10));
+        Mockito.when(rent.getTotalPrice()).thenReturn(null);
+        Mockito.when(rent.getPaymentImage()).thenReturn(null);
+        Mockito.when(rent.getSelectedPickupSpot()).thenReturn(null);
+        Mockito.when(rent.getPaymentMethod()).thenReturn(null);
+        Mockito.when(rent.getPaymentPreference()).thenReturn(PaymentPreference.BOTH);
+        Mockito.when(rent.getRenter()).thenReturn(null);
+        Mockito.lenient().when(rentDao.findById(10L)).thenReturn(Optional.of(rent));
+        Mockito.lenient().when(userService.findById(2L)).thenReturn(Optional.empty());
+        Mockito.lenient().when(productService.getProductById(1L)).thenReturn(product);
+        return rent;
+    }
+
+    @Test
+    public void testBuildRentManageViewWhenReturnPendingProgressBarHas6NodesAnd5Connectors() {
+        // 1. Arrange
+        mockRentForProgressBar(RentStatus.RETURN_PENDING);
+
+        // 2. Exercise
+        final RentManageView result = rentService.buildRentManageView(10L, null);
+
+        // 3. Assert
+        Assertions.assertEquals(6, result.getProgressNodes().size());
+        Assertions.assertEquals(5, result.getProgressConnectors().size());
+        Assertions.assertEquals(ProgressNodeState.DONE,   result.getProgressNodes().get(0));
+        Assertions.assertEquals(ProgressNodeState.DONE,   result.getProgressNodes().get(1));
+        Assertions.assertEquals(ProgressNodeState.DONE,   result.getProgressNodes().get(2));
+        Assertions.assertEquals(ProgressNodeState.DONE,   result.getProgressNodes().get(3));
+        Assertions.assertEquals(ProgressNodeState.ACTIVE, result.getProgressNodes().get(4));
+        Assertions.assertEquals(ProgressNodeState.FUTURE, result.getProgressNodes().get(5));
+        Assertions.assertFalse(result.getProgressConnectors().get(4));
+    }
+
+    @Test
+    public void testBuildRentManageViewWhenReturnedProgressBarHasAllNodesDoneAndConnector5True() {
+        // 1. Arrange
+        mockRentForProgressBar(RentStatus.RETURNED);
+
+        // 2. Exercise
+        final RentManageView result = rentService.buildRentManageView(10L, null);
+
+        // 3. Assert
+        Assertions.assertEquals(6, result.getProgressNodes().size());
+        Assertions.assertEquals(5, result.getProgressConnectors().size());
+        Assertions.assertEquals(ProgressNodeState.DONE, result.getProgressNodes().get(0));
+        Assertions.assertEquals(ProgressNodeState.DONE, result.getProgressNodes().get(1));
+        Assertions.assertEquals(ProgressNodeState.DONE, result.getProgressNodes().get(2));
+        Assertions.assertEquals(ProgressNodeState.DONE, result.getProgressNodes().get(3));
+        Assertions.assertEquals(ProgressNodeState.DONE, result.getProgressNodes().get(4));
+        Assertions.assertEquals(ProgressNodeState.DONE, result.getProgressNodes().get(5));
+        Assertions.assertTrue(result.getProgressConnectors().get(4));
+    }
+
+    @Test
+    public void testBuildRentManageViewWhenPaymentCancelledProgressBarHasPaymentNodeError() {
+        // 1. Arrange
+        mockRentForProgressBar(RentStatus.PAYMENT_CANCELLED);
+
+        // 2. Exercise
+        final RentManageView result = rentService.buildRentManageView(10L, null);
+
+        // 3. Assert
+        Assertions.assertEquals(6, result.getProgressNodes().size());
+        Assertions.assertEquals(5, result.getProgressConnectors().size());
+        Assertions.assertEquals(ProgressNodeState.DONE,   result.getProgressNodes().get(0));
+        Assertions.assertEquals(ProgressNodeState.DONE,   result.getProgressNodes().get(1));
+        Assertions.assertEquals(ProgressNodeState.DONE,   result.getProgressNodes().get(2));
+        Assertions.assertEquals(ProgressNodeState.ERROR,  result.getProgressNodes().get(3));
+        Assertions.assertEquals(ProgressNodeState.FUTURE, result.getProgressNodes().get(4));
+        Assertions.assertEquals(ProgressNodeState.FUTURE, result.getProgressNodes().get(5));
+        Assertions.assertFalse(result.getProgressConnectors().get(3));
+    }
+
+    @Test
+    public void testBuildRentManageViewWhenReturnLateProgressBarHasReturnNodeError() {
+        // 1. Arrange
+        mockRentForProgressBar(RentStatus.RETURN_LATE);
+
+        // 2. Exercise
+        final RentManageView result = rentService.buildRentManageView(10L, null);
+
+        // 3. Assert
+        Assertions.assertEquals(6, result.getProgressNodes().size());
+        Assertions.assertEquals(5, result.getProgressConnectors().size());
+        Assertions.assertEquals(ProgressNodeState.DONE,   result.getProgressNodes().get(0));
+        Assertions.assertEquals(ProgressNodeState.DONE,   result.getProgressNodes().get(1));
+        Assertions.assertEquals(ProgressNodeState.DONE,   result.getProgressNodes().get(2));
+        Assertions.assertEquals(ProgressNodeState.DONE,   result.getProgressNodes().get(3));
+        Assertions.assertEquals(ProgressNodeState.ERROR,  result.getProgressNodes().get(4));
+        Assertions.assertEquals(ProgressNodeState.FUTURE, result.getProgressNodes().get(5));
+        Assertions.assertFalse(result.getProgressConnectors().get(4));
     }
 }

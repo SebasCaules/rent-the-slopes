@@ -734,8 +734,9 @@ public class RentServiceImpl implements RentService{
      */
     private static ProgressBar computeProgressBar(final RentStatus status) {
         ProgressNodeState n1 = ProgressNodeState.FUTURE, n2 = ProgressNodeState.FUTURE,
-                n3 = ProgressNodeState.FUTURE, n4 = ProgressNodeState.FUTURE, n5 = ProgressNodeState.FUTURE;
-        boolean c1 = false, c2 = false, c3 = false, c4 = false;
+                n3 = ProgressNodeState.FUTURE, n4 = ProgressNodeState.FUTURE,
+                n5 = ProgressNodeState.FUTURE, n6 = ProgressNodeState.FUTURE;
+        boolean c1 = false, c2 = false, c3 = false, c4 = false, c5 = false;
         switch (status) {
             case PENDING:
                 n1 = ProgressNodeState.ACTIVE; break;
@@ -754,7 +755,7 @@ public class RentServiceImpl implements RentService{
             case RETURNED:
                 n1 = ProgressNodeState.DONE; c1 = true; n2 = ProgressNodeState.DONE; c2 = true;
                 n3 = ProgressNodeState.DONE; c3 = true; n4 = ProgressNodeState.DONE; c4 = true;
-                n5 = ProgressNodeState.DONE; break;
+                n5 = ProgressNodeState.DONE; c5 = true; n6 = ProgressNodeState.DONE; break;
             case REJECTED:
                 n1 = ProgressNodeState.DONE; c1 = true; n2 = ProgressNodeState.ERROR; break;
             case CANCELLED:
@@ -773,7 +774,7 @@ public class RentServiceImpl implements RentService{
             default:
                 break;
         }
-        return new ProgressBar(Arrays.asList(n1, n2, n3, n4, n5), Arrays.asList(c1, c2, c3, c4));
+        return new ProgressBar(Arrays.asList(n1, n2, n3, n4, n5, n6), Arrays.asList(c1, c2, c3, c4, c5));
     }
 
     private static final class ProgressBar {

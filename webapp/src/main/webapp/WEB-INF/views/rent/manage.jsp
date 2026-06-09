@@ -66,8 +66,9 @@
 <spring:message code="manage.progress.step3" var="progressStep3"/>
 <spring:message code="manage.progress.step4" var="progressStep4"/>
 <spring:message code="manage.progress.step5" var="progressStep5"/>
+<spring:message code="manage.progress.step6" var="progressStep6"/>
 <%-- enum -> CSS class. Explicit <c:choose> per node so the CSS tokens are not coupled to the
-     enum name. One mapping fragment, reused for the five nodes via a request-scope param. --%>
+     enum name. One mapping fragment, reused for the six nodes via a request-scope param. --%>
 <c:set var="nodeState0" value="${view.progressNodes[0]}"/>
 <c:choose>
     <c:when test="${nodeState0 == 'DONE'}"><c:set var="pStep1" value="done"/></c:when>
@@ -103,11 +104,19 @@
     <c:when test="${nodeState4 == 'ERROR'}"><c:set var="pStep5" value="error"/></c:when>
     <c:otherwise><c:set var="pStep5" value="future"/></c:otherwise>
 </c:choose>
+<c:set var="nodeState5" value="${view.progressNodes[5]}"/>
+<c:choose>
+    <c:when test="${nodeState5 == 'DONE'}"><c:set var="pStep6" value="done"/></c:when>
+    <c:when test="${nodeState5 == 'ACTIVE'}"><c:set var="pStep6" value="active"/></c:when>
+    <c:when test="${nodeState5 == 'ERROR'}"><c:set var="pStep6" value="error"/></c:when>
+    <c:otherwise><c:set var="pStep6" value="future"/></c:otherwise>
+</c:choose>
 <%-- connectors: service emits a boolean "done" per connector; pConnN stays boolean. --%>
 <c:set var="pConn1" value="${view.progressConnectors[0]}"/>
 <c:set var="pConn2" value="${view.progressConnectors[1]}"/>
 <c:set var="pConn3" value="${view.progressConnectors[2]}"/>
 <c:set var="pConn4" value="${view.progressConnectors[3]}"/>
+<c:set var="pConn5" value="${view.progressConnectors[4]}"/>
 
 <%-- Compute tooltip per step (context-aware: isProvider + rentStatus) --%>
 <c:choose>
@@ -183,10 +192,17 @@
         <c:set var="tip5Key" value="${view.viewerProvider ? 'manage.progress.tip.step5.return_pending.provider' : 'manage.progress.tip.step5.return_pending.renter'}"/>
         <spring:message code="${tip5Key}" var="tip5"/>
     </c:when>
-    <c:when test="${view.rentStatus == 'RETURNED'}">
+    <c:when test="${pStep5 == 'done'}">
         <spring:message code="manage.progress.tip.step5.returned" var="tip5"/>
     </c:when>
     <c:otherwise><c:set var="tip5" value=""/></c:otherwise>
+</c:choose>
+<c:choose>
+    <c:when test="${view.rentStatus == 'RETURNED'}">
+        <c:set var="tip6Key" value="${view.viewerProvider ? 'manage.progress.tip.step6.provider' : 'manage.progress.tip.step6.renter'}"/>
+        <spring:message code="${tip6Key}" var="tip6"/>
+    </c:when>
+    <c:otherwise><c:set var="tip6" value=""/></c:otherwise>
 </c:choose>
 
 <spring:message code="manage.step1.panel.title"     var="step1PanelTitle"/>
@@ -194,6 +210,9 @@
 <spring:message code="manage.step3.panel.title"     var="step3PanelTitle"/>
 <spring:message code="manage.step4.panel.title"     var="step4PanelTitle"/>
 <spring:message code="manage.step5.panel.returned"  var="step5Returned"/>
+<spring:message code="manage.step5.panel.return_late" var="step5ReturnLate"/>
+<spring:message code="manage.step6.panel.title"     var="step6PanelTitle"/>
+<spring:message code="manage.step6.panel.body"      var="step6PanelBody"/>
 <spring:message code="manage.step1.panel.summary"   var="step1Summary" arguments="${view.dateFrom},${view.dateTo},${view.totalDays}"/>
 <spring:message code="manage.step2.panel.approved"  var="step2BadgeApproved"/>
 <c:set var="step2RejectedKey" value="${view.viewerProvider ? 'manage.step2.panel.rejected.provider' : 'manage.step2.panel.rejected.renter'}"/>
@@ -217,14 +236,14 @@
 <spring:message code="manage.snapshot.providerLabel" var="snapshotProviderLabel"/>
 <spring:message code="manage.snapshot.renterLabel"  var="snapshotRenterLabel"/>
 
-<%-- Active step index (1-4): the step whose panel is the default visible one.
-     PENDING→1, APPROVED→2, PAYMENT_PENDING→3, anything else→4 (terminal/error states). --%>
+<%-- Active step index (1-6): the step whose panel is the default visible one. --%>
 <c:choose>
     <c:when test="${pStep1 == 'active'}"><c:set var="activeStepIndex" value="1"/></c:when>
     <c:when test="${pStep2 == 'active' or pStep2 == 'error'}"><c:set var="activeStepIndex" value="2"/></c:when>
     <c:when test="${pStep3 == 'active' or pStep3 == 'error'}"><c:set var="activeStepIndex" value="3"/></c:when>
     <c:when test="${pStep4 == 'active' or pStep4 == 'error'}"><c:set var="activeStepIndex" value="4"/></c:when>
-    <c:otherwise><c:set var="activeStepIndex" value="5"/></c:otherwise>
+    <c:when test="${pStep5 == 'active' or pStep5 == 'error'}"><c:set var="activeStepIndex" value="5"/></c:when>
+    <c:otherwise><c:set var="activeStepIndex" value="6"/></c:otherwise>
 </c:choose>
 
 <div class="container">
@@ -442,6 +461,36 @@
                         <div class="rent-progress__step rent-progress__step--${pStep5}">
                             <span class="rent-progress__node">5</span>
                             <span class="rent-progress__label"><c:out value="${progressStep5}"/></span>
+                        </div>
+                    </c:otherwise>
+                </c:choose>
+
+                <div class="rent-progress__connector${pConn5 ? ' rent-progress__connector--done' : ''}"></div>
+
+                <!-- Step 6: Finalizada -->
+                <c:set var="step6Selectable" value="${pStep6 == 'done' or pStep6 == 'error' or pStep6 == 'active'}"/>
+                <c:choose>
+                    <c:when test="${step6Selectable}">
+                        <button type="button"
+                                class="rent-progress__step rent-progress__step--${pStep6} rent-progress__step--selectable${activeStepIndex == 6 ? ' is-selected' : ''}"
+                                data-panel-target="step6"
+                                role="tab"
+                                aria-selected="${activeStepIndex == 6 ? 'true' : 'false'}">
+                            <span class="rent-progress__node"
+                                  <c:if test="${not empty tip6}">data-bs-toggle="tooltip" data-bs-placement="right" title="${fn:escapeXml(tip6)}"</c:if>>
+                                <c:choose>
+                                    <c:when test="${pStep6 == 'done'}"><i class="bi bi-check-lg" aria-hidden="true"></i></c:when>
+                                    <c:when test="${pStep6 == 'error'}"><i class="bi bi-x-lg" aria-hidden="true"></i></c:when>
+                                    <c:otherwise>6</c:otherwise>
+                                </c:choose>
+                            </span>
+                            <span class="rent-progress__label"><c:out value="${progressStep6}"/></span>
+                        </button>
+                    </c:when>
+                    <c:otherwise>
+                        <div class="rent-progress__step rent-progress__step--${pStep6}">
+                            <span class="rent-progress__node">6</span>
+                            <span class="rent-progress__label"><c:out value="${progressStep6}"/></span>
                         </div>
                     </c:otherwise>
                 </c:choose>
@@ -809,8 +858,8 @@
                                         responded="${responded}"
                                         canReview="${canReview}"/>
                             </c:when>
-                            <c:otherwise>
-                                <%-- RETURNED: success snapshot --%>
+                            <c:when test="${pStep5 == 'done'}">
+                                <%-- Done: return was completed and confirmed --%>
                                 <div class="rent-detail__snapshot">
                                     <div class="rent-detail__snapshot-halo">
                                         <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--success">
@@ -822,8 +871,48 @@
                                     </span>
                                     <p class="rent-detail__snapshot-text"><c:out value="${step5Returned}"/></p>
                                 </div>
+                            </c:when>
+                            <c:otherwise>
+                                <%-- Error: RETURN_LATE --%>
+                                <div class="rent-detail__snapshot">
+                                    <div class="rent-detail__snapshot-halo rent-detail__snapshot-halo--danger">
+                                        <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--danger">
+                                            <i class="bi bi-clock-history" aria-hidden="true"></i>
+                                        </div>
+                                    </div>
+                                    <span class="rent-detail__snapshot-eyebrow rent-detail__snapshot-eyebrow--danger">
+                                        <spring:message code="manage.snapshot.eyebrow.step"/> 05
+                                    </span>
+                                    <p class="rent-detail__snapshot-text"><c:out value="${step5ReturnLate}"/></p>
+                                </div>
                             </c:otherwise>
                         </c:choose>
+                    </div>
+                </c:if>
+
+                <!-- ============== STEP 6 PANEL ============== -->
+                <c:if test="${step6Selectable}">
+                    <div class="rent-detail__panel${activeStepIndex == 6 ? '' : ' is-hidden'}" data-panel="step6" role="tabpanel" aria-hidden="${activeStepIndex == 6 ? 'false' : 'true'}">
+                        <%-- RETURNED: rental completed --%>
+                        <div class="rent-detail__snapshot">
+                            <div class="rent-detail__snapshot-halo">
+                                <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--success">
+                                    <i class="bi bi-trophy-fill" aria-hidden="true"></i>
+                                </div>
+                            </div>
+                            <span class="rent-detail__snapshot-eyebrow">
+                                <spring:message code="manage.snapshot.eyebrow.step"/> 06
+                            </span>
+                            <p class="rent-detail__snapshot-text"><c:out value="${step6PanelTitle}"/></p>
+                            <p class="rent-detail__snapshot-sub"><c:out value="${step6PanelBody}"/></p>
+                            <c:if test="${canReview and not view.viewerProvider}">
+                                <c:url var="step6ReviewUrl" value="/rents/${view.rentId}/review"/>
+                                <a href="${step6ReviewUrl}" class="btn btn-primary mt-3">
+                                    <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                    <c:out value="${step4ReviewCta}"/>
+                                </a>
+                            </c:if>
+                        </div>
                     </div>
                 </c:if>
 

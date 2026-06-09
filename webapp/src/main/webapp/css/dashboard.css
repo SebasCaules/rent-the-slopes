@@ -254,6 +254,8 @@ button.rent-progress__step {
 .rent-progress__step:nth-child(7)      { animation-delay:  720ms; }
 .rent-progress__connector:nth-child(8) { animation-delay:  840ms; }
 .rent-progress__step:nth-child(9)      { animation-delay:  960ms; }
+.rent-progress__connector:nth-child(10) { animation-delay: 1080ms; }
+.rent-progress__step:nth-child(11)      { animation-delay: 1200ms; }
 
 /* ---- Last-step celebration: pulsing ring on done/active ---- */
 @keyframes rp-final-ring {

@@ -77,6 +77,9 @@ public interface ProductService {
 
     List<Product> findByIds(Collection<Long> ids);
 
+    /** Like {@link #findByIds} but preserves the given id order (the favourites page relies on this). */
+    List<Product> findByIdsOrdered(List<Long> ids);
+
     /**
      * Returns the subset of {@code productIds} published (created) strictly before {@code cutoff}.
      * Owner of the {@code products} table, so it owns this read; consumed by the stale-publication

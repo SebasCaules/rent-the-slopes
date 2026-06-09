@@ -64,7 +64,14 @@ public class ReviewServiceImpl implements ReviewService {
     @Override
     public Page<Review> getReviewsByProduct(final Long productId, final int pageNumber) {
         final int page = Math.max(pageNumber, 1);
-        return reviewDao.findByProductId(productId, page, PAGE_SIZE);
+        final Page<Review> result = reviewDao.findByProductId(productId, page, PAGE_SIZE);
+        // H-20: upper clamp — a page past the end refetches the last page instead of an empty page
+        // (cátedra rule: clamp, don't show an empty page N of a shorter list).
+        final int totalPages = result.getTotalPages();
+        if (page > totalPages && result.getTotalCount() > 0) {
+            return reviewDao.findByProductId(productId, totalPages, PAGE_SIZE);
+        }
+        return result;
     }
 
     @Transactional(readOnly = true)

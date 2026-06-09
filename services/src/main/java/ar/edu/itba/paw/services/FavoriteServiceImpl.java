@@ -74,11 +74,18 @@ public class FavoriteServiceImpl implements FavoriteService {
     @Override
     public Page<Product> getFavorites(final Long userId, final int pageNumber) {
         final int page = pageNumber >= 1 ? pageNumber : 1;
-        final Page<Long> idPage = favoriteDao.findProductIdsByUser(userId, page, FAVORITES_PAGE_SIZE);
+        Page<Long> idPage = favoriteDao.findProductIdsByUser(userId, page, FAVORITES_PAGE_SIZE);
+        // H-18: upper clamp — a page past the end refetches the last page instead of returning an empty
+        // page (cátedra rule: clamp, don't show an empty page N of a now-shorter list).
+        final int totalPages = idPage.getTotalPages();
+        if (page > totalPages && idPage.getTotalCount() > 0) {
+            idPage = favoriteDao.findProductIdsByUser(userId, totalPages, FAVORITES_PAGE_SIZE);
+        }
         if (idPage.getContent().isEmpty()) {
             return new Page<>(Collections.emptyList(), idPage.getPageNumber(), idPage.getPageSize(), idPage.getTotalCount());
         }
-        final List<Product> products = productService.findByIds(idPage.getContent());
+        // H-54: findByIdsOrdered preserves the id order (favourites are ordered by product_id ASC).
+        final List<Product> products = productService.findByIdsOrdered(idPage.getContent());
         return new Page<>(products, idPage.getPageNumber(), idPage.getPageSize(), idPage.getTotalCount());
     }
 

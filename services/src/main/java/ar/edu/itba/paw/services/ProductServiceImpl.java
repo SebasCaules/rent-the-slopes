@@ -230,8 +230,22 @@ public class ProductServiceImpl implements ProductService {
     @Transactional(readOnly = true)
     public List<Product> findByIds(final Collection<Long> ids) {
         if (ids == null || ids.isEmpty()) return Collections.emptyList();
-        final List<Product> partials = productDao.findByIds(new java.util.ArrayList<>(ids));
-        if (partials.isEmpty()) return Collections.emptyList();
+        return hydrateProducts(productDao.findByIds(new java.util.ArrayList<>(ids)));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Product> findByIdsOrdered(final List<Long> ids) {
+        // H-54: same hydration as findByIds but preserves the given id order (the DAO orders by the
+        // IN-list), so callers like the favourites page render products in a stable order.
+        if (ids == null || ids.isEmpty()) return Collections.emptyList();
+        return hydrateProducts(productDao.findByIdsOrdered(ids));
+    }
+
+    // Hydrates partial Product rows (from a findByIds*/criteria query) with images, effective price and
+    // ratings, preserving the order of the given partials.
+    private List<Product> hydrateProducts(final List<Product> partials) {
+        if (partials == null || partials.isEmpty()) return Collections.emptyList();
         final List<Long> resolvedIds = partials.stream().map(Product::getId).collect(Collectors.toList());
         final Map<Long, List<Long>> imagesMap = productImageService.findByProductIds(resolvedIds);
         final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(resolvedIds, LocalDate.now());

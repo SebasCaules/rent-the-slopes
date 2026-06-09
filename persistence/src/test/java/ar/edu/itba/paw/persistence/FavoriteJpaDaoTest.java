@@ -43,6 +43,7 @@ public class FavoriteJpaDaoTest {
     private static final Long POPULATOR_TWO_FAV_USER_ID = 10L;
     private static final Long POPULATOR_FAV_PRODUCT_1 = 1L;
     private static final Long POPULATOR_FAV_PRODUCT_2 = 2L;
+    private static final Long POPULATOR_FAV_PRODUCT_3 = 3L;
     private static final Long POPULATOR_TOTAL_FAVORITES = 3L;
     private static final int PAGE_SIZE = 2;
 
@@ -224,6 +225,26 @@ public class FavoriteJpaDaoTest {
         // 3. Assert
         Assertions.assertEquals(PAGE_SIZE, result.getTotalCount());
         Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindProductIdsByUserPaginatedExcludesDeletedFavorites() {
+        // 1. Arrange — user 2 has 4 favorite rows: products 1,2,3 (ACTIVE) and 17 (DELETED, see populator).
+        //    The DELETED favorite must be excluded from BOTH the count and the page: total is 3 (not 4),
+        //    and the second page (size 2) holds only product 3 — product 17 would leak onto it if the
+        //    page query didn't filter DELETED.
+        final Long userId = POPULATOR_USER_ID;
+        final int pageNumber = 2;
+        final List<Long> expectedContent = List.of(POPULATOR_FAV_PRODUCT_3);
+
+        // 2. Exercise
+        final Page<Long> result = favoriteDao.findProductIdsByUser(userId, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(POPULATOR_TOTAL_FAVORITES, result.getTotalCount());
+        Assertions.assertEquals(expectedContent, result.getContent());
         Assertions.assertEquals(pageNumber, result.getPageNumber());
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }

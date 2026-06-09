@@ -143,6 +143,9 @@
                             <p class="text-muted small mb-3"><c:out value="${lblBulkSubtitle}"/></p>
                             <c:url var="bulkUrl" value="/admin/reports/by-product/${product.id}/bulk-resolve"/>
                             <form:form modelAttribute="bulkResolveReportsForm" action="${bulkUrl}" method="post" novalidate="novalidate">
+                                <%-- H-51: preserve the current page so a validation error re-renders the
+                                     same page instead of jumping back to page 1. --%>
+                                <input type="hidden" name="page" value="${reportsPage.pageNumber}"/>
                                 <%-- CTA dropdown: use the imperative form of the action so the
                                      option reads as "pause product" instead of "product paused". --%>
                                 <paw:dropdown id="bulkResolutionField" path="resolution" label="${lblBulkResolutionLabel}"

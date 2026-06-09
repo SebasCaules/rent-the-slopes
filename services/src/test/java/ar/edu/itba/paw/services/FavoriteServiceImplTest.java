@@ -97,12 +97,35 @@ public class FavoriteServiceImplTest {
         final List<Product> pubs = List.of(Mockito.mock(Product.class), Mockito.mock(Product.class));
         Mockito.when(favoriteDao.findProductIdsByUser(Mockito.anyLong(), Mockito.anyInt(), Mockito.anyInt()))
                 .thenReturn(idPage);
-        Mockito.when(productService.findByIds(ids)).thenReturn(pubs);
+        Mockito.when(productService.findByIdsOrdered(ids)).thenReturn(pubs);
 
         // 2. Exercise
         final Page<Product> result = favoriteService.getFavorites(1L, 1);
 
         // 3. Assert
+        Assertions.assertEquals(2, result.getContent().size());
+        Assertions.assertEquals(2L, result.getTotalCount());
+    }
+
+    @Test
+    public void testGetFavoritesWhenPageBeyondLastClampsToLastPage() {
+        // 1. Arrange — requesting page 5 of a single-page result (totalCount 2, size 12 -> 1 page) must
+        // refetch the last page instead of returning an empty page (H-18 upper clamp).
+        final List<Long> ids = List.of(10L, 11L);
+        final Page<Long> beyondLast = new Page<>(Collections.emptyList(), 5, 12, 2L);
+        final Page<Long> lastPage = new Page<>(ids, 1, 12, 2L);
+        final List<Product> pubs = List.of(Mockito.mock(Product.class), Mockito.mock(Product.class));
+        Mockito.when(favoriteDao.findProductIdsByUser(Mockito.anyLong(), Mockito.eq(5), Mockito.anyInt()))
+                .thenReturn(beyondLast);
+        Mockito.when(favoriteDao.findProductIdsByUser(Mockito.anyLong(), Mockito.eq(1), Mockito.anyInt()))
+                .thenReturn(lastPage);
+        Mockito.when(productService.findByIdsOrdered(ids)).thenReturn(pubs);
+
+        // 2. Exercise
+        final Page<Product> result = favoriteService.getFavorites(1L, 5);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.getPageNumber());
         Assertions.assertEquals(2, result.getContent().size());
         Assertions.assertEquals(2L, result.getTotalCount());
     }

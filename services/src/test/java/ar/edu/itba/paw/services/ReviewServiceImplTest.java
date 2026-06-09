@@ -98,6 +98,26 @@ public class ReviewServiceImplTest {
     }
 
     @Test
+    public void testGetReviewsByProductWhenPageBeyondLastClampsToLastPage() {
+        // 1. Arrange — requesting page 9 of a single-page result (totalCount 2, size 5 -> 1 page) must
+        // refetch the last page instead of returning an empty page (H-20 upper clamp).
+        final List<Review> reviews = List.of(buildReview(4), buildReview(5));
+        final Page<Review> beyondLast = new Page<>(Collections.emptyList(), 9, 5, 2L);
+        final Page<Review> lastPage = new Page<>(reviews, 1, 5, 2L);
+        Mockito.when(reviewDao.findByProductId(Mockito.anyLong(), Mockito.eq(9), Mockito.anyInt()))
+                .thenReturn(beyondLast);
+        Mockito.when(reviewDao.findByProductId(Mockito.anyLong(), Mockito.eq(1), Mockito.anyInt()))
+                .thenReturn(lastPage);
+
+        // 2. Exercise
+        final Page<Review> result = reviewService.getReviewsByProduct(10L, 9);
+
+        // 3. Assert
+        Assertions.assertEquals(1, result.getPageNumber());
+        Assertions.assertEquals(2, result.getContent().size());
+    }
+
+    @Test
     public void testCreateReviewWhenStatusReturnedReturnsReview() {
         // 1. Arrange — return confirmed, renter matches userId
         final Product product = Mockito.mock(Product.class);

@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.enums.ProductStatus;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
@@ -65,9 +66,14 @@ public class FavoriteJpaDao implements FavoriteDao {
 
     @Override
     public Page<Long> findProductIdsByUser(final Long userId, final int pageNumber, final int pageSize) {
+        // H-19: exclude DELETED products from BOTH the count and the page so totalCount matches what is
+        // actually shown (a favourited product that was later deleted must not inflate the count nor
+        // leave a short page). The two queries must apply the same filter.
         final Long total = em.createQuery(
-                "SELECT COUNT(p) FROM User u JOIN u.favorites p WHERE u.id = :uid", Long.class)
+                "SELECT COUNT(p) FROM User u JOIN u.favorites p WHERE u.id = :uid AND p.status <> :deleted",
+                Long.class)
                 .setParameter("uid", userId)
+                .setParameter("deleted", ProductStatus.DELETED)
                 .getSingleResult();
         final long totalCount = total != null ? total : 0L;
 
@@ -77,9 +83,12 @@ public class FavoriteJpaDao implements FavoriteDao {
 
         @SuppressWarnings("unchecked")
         final List<Number> rawIds = em.createNativeQuery(
-                "SELECT product_id FROM user_favorites " +
-                "WHERE user_id = :uid ORDER BY product_id ASC")
+                "SELECT uf.product_id FROM user_favorites uf " +
+                "JOIN products pr ON uf.product_id = pr.id " +
+                "WHERE uf.user_id = :uid AND pr.status <> :deleted " +
+                "ORDER BY uf.product_id ASC")
                 .setParameter("uid", userId)
+                .setParameter("deleted", ProductStatus.DELETED.name())
                 .setFirstResult(Math.max(0, (pageNumber - 1) * pageSize))
                 .setMaxResults(pageSize)
                 .getResultList();

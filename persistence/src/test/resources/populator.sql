@@ -230,6 +230,7 @@ INSERT INTO review_images (review_id, image_id, position) VALUES
 
 INSERT INTO user_favorites (user_id, product_id) VALUES
     (2, 1), (2, 2), (2, 3),
+    (2, 17),  -- product 17 is DELETED: must be excluded from the paginated favourites (H-19)
     (10, 1), (10, 2);
 
 INSERT INTO product_views (id, product_id, user_id, last_viewed_at, view_count) VALUES

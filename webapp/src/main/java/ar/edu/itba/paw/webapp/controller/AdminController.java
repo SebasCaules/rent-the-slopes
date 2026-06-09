@@ -501,10 +501,12 @@ public class AdminController {
                                     @Valid @ModelAttribute("bulkResolveReportsForm") final BulkResolveReportsForm form,
                                     final BindingResult br,
                                     @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
+                                    @RequestParam(value = "page", required = false, defaultValue = "1") final int page,
                                     final RedirectAttributes ra) {
         if (br.hasErrors()) {
             // Re-render so the inline <form:errors> show and the typed reason + checkbox state survive.
-            return buildReportsByProductView(productId, 1);
+            // H-51: preserve the page the admin was on (hidden field in the form) instead of jumping to 1.
+            return buildReportsByProductView(productId, page);
         }
         final BulkResolutionResult result = reportService.bulkResolveProductReports(
                 loggedUser.getId(), productId, form.getResolution(), form.getReason());

@@ -4,7 +4,7 @@
 > Cada fix lista **cómo probarlo** (manual y/o automático). Comandos siempre desde la raíz del repo.
 > Análisis frontend siempre contra `localhost:8080` (nunca pawserver).
 
-**Bloques cubiertos hasta ahora:** B · E · C · H · G · I
+**Bloques cubiertos hasta ahora:** B · E · C · H · G · I · J
 
 ---
 
@@ -243,3 +243,43 @@ mvn test -pl services    -am -Dtest=UserServiceImplTest -Dsurefire.failIfNoSpeci
 
 1. **H-55** — Intentar reactivar una cuenta auto-desactivada (form de login/reactivación): con password correcto y cuenta self-desactivada, reactiva; con password incorrecto **o** email inexistente, muestra el mismo error de credenciales (no revela si la cuenta existe). Cuenta baneada por admin con credenciales correctas → error "no self".
 2. **H-56** — En el catálogo, seleccionar varias ubicaciones a la vez (`?location=bariloche&location=mendoza`): los productos filtran por todas; en el log de Hibernate se ve **un** `... slug in (?, ?)` en lugar de N selects por slug.
+
+---
+
+## Bloque J — `Fix: H-18 H-19 H-20 H-51 H-53 H-54` (favoritos/reviews paginación + isFavorite)
+
+### Qué cambió
+
+- **H-19** — `FavoriteJpaDao.findProductIdsByUser` paginado contaba e incluía productos `DELETED` → `totalCount` inflado y página corta (después la hidratación los filtraba). Fix: filtrar `status <> DELETED` en **ambas** queries (la COUNT JPQL con `p.status <> :deleted`, y la native con `JOIN products pr` + `pr.status <> :deleted`). Fixture nuevo en `populator.sql`: user 2 favoritea el producto 17 (DELETED) → debe excluirse.
+- **H-54** — `FavoriteServiceImpl.getFavorites` usaba `productService.findByIds` (sin orden garantizado). Fix: nuevo `ProductService.findByIdsOrdered(List<Long>)` que reusa la hidratación de `findByIds` pero preserva el orden del `IN` (los ids de favoritos vienen `ORDER BY product_id ASC`). `findByIds` se refactoreó para compartir un helper `hydrateProducts` (mismo comportamiento).
+- **H-18** — `FavoriteServiceImpl.getFavorites` sólo clampeaba el piso. Fix: clamp superior — si `page > totalPages && totalCount > 0`, refetch de la última página (regla cátedra: clamp, no página vacía).
+- **H-20** — `ReviewServiceImpl.getReviewsByProduct`: mismo clamp superior.
+- **H-51** — `AdminController.bulkResolve`: en error de validación re-renderizaba con `page=1` hardcodeado. Fix: `@RequestParam page` (default 1) en el POST + `<input type="hidden" name="page">` en el form del JSP, preservado en el re-render. `BindingResult` se mantiene inmediatamente después del `@Valid`.
+- **H-53** — `ProductController.renderProductDetail` (path de error del POST `rentProduct`) no seteaba `isFavorite`. Fix: recibe `loggedUser` (el caller ya lo tiene) y resuelve `isFavorite` igual que el GET.
+
+### Archivos tocados
+
+- `persistence/.../FavoriteJpaDao.java` · `persistence/src/test/resources/populator.sql` · `persistence/src/test/.../FavoriteJpaDaoTest.java`
+- `service-contracts/.../ProductService.java` · `services/.../ProductServiceImpl.java`
+- `services/.../FavoriteServiceImpl.java` · `services/src/test/.../FavoriteServiceImplTest.java`
+- `services/.../ReviewServiceImpl.java` · `services/src/test/.../ReviewServiceImplTest.java`
+- `webapp/.../controller/AdminController.java` · `webapp/.../views/admin/reports-by-product.jsp`
+- `webapp/.../controller/ProductController.java`
+
+### Tests automáticos
+
+```bash
+mvn test    # build completo: 911 tests, 0 fallos
+```
+
+- **H-19** `FavoriteJpaDaoTest.testFindProductIdsByUserPaginatedExcludesDeletedFavorites` (read, populator): user 2 tiene 4 filas de favoritos (1,2,3 ACTIVE + 17 DELETED); assertea `totalCount == 3` y page 2 (size 2) = `[3]` — prueba que **ambas** queries filtran DELETED (si no, el count sería 4 y la page 2 tendría `[3, 17]`). Los tests existentes de user 2 (first/second page) también pasan a guardar implícitamente la exclusión.
+- **H-18** `FavoriteServiceImplTest.testGetFavoritesWhenPageBeyondLastClampsToLastPage` (Mockito): page 5 de un resultado de 1 página refetchea la última (assertea pageNumber=1 + content). El test existente `…HasFavoritesReturnsPage` se actualizó a stubear `findByIdsOrdered` (H-54).
+- **H-20** `ReviewServiceImplTest.testGetReviewsByProductWhenPageBeyondLastClampsToLastPage` (Mockito): análogo para reviews.
+- Sin `Mockito.verify`: se assertea el `Page` devuelto (pageNumber + content).
+
+### Prueba manual (localhost)
+
+1. **H-19/H-18/H-54** — En `/favorites` con varios productos favoriteados (alguno luego eliminado): el contador y la paginación reflejan sólo los no-eliminados, sin páginas cortas; los productos salen en orden estable. Pedir una página más allá de la última (`?page=99`) cae en la última página, no en una vacía.
+2. **H-20** — En el detalle de un producto con reviews, `?page=99` en la lista de reviews muestra la última página.
+3. **H-51** — En `/admin/reports/by-product/{id}` parado en la página 2, enviar el bulk-resolve con un error de validación (ej. razón vacía): la página re-renderiza en la **página 2** con los errores inline, no salta a la 1.
+4. **H-53** — Estando logueado, en el detalle de un producto favoriteado, enviar el form de reserva con un error (ej. fechas inválidas): al re-renderizar, el corazón sigue marcado como favorito.

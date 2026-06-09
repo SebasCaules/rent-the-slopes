@@ -96,7 +96,7 @@ public class ProductController {
                                     final BindingResult errors,
                                     @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
         if (errors.hasErrors()) {
-            return renderProductDetail(id);
+            return renderProductDetail(id, loggedUser);
         }
 
         rentService.createRent(rentForm.getStartDate(), rentForm.getEndDate(),
@@ -117,11 +117,15 @@ public class ProductController {
         return ResponseEntity.ok(QuoteResponse.from(result));
     }
 
-    private ModelAndView renderProductDetail(final Long id) {
+    private ModelAndView renderProductDetail(final Long id, final User loggedUser) {
         final Product product = productService.getProductDetail(id);
         final ModelAndView mav = new ModelAndView("products/detail");
         mav.addObject("publication", product);
         mav.addObject("blockedDatesJson", blockedDatesJson(id));
+        // H-53: resolve isFavorite like the GET handler so the favourite toggle renders correctly when
+        // the rent form re-renders on validation error (otherwise the heart state is lost).
+        favoriteService.findFavoriteStatus(loggedUser != null ? loggedUser.getId() : null, id)
+                .ifPresent(fav -> mav.addObject("isFavorite", fav));
         mav.addObject("reviews",       reviewService.getReviewViewsByProduct(id, 1));
         addPickupInfo(mav, product);
         return mav;

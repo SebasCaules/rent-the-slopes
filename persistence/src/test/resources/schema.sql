@@ -164,11 +164,13 @@ CREATE TABLE IF NOT EXISTS rents (
     currency VARCHAR(3) NOT NULL,
     payment_method VARCHAR(16) NOT NULL DEFAULT 'UPLOAD',
     payment_preference VARCHAR(16) NOT NULL DEFAULT 'BANK_TRANSFER',
+    pickup_spot_id BIGINT,
     FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
     FOREIGN KEY (block_id) REFERENCES blocks(id) ON DELETE CASCADE,
     FOREIGN KEY (renter_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (payment_image_id) REFERENCES images(id) ON DELETE SET NULL,
     FOREIGN KEY (price_id) REFERENCES prices(id) ON DELETE SET NULL,
+    FOREIGN KEY (pickup_spot_id) REFERENCES user_delivery_spots(id),
     CONSTRAINT chk_rent_status CHECK (status IN (
         'PENDING', 'APPROVED', 'REJECTED', 'CANCELLED',
         'PAYMENT_PENDING', 'PAYMENT_ACCEPTED', 'PAYMENT_CANCELLED',

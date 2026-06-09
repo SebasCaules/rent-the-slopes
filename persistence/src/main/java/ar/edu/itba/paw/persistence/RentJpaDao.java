@@ -3,6 +3,7 @@ package ar.edu.itba.paw.persistence;
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.PickupSpot;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
@@ -40,11 +41,13 @@ public class RentJpaDao implements RentDao {
     @Override
     public Rent createRent(final Long productId, final Long blockId, final Long renterId,
                            final BigDecimal totalPrice, final Currency currency,
-                           final PaymentPreference paymentPreference) {
+                           final PaymentPreference paymentPreference,
+                           final Long pickupSpotId) {
         final Product product = em.getReference(Product.class, productId);
         final Block block = em.getReference(Block.class, blockId);
         final User renter = em.getReference(User.class, renterId);
-        final Rent rent = new Rent(product, block, renter, totalPrice, currency, paymentPreference);
+        final PickupSpot spot = (pickupSpotId != null) ? em.getReference(PickupSpot.class, pickupSpotId) : null;
+        final Rent rent = new Rent(product, block, renter, totalPrice, currency, paymentPreference, spot);
         em.persist(rent);
         return rent;
     }

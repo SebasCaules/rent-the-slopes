@@ -6,7 +6,9 @@
 <%@ attribute name="currencySymbol" required="false" type="java.lang.String" %>
 <%@ attribute name="defaultPrice" required="false" type="java.lang.String" %>
 <%@ attribute name="specialPricesJson" required="false" type="java.lang.String" %>
+<%@ attribute name="pickupSpots" required="false" type="java.util.List" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
@@ -21,6 +23,8 @@
 <spring:message code="modal.btn.cancel"        var="modalBtnCancel"/>
 <spring:message code="modal.btn.confirm"       var="modalBtnConfirm"/>
 <spring:message code="modal.sending"           var="modalSending"/>
+<spring:message code="modal.pickupSpot.label"  var="modalPickupSpotLabel"/>
+<spring:message code="product.pickupSpots.schedule" var="spotScheduleTpl" arguments="__FROM__,__TO__"/>
 
 <c:set var="resolvedPriceAmount" value="${not empty priceAmount ? priceAmount : '0'}" />
 <c:set var="resolvedCurrencySymbol" value="${not empty currencySymbol ? currencySymbol : ''}" />
@@ -72,6 +76,59 @@
                     <form:errors path="startDate" cssClass="publish-field__error" element="p" />
                     <form:errors path="endDate" cssClass="publish-field__error" element="p" />
                 </div>
+
+                <%-- Pickup spot selection: radio buttons when multiple spots; hidden field when only one --%>
+                <c:if test="${not empty pickupSpots}">
+                    <div class="modal-box__field publish-field">
+                        <label class="publish-field__label"><c:out value="${modalPickupSpotLabel}"/></label>
+                        <c:choose>
+                            <c:when test="${fn:length(pickupSpots) == 1}">
+                                <%-- Single spot: auto-select silently --%>
+                                <c:set var="singleSpot" value="${pickupSpots[0]}"/>
+                                <form:hidden path="pickupSpotId" value="${singleSpot.id}"/>
+                                <div class="modal-pickup-spot modal-pickup-spot--single">
+                                    <span class="modal-pickup-spot__icon" aria-hidden="true"><i class="bi bi-geo-alt-fill"></i></span>
+                                    <span class="modal-pickup-spot__text">
+                                        <span class="modal-pickup-spot__desc"><c:out value="${singleSpot.description}"/></span>
+                                        <c:if test="${not empty singleSpot.availabilityFrom}">
+                                            <span class="modal-pickup-spot__schedule">
+                                                <i class="bi bi-clock" aria-hidden="true"></i>
+                                                <spring:message code="product.pickupSpots.schedule">
+                                                    <spring:argument value="${singleSpot.availabilityFrom}"/>
+                                                    <spring:argument value="${singleSpot.availabilityTo}"/>
+                                                </spring:message>
+                                            </span>
+                                        </c:if>
+                                    </span>
+                                </div>
+                            </c:when>
+                            <c:otherwise>
+                                <%-- Multiple spots: radio group --%>
+                                <div class="modal-pickup-spots" role="group">
+                                    <c:forEach var="spot" items="${pickupSpots}">
+                                        <label class="modal-pickup-spot modal-pickup-spot--radio">
+                                            <form:radiobutton path="pickupSpotId" value="${spot.id}" cssClass="modal-pickup-spot__radio"/>
+                                            <span class="modal-pickup-spot__icon" aria-hidden="true"><i class="bi bi-geo-alt-fill"></i></span>
+                                            <span class="modal-pickup-spot__text">
+                                                <span class="modal-pickup-spot__desc"><c:out value="${spot.description}"/></span>
+                                                <c:if test="${not empty spot.availabilityFrom}">
+                                                    <span class="modal-pickup-spot__schedule">
+                                                        <i class="bi bi-clock" aria-hidden="true"></i>
+                                                        <spring:message code="product.pickupSpots.schedule">
+                                                            <spring:argument value="${spot.availabilityFrom}"/>
+                                                            <spring:argument value="${spot.availabilityTo}"/>
+                                                        </spring:message>
+                                                    </span>
+                                                </c:if>
+                                            </span>
+                                        </label>
+                                    </c:forEach>
+                                </div>
+                            </c:otherwise>
+                        </c:choose>
+                        <form:errors path="pickupSpotId" cssClass="publish-field__error" element="p"/>
+                    </div>
+                </c:if>
 
                 <paw:product-attribute-total
                     label="${modalTotal}"

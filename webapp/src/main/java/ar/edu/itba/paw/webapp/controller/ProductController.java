@@ -99,7 +99,8 @@ public class ProductController {
             return renderProductDetail(id);
         }
 
-        rentService.createRent(rentForm.getStartDate(), rentForm.getEndDate(), id, loggedUser.getId());
+        rentService.createRent(rentForm.getStartDate(), rentForm.getEndDate(),
+                id, loggedUser.getId(), rentForm.getPickupSpotId());
         return new ModelAndView("redirect:/dashboard/my-rents");
     }
 

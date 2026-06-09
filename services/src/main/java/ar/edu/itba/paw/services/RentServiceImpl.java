@@ -3,6 +3,7 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.PickupSpot;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.User;
@@ -104,7 +105,8 @@ public class RentServiceImpl implements RentService{
 
     @Override
     @Transactional
-    public Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final Long renterId) {
+    public Rent createRent(final LocalDate startDate, final LocalDate endDate,
+                           final Long productId, final Long renterId, final Long pickupSpotId) {
         // C-01: reject rents for unrentable products (paused / under review / deleted)
         // or whose provider was disabled by an admin (soft-deactivation).
         // M-R7: load with a pessimistic write lock on the product row. This serializes concurrent
@@ -128,9 +130,19 @@ public class RentServiceImpl implements RentService{
         // A-02: a product offering zero active pickup spots is not rentable by anyone. V48 only seeded
         // spots for users with a complete profile, so a partially-onboarded provider's products stayed
         // ACTIVE with no spot; the onboarding wall stops the owner but never a third-party renter.
-        if (productPickupSpotService.findOfferedByProductId(productId).isEmpty()) {
+        // Also reused below to validate the chosen spot belongs to this product.
+        final List<PickupSpot> offeredSpots = productPickupSpotService.findOfferedByProductId(productId);
+        if (offeredSpots.isEmpty()) {
             LOGGER.warn("Rent creation rejected productId={} renterId={} reason=no-pickup-spot", productId, renterId);
             throw new MissingPickupSpotException("Product " + productId + " has no active pickup spot and cannot be rented");
+        }
+
+        // Validate the chosen spot is one of the active offerings of this product.
+        final boolean spotValid = offeredSpots.stream().anyMatch(s -> s.getId().equals(pickupSpotId));
+        if (!spotValid) {
+            LOGGER.warn("Rent creation rejected productId={} renterId={} reason=invalid-pickup-spot spotId={}",
+                    productId, renterId, pickupSpotId);
+            throw new ConflictException("Pickup spot " + pickupSpotId + " is not offered by product " + productId);
         }
 
         // M-06 — close the TOCTOU race: the block/date overlap is checked by the form validator
@@ -150,10 +162,11 @@ public class RentServiceImpl implements RentService{
         // edit the product later, but this rent keeps what was offered at booking time. The product is
         // already loaded (with the pessimistic lock above), so reading the column triggers no extra query.
         final Rent created = rentDao.createRent(productId, block.getId(), renterId,
-                priceResult.getTotal(), priceResult.getCurrency(), product.getPaymentPreference());
-        LOGGER.info("Rent created id={} productId={} renterId={} blockId={} total={} currency={}",
+                priceResult.getTotal(), priceResult.getCurrency(), product.getPaymentPreference(),
+                pickupSpotId);
+        LOGGER.info("Rent created id={} productId={} renterId={} blockId={} total={} currency={} pickupSpotId={}",
                 created.getId(), productId, renterId, block.getId(),
-                priceResult.getTotal(), priceResult.getCurrency());
+                priceResult.getTotal(), priceResult.getCurrency(), pickupSpotId);
         emailService.sendRentRequest(buildEmailPayload(created.getId()));
         return created;
     }
@@ -697,7 +710,8 @@ public class RentServiceImpl implements RentService{
                 dateFrom, dateTo, totalDays, canInitiateReturn,
                 pricePerDay, totalPrice,
                 progress.nodes,
-                progress.connectors);
+                progress.connectors,
+                rent.getSelectedPickupSpot());
     }
 
     private static String nullToEmpty(final String s) { return s == null ? "" : s; }

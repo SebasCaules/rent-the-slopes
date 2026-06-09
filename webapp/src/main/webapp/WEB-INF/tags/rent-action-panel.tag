@@ -17,7 +17,7 @@
 <%@ attribute name="responded"      required="false" type="java.lang.String" %>
 <%@ attribute name="providerCbu"    required="false" type="java.lang.String" %>
 <%@ attribute name="providerEmail"  required="false" type="java.lang.String" %>
-<%@ attribute name="pickupSpots" required="false" type="java.util.List" %>
+<%@ attribute name="selectedPickupSpot" required="false" type="ar.edu.itba.paw.models.PickupSpot" %>
 <%@ attribute name="canReview"           required="false" type="java.lang.Boolean" %>
 <%@ attribute name="returnDueDate"       required="false" type="java.lang.String" %>
 <%@ attribute name="canInitiateReturn"   required="false" type="java.lang.Boolean" %>
@@ -592,32 +592,32 @@
                                         <p class="status-card__body mb-0"><spring:message code="manage.status.payment_accepted.body"/></p>
                                     </div>
                                 </div>
-                                <c:if test="${not empty pickupSpots}">
-                                    <spring:message code="product.pickupSpots.label" var="spotsLabel"/>
+                                <c:if test="${not empty selectedPickupSpot}">
+                                    <spring:message code="manage.selectedPickupSpot.label" var="spotLabel"/>
                                     <div class="product-pickup-spots w-100">
-                                        <span class="product-pickup-spots__label"><c:out value="${spotsLabel}"/></span>
+                                        <span class="product-pickup-spots__label"><c:out value="${spotLabel}"/></span>
                                         <ul class="product-pickup-spots__list">
-                                            <c:forEach var="spot" items="${pickupSpots}">
-                                                <li class="product-attribute product-pickup-spot">
-                                                    <span class="product-attribute__icon" aria-hidden="true">
-                                                        <i class="bi bi-geo-alt-fill"></i>
-                                                    </span>
-                                                    <span class="product-attribute__text">
-                                                        <span class="product-attribute__value"><c:out value="${spot.description}"/></span>
+                                            <li class="product-attribute product-pickup-spot">
+                                                <span class="product-attribute__icon" aria-hidden="true">
+                                                    <i class="bi bi-geo-alt-fill"></i>
+                                                </span>
+                                                <span class="product-attribute__text">
+                                                    <span class="product-attribute__value"><c:out value="${selectedPickupSpot.description}"/></span>
+                                                    <c:if test="${not empty selectedPickupSpot.availabilityFrom}">
                                                         <span class="product-attribute__label product-pickup-spot__schedule">
                                                             <i class="bi bi-clock" aria-hidden="true"></i>
                                                             <spring:message code="product.pickupSpots.schedule">
-                                                                <spring:argument value="${spot.availabilityFrom}"/>
-                                                                <spring:argument value="${spot.availabilityTo}"/>
+                                                                <spring:argument value="${selectedPickupSpot.availabilityFrom}"/>
+                                                                <spring:argument value="${selectedPickupSpot.availabilityTo}"/>
                                                             </spring:message>
                                                         </span>
-                                                    </span>
-                                                </li>
-                                            </c:forEach>
+                                                    </c:if>
+                                                </span>
+                                            </li>
                                         </ul>
                                     </div>
                                 </c:if>
-                                <c:if test="${empty pickupSpots}">
+                                <c:if test="${empty selectedPickupSpot}">
                                     <div class="status-card status-card--approved status-card--stack w-100">
                                         <div class="status-card__icon"><i class="bi bi-envelope-fill"></i></div>
                                         <p class="status-card__title mb-0">

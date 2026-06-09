@@ -20,16 +20,16 @@ import java.util.Locale;
 import java.util.Map;
 
 @Component
-public class PublicationFormOptionsHelper {
+public class ProductFormOptionsHelper {
 
     private final ObjectMapper objectMapper;
     private final LocationService locationService;
     private final MessageSource messageSource;
 
     @Autowired
-    public PublicationFormOptionsHelper(final ObjectMapper objectMapper,
-                                        final LocationService locationService,
-                                        final MessageSource messageSource) {
+    public ProductFormOptionsHelper(final ObjectMapper objectMapper,
+                                    final LocationService locationService,
+                                    final MessageSource messageSource) {
         this.objectMapper = objectMapper;
         this.locationService = locationService;
         this.messageSource = messageSource;

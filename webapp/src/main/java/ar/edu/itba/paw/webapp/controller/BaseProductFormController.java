@@ -10,7 +10,7 @@ import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.PaymentPreference;
 import ar.edu.itba.paw.webapp.form.EditProductForm;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
-import ar.edu.itba.paw.webapp.util.PublicationFormOptionsHelper;
+import ar.edu.itba.paw.webapp.util.ProductFormOptionsHelper;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -23,11 +23,11 @@ public abstract class BaseProductFormController {
 
     protected final ProductService productService;
     protected final PickupSpotService pickupSpotService;
-    protected final PublicationFormOptionsHelper formOptionsHelper;
+    protected final ProductFormOptionsHelper formOptionsHelper;
 
     protected BaseProductFormController(final ProductService productService,
                                         final PickupSpotService pickupSpotService,
-                                        final PublicationFormOptionsHelper formOptionsHelper) {
+                                        final ProductFormOptionsHelper formOptionsHelper) {
         this.productService = productService;
         this.pickupSpotService = pickupSpotService;
         this.formOptionsHelper = formOptionsHelper;

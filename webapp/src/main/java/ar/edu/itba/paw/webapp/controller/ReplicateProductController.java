@@ -6,7 +6,7 @@ import ar.edu.itba.paw.services.PickupSpotService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.EditProductForm;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
-import ar.edu.itba.paw.webapp.util.PublicationFormOptionsHelper;
+import ar.edu.itba.paw.webapp.util.ProductFormOptionsHelper;
 import ar.edu.itba.paw.webapp.validation.groups.EditGroup;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,7 +27,7 @@ public class ReplicateProductController extends BaseProductFormController {
     @Autowired
     public ReplicateProductController(final ProductService productService,
                                       final PickupSpotService pickupSpotService,
-                                      final PublicationFormOptionsHelper formOptionsHelper) {
+                                      final ProductFormOptionsHelper formOptionsHelper) {
         super(productService, pickupSpotService, formOptionsHelper);
     }
 

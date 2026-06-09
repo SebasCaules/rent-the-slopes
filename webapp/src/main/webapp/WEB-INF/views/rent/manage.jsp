@@ -266,7 +266,8 @@
             </c:when>
             <c:otherwise>
                 <spring:message code="manage.title"    var="manageTitle"/>
-                <spring:message code="manage.subtitle" var="manageSubtitle"/>
+                <c:set var="manageSubtitleKey" value="${view.viewerProvider ? 'manage.subtitle.provider' : 'manage.subtitle.renter'}"/>
+                <spring:message code="${manageSubtitleKey}" var="manageSubtitle"/>
             </c:otherwise>
         </c:choose>
         <paw:h1 text="${manageTitle}" cssClass="rent-manage__title mb-2"/>

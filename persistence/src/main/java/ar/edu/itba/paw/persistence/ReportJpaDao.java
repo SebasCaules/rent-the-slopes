@@ -5,6 +5,7 @@ import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.ProductReportCount;
 import ar.edu.itba.paw.models.ProviderReportCount;
 import ar.edu.itba.paw.models.Report;
+import ar.edu.itba.paw.models.ReportCriteria;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.ReportReason;
 import ar.edu.itba.paw.models.enums.ReportStatus;
@@ -44,41 +45,45 @@ public class ReportJpaDao implements ReportDao {
     }
 
     @Override
-    public Page<Report> findAll(final int pageNumber, final int pageSize,
-                                final ReportStatus status, final ReportReason reason,
-                                final LocalDate fromDate, final LocalDate toDate) {
+    public Page<Report> findByCriteria(final ReportCriteria criteria) {
+        final ReportStatus status   = criteria.getStatus();
+        final ReportReason reason   = criteria.getReason();
+        final LocalDate fromDate    = criteria.getFromDate();
+        final LocalDate toDate      = criteria.getToDate();
+        final int pageNumber        = criteria.getPageNumber();
+        final int pageSize          = criteria.getPageSize();
+
         final StringBuilder where = new StringBuilder(" WHERE 1 = 1");
-        if (status != null) where.append(" AND r.status = :status");
-        if (reason != null) where.append(" AND r.reason = :reason");
+        if (status != null)   where.append(" AND r.status = :status");
+        if (reason != null)   where.append(" AND r.reason = :reason");
         if (fromDate != null) where.append(" AND r.createdAt >= :fromDateTime");
-        if (toDate != null) where.append(" AND r.createdAt <= :toDateTime");
+        if (toDate != null)   where.append(" AND r.createdAt <= :toDateTime");
 
         final TypedQuery<Long> countQuery = em.createQuery(
                 "SELECT COUNT(r) FROM Report r" + where, Long.class);
-        if (status != null) countQuery.setParameter("status", status);
-        if (reason != null) countQuery.setParameter("reason", reason);
+        if (status != null)   countQuery.setParameter("status", status);
+        if (reason != null)   countQuery.setParameter("reason", reason);
         if (fromDate != null) countQuery.setParameter("fromDateTime", fromDate.atStartOfDay());
-        if (toDate != null) countQuery.setParameter("toDateTime", LocalDateTime.of(toDate, LocalTime.MAX));
+        if (toDate != null)   countQuery.setParameter("toDateTime", LocalDateTime.of(toDate, LocalTime.MAX));
 
         final Long total = countQuery.getSingleResult();
         final long totalCount = total != null ? total : 0L;
-        // Clamp an out-of-range page to the last available page (matches ProductJpaDao.findAllPaginated):
-        // the count is already known, so ?page=999 renders the last page with results instead of a ghost
-        // empty page. The lower bound (page >= 1) is already normalized by the service.
+        // Clamp an out-of-range page to the last available page: ?page=999 renders the last page
+        // with results instead of a ghost empty page. Lower bound (page >= 1) is normalized by the service.
         final int lastPage = totalCount == 0L ? 1 : (int) Math.ceil((double) totalCount / pageSize);
         final int clampedPage = Math.min(pageNumber, lastPage);
         if (totalCount == 0L) {
             return new Page<>(Collections.emptyList(), clampedPage, pageSize, totalCount);
         }
 
-        // Patron 1+1 para evitar N+1: query 1 → solo IDs paginados.
+        // Patrón 1+1: query 1 → solo IDs paginados.
         final TypedQuery<Long> idsQuery = em.createQuery(
                 "SELECT r.id FROM Report r" + where + " ORDER BY r.createdAt DESC, r.id DESC",
                 Long.class);
-        if (status != null) idsQuery.setParameter("status", status);
-        if (reason != null) idsQuery.setParameter("reason", reason);
+        if (status != null)   idsQuery.setParameter("status", status);
+        if (reason != null)   idsQuery.setParameter("reason", reason);
         if (fromDate != null) idsQuery.setParameter("fromDateTime", fromDate.atStartOfDay());
-        if (toDate != null) idsQuery.setParameter("toDateTime", LocalDateTime.of(toDate, LocalTime.MAX));
+        if (toDate != null)   idsQuery.setParameter("toDateTime", LocalDateTime.of(toDate, LocalTime.MAX));
         idsQuery.setFirstResult((clampedPage - 1) * pageSize).setMaxResults(pageSize);
         final List<Long> ids = idsQuery.getResultList();
 

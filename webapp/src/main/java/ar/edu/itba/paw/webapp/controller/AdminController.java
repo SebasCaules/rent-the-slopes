@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.AdminAction;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Report;
+import ar.edu.itba.paw.models.ReportCriteria;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.ReportReason;
 import ar.edu.itba.paw.models.enums.ReportResolution;
@@ -246,7 +247,14 @@ public class AdminController {
             toDate = dateRangeForm.getToDate();
         }
 
-        final Page<Report> reportsPage = reportService.findAllPaginated(page, status, reason, fromDate, toDate);
+        final ReportCriteria criteria = ReportCriteria.builder()
+                .status(status)
+                .reason(reason)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .pageNumber(page)
+                .build();
+        final Page<Report> reportsPage = reportService.findByCriteria(criteria);
 
         final Map<Long, Long> coverImageByProductId = productImageService.findCoverImageIdsByProductIds(
                 productIdsOf(reportsPage.getContent()));

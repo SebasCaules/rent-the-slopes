@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.ProductReportCount;
 import ar.edu.itba.paw.models.ProviderReportCount;
 import ar.edu.itba.paw.models.Report;
+import ar.edu.itba.paw.models.ReportCriteria;
 import ar.edu.itba.paw.models.enums.ReportReason;
 import ar.edu.itba.paw.models.enums.ReportStatus;
 import org.junit.jupiter.api.Assertions;
@@ -174,7 +175,8 @@ public class ReportJpaDaoTest {
         final LocalDate fromDate = LocalDate.of(2099, 1, 1);
 
         // 2. Exercise
-        final Page<Report> result = reportDao.findAll(pageNumber, PAGE_SIZE, null, null, fromDate, null);
+        final Page<Report> result = reportDao.findByCriteria(ReportCriteria.builder()
+                .pageNumber(pageNumber).pageSize(PAGE_SIZE).fromDate(fromDate).build());
 
         // 3. Assert
         Assertions.assertEquals(0L, result.getTotalCount());
@@ -191,7 +193,8 @@ public class ReportJpaDaoTest {
                 POPULATOR_REPORT_REJECTED_PROD2_ID);
 
         // 2. Exercise
-        final Page<Report> result = reportDao.findAll(pageNumber, PAGE_SIZE, null, null, null, null);
+        final Page<Report> result = reportDao.findByCriteria(ReportCriteria.builder()
+                .pageNumber(pageNumber).pageSize(PAGE_SIZE).build());
 
         // 3. Assert
         Assertions.assertEquals(POPULATOR_TOTAL_REPORTS, result.getTotalCount());
@@ -208,7 +211,8 @@ public class ReportJpaDaoTest {
                 POPULATOR_REPORT_PENDING_PROD1_ID);
 
         // 2. Exercise
-        final Page<Report> result = reportDao.findAll(pageNumber, PAGE_SIZE, null, null, null, null);
+        final Page<Report> result = reportDao.findByCriteria(ReportCriteria.builder()
+                .pageNumber(pageNumber).pageSize(PAGE_SIZE).build());
 
         // 3. Assert
         Assertions.assertEquals(POPULATOR_TOTAL_REPORTS, result.getTotalCount());
@@ -227,7 +231,8 @@ public class ReportJpaDaoTest {
         final List<Long> expectedIds = List.of(POPULATOR_REPORT_REJECTED_PROD2_ID);
 
         // 2. Exercise
-        final Page<Report> result = reportDao.findAll(pageNumber, PAGE_SIZE, status, null, null, null);
+        final Page<Report> result = reportDao.findByCriteria(ReportCriteria.builder()
+                .pageNumber(pageNumber).pageSize(PAGE_SIZE).status(status).build());
 
         // 3. Assert
         Assertions.assertEquals(POPULATOR_REJECTED_COUNT, result.getTotalCount());
@@ -244,7 +249,8 @@ public class ReportJpaDaoTest {
         final ReportReason reason = ReportReason.INAPPROPRIATE_CONTENT;
 
         // 2. Exercise
-        final Page<Report> result = reportDao.findAll(pageNumber, PAGE_SIZE, status, reason, null, null);
+        final Page<Report> result = reportDao.findByCriteria(ReportCriteria.builder()
+                .pageNumber(pageNumber).pageSize(PAGE_SIZE).status(status).reason(reason).build());
 
         // 3. Assert
         Assertions.assertEquals(0L, result.getTotalCount());
@@ -262,7 +268,8 @@ public class ReportJpaDaoTest {
                 POPULATOR_REPORT_PENDING_PROD1_ID);
 
         // 2. Exercise
-        final Page<Report> result = reportDao.findAll(pageNumber, PAGE_SIZE, status, null, null, null);
+        final Page<Report> result = reportDao.findByCriteria(ReportCriteria.builder()
+                .pageNumber(pageNumber).pageSize(PAGE_SIZE).status(status).build());
 
         // 3. Assert
         Assertions.assertEquals(POPULATOR_PENDING_COUNT, result.getTotalCount());
@@ -279,7 +286,8 @@ public class ReportJpaDaoTest {
         final List<Long> expectedIds = List.of(POPULATOR_REPORT_PENDING_PROD1_OLDEST_ID);
 
         // 2. Exercise
-        final Page<Report> result = reportDao.findAll(pageNumber, PAGE_SIZE, status, null, null, null);
+        final Page<Report> result = reportDao.findByCriteria(ReportCriteria.builder()
+                .pageNumber(pageNumber).pageSize(PAGE_SIZE).status(status).build());
 
         // 3. Assert
         Assertions.assertEquals(POPULATOR_PENDING_COUNT, result.getTotalCount());
@@ -298,7 +306,8 @@ public class ReportJpaDaoTest {
         final List<Long> expectedIds = List.of(POPULATOR_REPORT_RESOLVED_PROD2_ID);
 
         // 2. Exercise
-        final Page<Report> result = reportDao.findAll(pageNumber, PAGE_SIZE, status, null, null, null);
+        final Page<Report> result = reportDao.findByCriteria(ReportCriteria.builder()
+                .pageNumber(pageNumber).pageSize(PAGE_SIZE).status(status).build());
 
         // 3. Assert
         Assertions.assertEquals(POPULATOR_RESOLVED_COUNT, result.getTotalCount());
@@ -316,7 +325,8 @@ public class ReportJpaDaoTest {
         final List<Long> expectedIds = List.of(POPULATOR_REPORT_PENDING_PROD1_ID);
 
         // 2. Exercise
-        final Page<Report> result = reportDao.findAll(pageNumber, PAGE_SIZE, null, null, fromDate, toDate);
+        final Page<Report> result = reportDao.findByCriteria(ReportCriteria.builder()
+                .pageNumber(pageNumber).pageSize(PAGE_SIZE).fromDate(fromDate).toDate(toDate).build());
 
         // 3. Assert
         Assertions.assertEquals(1L, result.getTotalCount());

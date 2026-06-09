@@ -4,10 +4,10 @@ import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.ProductReportCount;
 import ar.edu.itba.paw.models.ProviderReportCount;
 import ar.edu.itba.paw.models.Report;
+import ar.edu.itba.paw.models.ReportCriteria;
 import ar.edu.itba.paw.models.enums.ReportReason;
 import ar.edu.itba.paw.models.enums.ReportStatus;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,10 +17,8 @@ public interface ReportDao {
 
     Optional<Report> findById(Long id);
 
-    /** Paginated list of reports. All filter parameters are optional (null = no filter). */
-    Page<Report> findAll(int pageNumber, int pageSize,
-                         ReportStatus status, ReportReason reason,
-                         LocalDate fromDate, LocalDate toDate);
+    /** Paginated list of reports filtered by the given criteria. */
+    Page<Report> findByCriteria(ReportCriteria criteria);
 
     /** All reports about a given product, paginated, newest first. */
     Page<Report> findByProductId(Long productId, int pageNumber, int pageSize);

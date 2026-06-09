@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.ProductReportCount;
 import ar.edu.itba.paw.models.ProviderReportCount;
 import ar.edu.itba.paw.models.Report;
+import ar.edu.itba.paw.models.ReportCriteria;
 import ar.edu.itba.paw.models.enums.ReportReason;
 import ar.edu.itba.paw.models.enums.ReportResolution;
 import ar.edu.itba.paw.models.enums.ReportStatus;
@@ -11,7 +12,6 @@ import ar.edu.itba.paw.services.dto.BulkResolutionResult;
 import ar.edu.itba.paw.services.dto.ProductReportSummary;
 import ar.edu.itba.paw.services.dto.RepeatedReportsView;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -25,8 +25,7 @@ public interface ReportService {
     Optional<Report> findById(Long id);
 
     /** Paginated reports list for the admin dashboard with optional filters. */
-    Page<Report> findAllPaginated(int pageNumber, ReportStatus status, ReportReason reason,
-                                  LocalDate fromDate, LocalDate toDate);
+    Page<Report> findByCriteria(ReportCriteria criteria);
 
     /** Reports about a specific product. */
     Page<Report> findByProductIdPaginated(Long productId, int pageNumber);

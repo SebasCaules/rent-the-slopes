@@ -5,6 +5,7 @@ import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.ProductReportCount;
 import ar.edu.itba.paw.models.ProviderReportCount;
 import ar.edu.itba.paw.models.Report;
+import ar.edu.itba.paw.models.ReportCriteria;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.AdminActionTargetType;
 import ar.edu.itba.paw.models.enums.AdminActionType;
@@ -136,16 +137,24 @@ public class ReportServiceImpl implements ReportService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Report> findAllPaginated(final int pageNumber, final ReportStatus status,
-                                         final ReportReason reason, final LocalDate fromDate,
-                                         final LocalDate toDate) {
-        final int normalizedPage = pageNumber < 1 ? 1 : pageNumber;
+    public Page<Report> findByCriteria(final ReportCriteria criteria) {
+        final int normalizedPage = criteria.getPageNumber() < 1 ? 1 : criteria.getPageNumber();
         // If fromDate > toDate, ignore both filters (no 500). docs/pagination-and-search.md:
         // "filtros inválidos se ignoran".
+        final LocalDate fromDate = criteria.getFromDate();
+        final LocalDate toDate   = criteria.getToDate();
         final boolean invertedRange = fromDate != null && toDate != null && toDate.isBefore(fromDate);
-        final LocalDate fromNormalized = invertedRange ? null : fromDate;
-        final LocalDate toNormalized   = invertedRange ? null : toDate;
-        return reportDao.findAll(normalizedPage, REPORTS_PAGE_SIZE, status, reason, fromNormalized, toNormalized);
+        final ReportCriteria normalized = ReportCriteria.builder()
+                .status(criteria.getStatus())
+                .reason(criteria.getReason())
+                .fromDate(invertedRange ? null : fromDate)
+                .toDate(invertedRange ? null : toDate)
+                .productQuery(criteria.getProductQuery())
+                .reporterQuery(criteria.getReporterQuery())
+                .pageNumber(normalizedPage)
+                .pageSize(REPORTS_PAGE_SIZE)
+                .build();
+        return reportDao.findByCriteria(normalized);
     }
 
     @Override

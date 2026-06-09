@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -53,7 +54,11 @@ public class ProductImageServiceImpl implements ProductImageService {
     @Transactional
     public List<Long> syncImages(final Long productId, final List<Long> existingOrder, final List<byte[]> newImageBytes) {
         final List<Long> current = productImageDao.getImageIdsByProductId(productId);
-        final Set<Long> keepIds = existingOrder == null ? Set.of() : Set.copyOf(existingOrder);
+        final Set<Long> currentSet = new HashSet<>(current);
+        // Intersect with current to reject foreign IDs from crafted requests; this also drives setOrder.
+        final List<Long> safeExistingOrder = existingOrder == null ? Collections.emptyList() :
+                existingOrder.stream().filter(currentSet::contains).collect(Collectors.toList());
+        final Set<Long> keepIds = Set.copyOf(safeExistingOrder);
         final List<Long> toDelete = current.stream()
                 .filter(id -> !keepIds.contains(id))
                 .collect(Collectors.toList());
@@ -61,8 +66,8 @@ public class ProductImageServiceImpl implements ProductImageService {
         if (!toDelete.isEmpty()) {
             productImageDao.removeFromProduct(productId, toDelete);
         }
-        if (existingOrder != null && !existingOrder.isEmpty()) {
-            productImageDao.setOrder(productId, existingOrder);
+        if (!safeExistingOrder.isEmpty()) {
+            productImageDao.setOrder(productId, safeExistingOrder);
         }
         final List<Long> newImageIds = new ArrayList<>();
         if (newImageBytes != null && !newImageBytes.isEmpty()) {
@@ -73,8 +78,7 @@ public class ProductImageServiceImpl implements ProductImageService {
         if (!toDelete.isEmpty()) {
             imageService.deleteByIds(toDelete);
         }
-        final List<Long> result = new ArrayList<>();
-        if (existingOrder != null) result.addAll(existingOrder);
+        final List<Long> result = new ArrayList<>(safeExistingOrder);
         result.addAll(newImageIds);
         return result;
     }

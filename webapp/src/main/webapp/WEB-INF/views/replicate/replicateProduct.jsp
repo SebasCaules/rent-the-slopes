@@ -97,12 +97,16 @@
         <c:url var="publishFormJsUrl"   value="/assets/js/publish-form.js"/>
         <script src="${publishFormJsUrl}"></script>
 
+        <c:set var="conflictModalSym" value=""/>
+        <c:if test="${not empty publishForm.currency}">
+            <spring:message code="currency.symbol.${publishForm.currency.slug}" var="conflictModalSym"/>
+        </c:if>
         <div class="modal fade"
              id="price-conflict-modal"
              tabindex="-1"
              aria-labelledby="price-conflict-modal__title"
              aria-hidden="true"
-             data-currency-symbol="<c:out value='${publishForm.currency.symbol}'/>"
+             data-currency-symbol="<c:out value='${conflictModalSym}'/>"
              data-locale="<c:out value='${conflictModalLocale}'/>">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content border-0 shadow-lg rounded-4 position-relative">

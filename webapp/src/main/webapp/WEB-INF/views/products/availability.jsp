@@ -63,13 +63,14 @@
             <%-- Left: calendar --%>
             <div class="col-12 col-lg-8">
                 <div class="surface-card p-4">
+                    <spring:message code="currency.symbol.${product.effectivePrice.currency.slug}" var="availCurrencySym"/>
                     <paw:availability-calendar
                         id="availability-cal"
                         rentedRangesJson="${rentedRangesJson}"
                         pausedRangesJson="${pausedRangesJson}"
                         defaultPrice="${product.defaultPrice.amount}"
                         specialPricesJson="${availSpecialPricesJson}"
-                        currencySymbol="${product.effectivePrice.currency.symbol}" />
+                        currencySymbol="${availCurrencySym}" />
                 </div>
             </div>
 
@@ -106,7 +107,8 @@
                                                 <div class="avail-rent-card__meta">
                                                     <c:if test="${not empty rent.totalPrice}">
                                                         <div class="avail-rent-card__price">
-                                                            <c:out value="${rent.currency.symbol}"/>&#8239;<fmt:formatNumber value="${rent.totalPrice}" maxFractionDigits="2" minFractionDigits="0"/>
+                                                            <spring:message code="currency.symbol.${rent.currency.slug}" var="availRentSym"/>
+                                                            <c:out value="${availRentSym}"/>&#8239;<fmt:formatNumber value="${rent.totalPrice}" maxFractionDigits="2" minFractionDigits="0"/>
                                                         </div>
                                                     </c:if>
                                                     <paw:rent-status-badge status="${rent.status}"/>

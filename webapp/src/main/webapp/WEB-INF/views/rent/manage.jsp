@@ -503,7 +503,10 @@
         <div class="col-12 col-lg-6">
             <div class="surface-card rounded-4 p-3 p-md-4 shadow-sm h-100 rent-detail">
 
-                <c:set var="currencySym" value="${not empty view.currentPrice ? view.currentPrice.currency.symbol : '$'}"/>
+                <c:set var="currencySym" value="$"/>
+                <c:if test="${not empty view.currentPrice}">
+                    <spring:message code="currency.symbol.${view.currentPrice.currency.slug}" var="currencySym"/>
+                </c:if>
                 <c:set var="counterpartyName"  value="${view.viewerProvider ? view.renterFullName : view.providerFullName}"/>
                 <c:set var="counterpartyEmail" value="${view.viewerProvider ? view.renterEmail    : view.providerEmail}"/>
                 <c:set var="counterpartyLabel" value="${view.viewerProvider ? snapshotRenterLabel : snapshotProviderLabel}"/>

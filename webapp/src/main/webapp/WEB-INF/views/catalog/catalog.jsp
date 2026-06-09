@@ -170,11 +170,12 @@
                                  stays visible next to its error. --%>
                             <c:set var="minPriceKey" value="minPrice.${currencyOpt.slug}" />
                             <c:set var="maxPriceKey" value="maxPrice.${currencyOpt.slug}" />
+                            <spring:message code="currency.symbol.${currencyOpt.slug}" var="currencyOptSym"/>
                             <div class="currency-price-range${currencyChecked ? '' : ' d-none'}"
                                  data-currency="${currencyOpt.slug}">
                                 <div class="currency-price-range__row">
                                     <div class="currency-price-range__field">
-                                        <span class="currency-price-range__symbol" aria-hidden="true"><c:out value="${currencyOpt.symbol}" /></span>
+                                        <span class="currency-price-range__symbol" aria-hidden="true"><c:out value="${currencyOptSym}" /></span>
                                         <input type="number" step="0.01" min="0.01"
                                                class="form-control form-control-sm currency-price-range__input"
                                                name="${minPriceKey}"
@@ -184,7 +185,7 @@
                                     </div>
                                     <span class="currency-price-range__sep" aria-hidden="true">–</span>
                                     <div class="currency-price-range__field">
-                                        <span class="currency-price-range__symbol" aria-hidden="true"><c:out value="${currencyOpt.symbol}" /></span>
+                                        <span class="currency-price-range__symbol" aria-hidden="true"><c:out value="${currencyOptSym}" /></span>
                                         <input type="number" step="0.01" min="0.01"
                                                class="form-control form-control-sm currency-price-range__input"
                                                name="${maxPriceKey}"

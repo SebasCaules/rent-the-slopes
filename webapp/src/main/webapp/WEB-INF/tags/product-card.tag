@@ -238,15 +238,17 @@
                     <spring:message code="catalog.days" var="pcDays" arguments="${rentDays}"/>
                     <spring:message code="productCard.totalDays" var="pcTotalDaysLabel"
                                     arguments="${pcDays}"/>
-                    <c:set var="resolvedRentTotalTitle" value="${rentTotal.currency.symbol}${rentTotal.total}" />
+                    <spring:message code="currency.symbol.${rentTotal.currency.slug}" var="pcRentTotalSym"/>
+                    <c:set var="resolvedRentTotalTitle" value="${pcRentTotalSym}${rentTotal.total}" />
                     <paw:price amount="${rentTotal.total}"
-                               currencySymbol="${rentTotal.currency.symbol}"
+                               currencySymbol="${pcRentTotalSym}"
                                period="${pcTotalDaysLabel}"
                                title="${fn:escapeXml(resolvedRentTotalTitle)}" />
                 </c:when>
                 <c:otherwise>
-                    <c:set var="resolvedPriceTitle" value="${price.currency.symbol}${price.amount}" />
-                    <paw:price amount="${price.amount}" currencySymbol="${price.currency.symbol}" title="${fn:escapeXml(resolvedPriceTitle)}" />
+                    <spring:message code="currency.symbol.${price.currency.slug}" var="pcPriceSym"/>
+                    <c:set var="resolvedPriceTitle" value="${pcPriceSym}${price.amount}" />
+                    <paw:price amount="${price.amount}" currencySymbol="${pcPriceSym}" title="${fn:escapeXml(resolvedPriceTitle)}" />
                 </c:otherwise>
             </c:choose>
         </div>

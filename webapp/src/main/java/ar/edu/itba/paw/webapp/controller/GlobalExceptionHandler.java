@@ -20,6 +20,7 @@ import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
 import ar.edu.itba.paw.services.exceptions.RentPeriodNotEndedException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.services.exceptions.UnexpectedRentStateException;
+import ar.edu.itba.paw.webapp.exception.ImageProcessingException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -89,6 +90,16 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.PAYLOAD_TOO_LARGE)
     public ModelAndView handleFileTooLarge(final Exception ex) {
         return new ModelAndView("error/413");
+    }
+
+    // H-38: the uploaded image already passed @ValidProductImages/@ValidReviewImages (size/count/MIME);
+    // a failure here is an unexpected IO error reading the multipart, so it is a 500 (not user input).
+    // The error/500 view is i18n — no hardcoded message reaches the user.
+    @ExceptionHandler(ImageProcessingException.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public ModelAndView handleImageProcessing(final ImageProcessingException ex) {
+        LOGGER.error("Failed to process uploaded image", ex);
+        return new ModelAndView("error/500");
     }
 
     @ExceptionHandler(NoPriceForRentRangeException.class)

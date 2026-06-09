@@ -10,13 +10,10 @@ import java.util.stream.Collectors;
 public final class QuoteResponse {
 
     private final BigDecimal total;
-    private final String currencySymbol;
     private final List<SegmentDto> segments;
 
-    private QuoteResponse(final BigDecimal total, final String currencySymbol,
-                          final List<SegmentDto> segments) {
+    private QuoteResponse(final BigDecimal total, final List<SegmentDto> segments) {
         this.total = total;
-        this.currencySymbol = currencySymbol;
         this.segments = segments;
     }
 
@@ -24,12 +21,12 @@ public final class QuoteResponse {
         final List<SegmentDto> segs = result.getSegments().stream()
                 .map(SegmentDto::from)
                 .collect(Collectors.toList());
-        return new QuoteResponse(result.getTotal(),
-                result.getCurrency().getSymbol(), segs);
+        // The currency symbol is supplied to the modal via a JSP-rendered i18n data-attr (H-64), so the
+        // quote JSON only carries the numeric breakdown.
+        return new QuoteResponse(result.getTotal(), segs);
     }
 
     public BigDecimal getTotal()          { return total; }
-    public String getCurrencySymbol()     { return currencySymbol; }
     public List<SegmentDto> getSegments() { return segments; }
 
     public static final class SegmentDto {

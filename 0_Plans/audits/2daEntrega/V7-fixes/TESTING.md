@@ -4,7 +4,7 @@
 > Cada fix lista **cómo probarlo** (manual y/o automático). Comandos siempre desde la raíz del repo.
 > Análisis frontend siempre contra `localhost:8080` (nunca pawserver).
 
-**Bloques cubiertos hasta ahora:** B · E · C · H · G · I · J
+**Bloques cubiertos hasta ahora:** B · E · C · H · G · I · J · K
 
 ---
 
@@ -283,3 +283,41 @@ mvn test    # build completo: 911 tests, 0 fallos
 2. **H-20** — En el detalle de un producto con reviews, `?page=99` en la lista de reviews muestra la última página.
 3. **H-51** — En `/admin/reports/by-product/{id}` parado en la página 2, enviar el bulk-resolve con un error de validación (ej. razón vacía): la página re-renderiza en la **página 2** con los errores inline, no salta a la 1.
 4. **H-53** — Estando logueado, en el detalle de un producto favoriteado, enviar el form de reserva con un error (ej. fechas inválidas): al re-renderizar, el corazón sigue marcado como favorito.
+
+---
+
+## Bloque K — `Fix: H-37 H-38 H-64 H-65` (i18n: fr keys · exception handler · currency symbol · orphan sweep)
+
+### Qué cambió
+
+- **H-37** — `messages_fr.properties` no tenía 3 keys que sí estaban en es/en: `NotNull.rentForm.pickupSpotId`, `modal.pickupSpot.label`, `manage.selectedPickupSpot.label`. Agregadas (con la traducción fr).
+- **H-38** — El mensaje hardcodeado "Ocurrió un error…" ya se había sacado (F-23): `PublishProductForm`/`ReviewForm` lanzan `ImageProcessingException(cause)`. Faltaba el handler: se agregó `@ExceptionHandler(ImageProcessingException.class)` en `GlobalExceptionHandler` → `error/500` (i18n) con `LOGGER.error`. Es un 500 (no input de usuario): la imagen ya pasó `@ValidProductImages`/`@ValidReviewImages`; el fallo es un IOException leyendo el multipart. Se borró el constructor `(String, Throwable)` muerto (sólo se usa el cause-only).
+- **H-64** — `Currency` tenía los símbolos hardcodeados en el modelo (`US$`/`AR$`/`EUR€`) vía `getSymbol()` — equivalente al baneado `getDisplayName()`. Migrado a i18n: keys `currency.symbol.{usd,ars,eur}` (es/en/fr, mismo literal en todos los locales). Se borró `getSymbol()` + el campo `symbol` del enum, y `currencySymbol` de `QuoteResponse` (estaba muerto: el modal renderiza el total desde el data-attr `data-currency-symbol`, no desde el JSON del quote). Los **17 sitios EL** `${...currency.symbol}` en 8 archivos (rent-card.tag, product-card.tag, detail.jsp, availability.jsp, statistics/product.jsp, manage.jsp, editProduct.jsp, replicate.jsp, catalog.jsp) se migraron a `<spring:message code="currency.symbol.${...slug}" var="..."/>`. **No se tocó `calendar-shared.js`** (Tiago): su mapa compacto se sigue alimentando con los literales `US$`/`AR$`/`EUR€` (= valores i18n), así que sigue funcionando.
+- **H-65** — Sweep de keys huérfanas: script temporal (en `/tmp`, **borrado al terminar** — regla de carpetas-auditoría solo-`.md`) que cruzó cada key de `messages.properties` contra **todos** los módulos (`webapp` + `services` + contracts + models + persistence; los emails referencian sus codes en `EmailServiceImpl`, no en webapp). Protegidos: prefijos de Bean Validation (`NotBlank.`, `Size.`, `Pattern.`, `typeMismatch.`, …), `enum.*` (messageCodes), y keys construidas dinámicamente (`code="prefijo.${…}"` o `"prefijo." +` en Java). De 1804 keys → **34 huérfanas confirmadas** (cada una verificada con grep en todo el repo: aparecían sólo en `0_Plans/*.md` de auditorías previas, en ningún `.jsp/.tag/.java/.js/.html`). Borradas de los 4 archivos de locale (es default está vacío → 0).
+
+#### Keys huérfanas borradas (34)
+
+`footer.destinations.title`, `footer.links.title`, `manage.renter.status.approved.body.noCbu`, `manage.review.footer.posted`, `manage.price.multiPeriod.note`, `admin.users.action.deactivate`, `admin.users.action.reactivate`, `admin.users.deactivate.flash.validation`, `admin.actions.filter.targetType`, `admin.actions.filters.chip.targetType`, `admin.reports.byProduct.flash.validationError`, `admin.report.detail.{history.empty, history.empty.title, history.empty.description, created, resolved, resolution, resolvedBy, history.title, action.title, flash.askValidationError}`, `product.share.copied`, `email.report-received.{preheader, cta}`, `email.report-submitted-admin.preheader`, `email.report-resolved-broadcast.preheader`, `email.report-reviewed-reporter.preheader`, `email.product-moderated.preheader`, `email.admin-invite.preheader`, `manage.provider.pending.cbu.warning.{title, body, link}`, `product.pickupSpots.{select, required}`.
+
+### Archivos tocados
+
+- `models/.../enums/Currency.java` (−`getSymbol`/campo) · `webapp/.../dto/QuoteResponse.java` (−`currencySymbol`)
+- `webapp/.../controller/GlobalExceptionHandler.java` (+handler) · `webapp/.../exception/ImageProcessingException.java` (−constructor muerto)
+- `webapp/.../i18n/messages.properties` · `messages_en.properties` · `messages_fr.properties` (H-37 fr · H-64 keys · H-65 borrados)
+- `webapp/.../tags/product-card.tag` · `rent-card.tag`
+- `webapp/.../views/catalog/catalog.jsp` · `edit/editProduct.jsp` · `products/availability.jsp` · `products/detail.jsp` · `rent/manage.jsp` · `replicate/replicateProduct.jsp` · `statistics/product.jsp`
+
+### Tests automáticos
+
+```bash
+mvn test    # build completo: 911 tests, 0 fallos
+```
+
+- No hay tests nuevos: H-37/H-65 son i18n, H-38 es config de `@ControllerAdvice`, H-64 es refactor de presentación. El compile + suite (911) valida el lado Java (Currency, QuoteResponse, handler). **Verificación de las JSP** (no compiladas por `mvn test`): grep final confirma **cero** `getSymbol`/`${...currency.symbol}` residual en todo el repo — un residual sería 500 en render. La paridad de locales se mantiene (las 34 borradas salieron de los 3 archivos no vacíos).
+
+### Prueba manual (localhost)
+
+1. **H-64** — Recorrer catálogo (cards + filtro de rango de precio por moneda), detalle de producto (precio, modal de reserva con total, calendario), `/products/{id}/availability`, `/products/{id}/stats`, `/rents/{id}/manage`, editar y replicar producto (modal de conflicto de precios): el símbolo de moneda (US$/AR$/EUR€) se ve igual que antes en todos lados. Cambiar de idioma no cambia el símbolo (es el mismo literal). El calendario sigue mostrando los precios por día con su símbolo (calendar-shared.js intacto).
+2. **H-38** — Forzar un fallo de lectura de imagen al publicar/reseñar (difícil de reproducir a mano; el handler garantiza `error/500` i18n en vez de stack trace).
+3. **H-37** — Con locale `fr`, abrir el modal de reserva (label "Point de retrait *") y enviar sin elegir punto de retiro (error "Sélectionnez un point de retrait.").
+4. **H-65** — Smoke general de las pantallas tocadas; ninguna debe mostrar `??key??` (todas las borradas estaban sin uso).

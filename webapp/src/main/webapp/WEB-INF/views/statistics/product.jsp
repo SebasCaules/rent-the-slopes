@@ -74,7 +74,8 @@
                 <div class="col-6 col-md-3">
                     <spring:message code="productStats.card.revenue" var="lblRevenue"/>
                     <fmt:formatNumber value="${stats.totalRevenue}" maxFractionDigits="2" minFractionDigits="2" var="totalRevenueFormatted"/>
-                    <c:set var="revenueDisplay" value="${stats.currency.symbol} ${totalRevenueFormatted}"/>
+                    <spring:message code="currency.symbol.${stats.currency.slug}" var="statsCurrencySym"/>
+                    <c:set var="revenueDisplay" value="${statsCurrencySym} ${totalRevenueFormatted}"/>
                     <paw:stat-card label="${lblRevenue}"
                                    value="${revenueDisplay}"
                                    icon="bi-currency-dollar"
@@ -276,7 +277,8 @@
                                     <spring:message code="month.abbrev.${mv.month.monthValue}" var="mvMonthAbbrev"/>
                                     <c:set var="monthLabel"  value="${mvMonthAbbrev} ${mv.month.year}"/>
                                     <fmt:formatNumber value="${mv.value}" maxFractionDigits="2" minFractionDigits="2" groupingUsed="false" var="monthRevenueFormatted"/>
-                                    <c:set var="tooltipValue" value="${stats.currency.symbol} ${monthRevenueFormatted}"/>
+                                    <spring:message code="currency.symbol.${stats.currency.slug}" var="statsCurrencySym"/>
+                                    <c:set var="tooltipValue" value="${statsCurrencySym} ${monthRevenueFormatted}"/>
                                     <spring:message code="productStats.tooltip.month"
                                                     arguments="${monthLabel},${tooltipValue}" var="barTooltip"/>
                                     <rect class="stats-bar"

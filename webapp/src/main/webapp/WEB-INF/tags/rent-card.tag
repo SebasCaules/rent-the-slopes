@@ -155,7 +155,8 @@
                     <c:out value="${rentData.location.name}" />
                 </span>
                 <%-- Precio Total --%>
-                <paw:rent-total-price amount="${rentData.priceAtRentTime}" currencySymbol="${rentData.currency.symbol}" cssClass="product-card__price" />
+                <spring:message code="currency.symbol.${rentData.currency.slug}" var="rentCardCurrencySym"/>
+                <paw:rent-total-price amount="${rentData.priceAtRentTime}" currencySymbol="${rentCardCurrencySym}" cssClass="product-card__price" />
             </div>
 
             <%-- Sección de Acciones — varía según rol y estado de la reserva --%>

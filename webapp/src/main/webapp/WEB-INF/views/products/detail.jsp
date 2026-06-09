@@ -266,8 +266,9 @@
                     <i class="bi bi-geo-alt-fill"></i>
                     <span><c:out value="${publication.location.name}" /></span>
                 </div>
+                <spring:message code="currency.symbol.${publication.effectivePrice.currency.slug}" var="detailCurrencySym"/>
                 <paw:price amount="${publication.effectivePrice.amount}"
-                    currencySymbol="${publication.effectivePrice.currency.symbol}"
+                    currencySymbol="${detailCurrencySym}"
                     cssClass="price--detail" />
             </div>
 
@@ -317,7 +318,7 @@
                             genericBlocked="${true}"
                             defaultPrice="${publication.defaultPrice.amount}"
                             specialPricesJson="${specialPricesJson}"
-                            currencySymbol="${publication.effectivePrice.currency.symbol}"
+                            currencySymbol="${detailCurrencySym}"
                             cssClass="mb-3" />
 
                         <paw:product-attribute-total
@@ -328,7 +329,7 @@
                             perDayLabel="${prodPerDay}"
                             totalDaysLabel="${prodTotalDays}"
                             iconClass="${publication.effectivePrice.currency.name() == 'EUR' ? 'bi-currency-euro' : 'bi-currency-dollar'}"
-                            currencySymbol="${publication.effectivePrice.currency.symbol}"
+                            currencySymbol="${detailCurrencySym}"
                             cssClass="d-none mb-3" />
 
                         <paw:button text="${prodRequestBooking}"
@@ -485,7 +486,7 @@
 
 <c:if test="${not isOwner and not historical}">
     <paw:modal productTitle="${publication.title}" productId="${publication.id}" blockedDates="${blockedDatesJson}"
-               priceAmount="${publication.effectivePrice.amount}" currencySymbol="${publication.effectivePrice.currency.symbol}"
+               priceAmount="${publication.effectivePrice.amount}" currencySymbol="${detailCurrencySym}"
                defaultPrice="${publication.defaultPrice.amount}" specialPricesJson="${specialPricesJson}"
                pickupSpots="${pickupSpots}" />
 </c:if>

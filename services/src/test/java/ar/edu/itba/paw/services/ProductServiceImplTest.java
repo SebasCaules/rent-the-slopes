@@ -911,7 +911,7 @@ public class ProductServiceImplTest {
                 .direction(OrderDirection.DESC)
                 .build();
         final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, CATALOG_PAGE_SIZE, 0L);
-        Mockito.when(productDao.findByCriteria(Mockito.argThat(c ->
+        Mockito.when(productDao.findByCriteria(Mockito.<CatalogCriteria>argThat(c ->
                 c != null && c.getQuery() == null && c.getPageNumber() == 1)))
                 .thenReturn(daoPage);
 
@@ -945,7 +945,7 @@ public class ProductServiceImplTest {
                 .direction(OrderDirection.ASC)
                 .build();
         final Page<Product> daoPage = new Page<>(Collections.emptyList(), 2, CATALOG_PAGE_SIZE, 0L);
-        Mockito.when(productDao.findByCriteria(Mockito.argThat(c ->
+        Mockito.when(productDao.findByCriteria(Mockito.<CatalogCriteria>argThat(c ->
                 c != null
                 && "scarpa".equals(c.getQuery())
                 && categoryFilters.equals(c.getCategoryFilters())

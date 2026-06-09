@@ -3,18 +3,21 @@
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
 
-<spring:message code="footer.brand.description"       var="brandDesc" />
-<spring:message code="footer.destinations.title"     var="destTitle" />
-<spring:message code="footer.links.title"            var="linksTitle" />
+<spring:message code="footer.brand.description"      var="brandDesc" />
+<spring:message code="footer.explore.title"          var="exploreTitle" />
 <spring:message code="footer.links.home"             var="linkHome" />
 <spring:message code="footer.links.catalog"          var="linkCatalog" />
 <spring:message code="footer.links.publish"          var="linkPublish" />
+<spring:message code="footer.account.title"          var="accountTitle" />
+<spring:message code="footer.links.profile"          var="linkProfile" />
+<spring:message code="footer.links.favorites"        var="linkFavorites" />
+<spring:message code="footer.links.my-history"       var="linkMyHistory" />
+<spring:message code="footer.rentals.title"          var="rentalsTitle" />
+<spring:message code="footer.links.my-rents"         var="linkMyRents" />
+<spring:message code="footer.links.my-products-rents" var="linkMyProductsRents" />
+<spring:message code="footer.links.my-listings"      var="linkMyListings" />
 <spring:message code="footer.copyright"              var="copyright" />
 <spring:message code="footer.faviconAlt"             var="faviconAlt" />
-<spring:message code="enum.location.bariloche"       var="locBariloche" />
-<spring:message code="enum.location.san-martin"      var="locSanMartin" />
-<spring:message code="enum.location.mendoza"         var="locMendoza" />
-<spring:message code="enum.location.ushuaia"         var="locUshuaia" />
 
 <footer class="footer-wrapper mt-auto pt-5 pb-2">
     <div class="container">
@@ -22,7 +25,7 @@
         <div class="row g-5 mb-3 pb-3 footer-divider-row">
 
             <%-- Marca --%>
-            <div class="col-12 col-lg-6 pe-lg-5 mb-4 mb-lg-0 text-center text-lg-start">
+            <div class="col-12 col-lg-4 pe-lg-5 mb-4 mb-lg-0 text-center text-lg-start">
                 <div class="d-flex align-items-center justify-content-center justify-content-lg-start mb-3">
                     <div class="d-inline-flex align-items-center justify-content-center rounded-circle me-3 footer-logo-circle">
                         <img src="<c:url value='/assets/favicon.ico'/>" alt="${faviconAlt}" class="footer-favicon" />
@@ -37,25 +40,40 @@
                 </div>
             </div>
 
-            <%-- Derecha: Destinos + Accesos rápidos --%>
-            <div class="col-12 col-lg-6">
-                <div class="row g-2 justify-content-lg-end">
-                    <div class="col-6 col-md-4">
+            <%-- Derecha: tres columnas de links --%>
+            <div class="col-12 col-lg-8">
+                <div class="row g-4 justify-content-center justify-content-lg-end">
+
+                    <%-- Explorar --%>
+                    <div class="col-6 col-md-3">
                         <div class="mb-2 text-uppercase fw-bold text-color-slate-400 footer-section-heading">
-                            <c:out value="${destTitle}" />
+                            <c:out value="${exploreTitle}" />
                         </div>
-                        <a href="<c:url value='/catalog?location=bariloche'/>" class="footer-link d-block text-decoration-none text-color-slate-300 footer-link-item"><c:out value="${locBariloche}"/></a>
-                        <a href="<c:url value='/catalog?location=san-martin'/>" class="footer-link d-block text-decoration-none text-color-slate-300 footer-link-item"><c:out value="${locSanMartin}"/></a>
-                        <a href="<c:url value='/catalog?location=mendoza'/>"   class="footer-link d-block text-decoration-none text-color-slate-300 footer-link-item"><c:out value="${locMendoza}"/></a>
-                        <a href="<c:url value='/catalog?location=ushuaia'/>"   class="footer-link d-block text-decoration-none text-color-slate-300 footer-link-item--last"><c:out value="${locUshuaia}"/></a>
+                        <a href="<c:url value='/'/>"        class="footer-link d-block text-decoration-none text-color-slate-300 footer-link-item"><c:out value="${linkHome}" /></a>
+                        <a href="<c:url value='/catalog'/>" class="footer-link d-block text-decoration-none text-color-slate-300 footer-link-item"><c:out value="${linkCatalog}" /></a>
+                        <a href="<c:url value='/publish'/>" class="footer-link d-block text-decoration-none text-color-slate-300 footer-link-item--last"><c:out value="${linkPublish}" /></a>
                     </div>
-                    <div class="col-6 col-md-4">
+
+                    <%-- Mi cuenta --%>
+                    <div class="col-6 col-md-3">
                         <div class="mb-2 text-uppercase fw-bold text-color-slate-400 footer-section-heading">
-                            <c:out value="${linksTitle}" />
+                            <c:out value="${accountTitle}" />
                         </div>
-                        <a href="<c:url value='/'/>"                  class="footer-link d-block text-decoration-none text-color-slate-300 footer-link-item"><c:out value="${linkHome}" /></a>
-                        <a href="<c:url value='/publish'/>"           class="footer-link d-block text-decoration-none text-color-slate-300 footer-link-item--last"><c:out value="${linkPublish}" /></a>
+                        <a href="<c:url value='/profile'/>"    class="footer-link d-block text-decoration-none text-color-slate-300 footer-link-item"><c:out value="${linkProfile}" /></a>
+                        <a href="<c:url value='/favorites'/>"  class="footer-link d-block text-decoration-none text-color-slate-300 footer-link-item"><c:out value="${linkFavorites}" /></a>
+                        <a href="<c:url value='/my-history'/>" class="footer-link d-block text-decoration-none text-color-slate-300 footer-link-item--last"><c:out value="${linkMyHistory}" /></a>
                     </div>
+
+                    <%-- Reservas --%>
+                    <div class="col-6 col-md-3">
+                        <div class="mb-2 text-uppercase fw-bold text-color-slate-400 footer-section-heading">
+                            <c:out value="${rentalsTitle}" />
+                        </div>
+                        <a href="<c:url value='/dashboard/my-rents'/>"         class="footer-link d-block text-decoration-none text-color-slate-300 footer-link-item"><c:out value="${linkMyRents}" /></a>
+                        <a href="<c:url value='/dashboard/my-products-rents'/>" class="footer-link d-block text-decoration-none text-color-slate-300 footer-link-item"><c:out value="${linkMyProductsRents}" /></a>
+                        <a href="<c:url value='/my-listings'/>"                class="footer-link d-block text-decoration-none text-color-slate-300 footer-link-item--last"><c:out value="${linkMyListings}" /></a>
+                    </div>
+
                 </div>
             </div>
 

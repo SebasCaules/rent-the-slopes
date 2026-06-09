@@ -304,64 +304,6 @@ public class AdminActionJpaDaoTest {
     }
 
     // ---------------------------------------------------------------------
-    // findByCriteria — targetType filter
-    // ---------------------------------------------------------------------
-
-    @Test
-    public void testFindByCriteriaWhenTargetTypeFilterMatchesUserReturnsContent() {
-        // 1. Arrange — USER targets: id=3(2025-06-01), id=6(2025-05-15) → fits in one page.
-        final AdminActionTargetType targetType = AdminActionTargetType.USER;
-        final List<Long> expectedIds = List.of(USER_DEMOTED_ACTION_ID, USER_REACTIVATED_ACTION_ID);
-        final AdminActionCriteria criteria = baseCriteria().targetType(targetType).build();
-
-        // 2. Exercise
-        final Page<AdminAction> result = adminActionDao.findByCriteria(criteria);
-
-        // 3. Assert
-        Assertions.assertEquals(2L, result.getTotalCount());
-        Assertions.assertEquals(expectedIds, result.getContent().stream().map(AdminAction::getId).toList());
-        Assertions.assertEquals(1, result.getPageNumber());
-        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
-    }
-
-    @Test
-    public void testFindByCriteriaWhenTargetTypeFilterMatchesProductFirstPageReturnsContent() {
-        // 1. Arrange — PRODUCT targets: id=5(2025-04-20), id=4(2025-02-10), id=1(2025-01-15) → 3 rows.
-        // Page 1 → [5, 4].
-        final AdminActionTargetType targetType = AdminActionTargetType.PRODUCT;
-        final int pageNumber = 1;
-        final List<Long> expectedIds = List.of(PRODUCT_DELETED_ACTION_ID, PRODUCT_RESUMED_ACTION_ID);
-        final AdminActionCriteria criteria = baseCriteria().targetType(targetType).pageNumber(pageNumber).build();
-
-        // 2. Exercise
-        final Page<AdminAction> result = adminActionDao.findByCriteria(criteria);
-
-        // 3. Assert
-        Assertions.assertEquals(3L, result.getTotalCount());
-        Assertions.assertEquals(expectedIds, result.getContent().stream().map(AdminAction::getId).toList());
-        Assertions.assertEquals(pageNumber, result.getPageNumber());
-        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
-    }
-
-    @Test
-    public void testFindByCriteriaWhenTargetTypeFilterMatchesProductSecondPageReturnsContent() {
-        // 1. Arrange — PRODUCT targets: 3 rows, page 2 → [1].
-        final AdminActionTargetType targetType = AdminActionTargetType.PRODUCT;
-        final int pageNumber = 2;
-        final List<Long> expectedIds = List.of(PRODUCT_PAUSED_ACTION_ID);
-        final AdminActionCriteria criteria = baseCriteria().targetType(targetType).pageNumber(pageNumber).build();
-
-        // 2. Exercise
-        final Page<AdminAction> result = adminActionDao.findByCriteria(criteria);
-
-        // 3. Assert
-        Assertions.assertEquals(3L, result.getTotalCount());
-        Assertions.assertEquals(expectedIds, result.getContent().stream().map(AdminAction::getId).toList());
-        Assertions.assertEquals(pageNumber, result.getPageNumber());
-        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
-    }
-
-    // ---------------------------------------------------------------------
     // findByCriteria — date filters
     // ---------------------------------------------------------------------
 
@@ -518,31 +460,6 @@ public class AdminActionJpaDaoTest {
         // 3. Assert
         Assertions.assertEquals(0L, result.getTotalCount());
         Assertions.assertTrue(result.getContent().isEmpty());
-    }
-
-    // ---------------------------------------------------------------------
-    // findByCriteria — combined filters
-    // ---------------------------------------------------------------------
-
-    @Test
-    public void testFindByCriteriaWhenActorQueryAndTargetTypeMatchesReturnsContent() {
-        // 1. Arrange — actorQuery=provider2 + targetType=PRODUCT → only id=5 (PRODUCT_DELETED by user 4).
-        final String actorQuery = SECOND_ADMIN_QUERY;
-        final AdminActionTargetType targetType = AdminActionTargetType.PRODUCT;
-        final List<Long> expectedIds = List.of(PRODUCT_DELETED_ACTION_ID);
-        final AdminActionCriteria criteria = baseCriteria()
-                .actorQuery(actorQuery)
-                .targetType(targetType)
-                .build();
-
-        // 2. Exercise
-        final Page<AdminAction> result = adminActionDao.findByCriteria(criteria);
-
-        // 3. Assert
-        Assertions.assertEquals(1L, result.getTotalCount());
-        Assertions.assertEquals(expectedIds, result.getContent().stream().map(AdminAction::getId).toList());
-        Assertions.assertEquals(1, result.getPageNumber());
-        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 
     // ---------------------------------------------------------------------

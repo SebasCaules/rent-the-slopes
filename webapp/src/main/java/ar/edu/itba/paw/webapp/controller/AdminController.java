@@ -8,7 +8,6 @@ import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Report;
 import ar.edu.itba.paw.models.ReportCriteria;
 import ar.edu.itba.paw.models.User;
-import ar.edu.itba.paw.models.enums.AdminActionTargetType;
 import ar.edu.itba.paw.models.enums.AdminActionType;
 import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.ProductStatus;
@@ -508,7 +507,6 @@ public class AdminController {
     public ModelAndView listActions(
             @RequestParam(value = "page",        required = false, defaultValue = "1") final int page,
             @RequestParam(value = "actionType",  required = false) final String actionTypeParam,
-            @RequestParam(value = "targetType",  required = false) final String targetTypeParam,
             @RequestParam(value = "actorQuery",  required = false) final String actorQueryParam,
             @RequestParam                                          final MultiValueMap<String, String> allParams,
             @Valid @ModelAttribute("adminActionFilterDateRangeForm") final AdminActionFilterDateRangeForm dateRangeForm,
@@ -517,8 +515,7 @@ public class AdminController {
         final ModelAndView actionsRedirect = UrlUtils.redirectIfEmptyParams("/admin/actions", allParams);
         if (actionsRedirect != null) return actionsRedirect;
 
-        final AdminActionType  actionType  = parseEnumOrNull(AdminActionType.class,       actionTypeParam);
-        final AdminActionTargetType targetType = parseEnumOrNull(AdminActionTargetType.class, targetTypeParam);
+        final AdminActionType actionType  = parseEnumOrNull(AdminActionType.class, actionTypeParam);
         final String actorQuery = (actorQueryParam != null && !actorQueryParam.isBlank()) ? actorQueryParam.trim() : null;
 
         LocalDate fromDate = null;
@@ -532,7 +529,6 @@ public class AdminController {
 
         final AdminActionCriteria criteria = AdminActionCriteria.builder()
                 .actionType(actionType)
-                .targetType(targetType)
                 .fromDate(fromDate)
                 .toDate(toDate)
                 .actorQuery(actorQuery)
@@ -543,13 +539,11 @@ public class AdminController {
         final ModelAndView mav = new ModelAndView("admin/actions");
         mav.addObject("actionsPage", actionsPage);
         mav.addObject("filterActionType",  actionType  != null ? actionType.name()  : null);
-        mav.addObject("filterTargetType",  targetType  != null ? targetType.name()  : null);
         mav.addObject("filterActorQuery",  actorQuery);
         mav.addObject("filterFromDate",    fromDate);
         mav.addObject("filterToDate",      toDate);
         mav.addObject("hasDateRangeError", dateRangeBindingResult.hasErrors());
         mav.addObject("actionTypeOptions", AdminActionType.values());
-        mav.addObject("targetTypeOptions", AdminActionTargetType.values());
         return mav;
     }
 

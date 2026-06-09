@@ -65,7 +65,6 @@ public class AdminActionServiceImpl implements AdminActionService {
         return adminActionDao.findByCriteria(
                 AdminActionCriteria.builder()
                         .actionType(criteria.getActionType())
-                        .targetType(criteria.getTargetType())
                         .fromDate(criteria.getFromDate())
                         .toDate(criteria.getToDate())
                         .actorQuery(criteria.getActorQuery())

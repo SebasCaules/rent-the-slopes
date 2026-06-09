@@ -47,9 +47,8 @@ public class AdminActionJpaDao implements AdminActionDao {
 
     @Override
     public Page<AdminAction> findByCriteria(final AdminActionCriteria criteria) {
-        final AdminActionType       actionType     = criteria.getActionType();
-        final AdminActionTargetType targetType     = criteria.getTargetType();
-        final LocalDate             fromDate       = criteria.getFromDate();
+        final AdminActionType actionType    = criteria.getActionType();
+        final LocalDate       fromDate      = criteria.getFromDate();
         final LocalDate             toDate         = criteria.getToDate();
         final int                   pageNumber     = criteria.getPageNumber();
         final int                   pageSize       = criteria.getPageSize();
@@ -60,14 +59,13 @@ public class AdminActionJpaDao implements AdminActionDao {
 
         final StringBuilder where = new StringBuilder(" WHERE 1 = 1");
         if (actionType != null) where.append(" AND a.actionType = :actionType");
-        if (targetType != null) where.append(" AND a.targetType = :targetType");
         if (fromDate   != null) where.append(" AND a.createdAt >= :fromDateTime");
         if (toDate     != null) where.append(" AND a.createdAt <= :toDateTime");
         if (hasActorQuery)      where.append(" AND LOWER(a.adminUser.email) LIKE :actorQuery ESCAPE '\\'");
 
         final TypedQuery<Long> countQuery = em.createQuery(
                 "SELECT COUNT(a) FROM AdminAction a" + where, Long.class);
-        bindParams(countQuery, actionType, targetType, fromDate, toDate, escapedActorQuery);
+        bindParams(countQuery, actionType, fromDate, toDate, escapedActorQuery);
 
         final Long total = countQuery.getSingleResult();
         final long totalCount = total != null ? total : 0L;
@@ -84,7 +82,7 @@ public class AdminActionJpaDao implements AdminActionDao {
         final TypedQuery<Long> idsQuery = em.createQuery(
                 "SELECT a.id FROM AdminAction a" + where + " ORDER BY a.createdAt DESC, a.id DESC",
                 Long.class);
-        bindParams(idsQuery, actionType, targetType, fromDate, toDate, escapedActorQuery);
+        bindParams(idsQuery, actionType, fromDate, toDate, escapedActorQuery);
         idsQuery.setFirstResult((clampedPage - 1) * pageSize).setMaxResults(pageSize);
         final List<Long> ids = idsQuery.getResultList();
 
@@ -104,12 +102,10 @@ public class AdminActionJpaDao implements AdminActionDao {
 
     private static void bindParams(final TypedQuery<?> q,
                                    final AdminActionType actionType,
-                                   final AdminActionTargetType targetType,
                                    final LocalDate fromDate,
                                    final LocalDate toDate,
                                    final String escapedActorQuery) {
         if (actionType != null)        q.setParameter("actionType",   actionType);
-        if (targetType != null)        q.setParameter("targetType",   targetType);
         if (fromDate   != null)        q.setParameter("fromDateTime", fromDate.atStartOfDay());
         if (toDate     != null)        q.setParameter("toDateTime",   LocalDateTime.of(toDate, LocalTime.MAX));
         if (escapedActorQuery != null) q.setParameter("actorQuery",   escapedActorQuery.toLowerCase());

@@ -22,7 +22,6 @@
 <spring:message code="admin.actions.column.target" var="colTarget"/>
 <spring:message code="admin.actions.column.reason" var="colReason"/>
 <spring:message code="admin.actions.filter.actionType"             var="filterActionTypeLabel"/>
-<spring:message code="admin.actions.filter.targetType"             var="filterTargetTypeLabel"/>
 <spring:message code="admin.actions.filter.actorQuery"             var="filterActorQueryLabel"/>
 <spring:message code="admin.actions.filter.actorQuery.placeholder" var="filterActorQueryPlaceholder"/>
 <spring:message code="admin.actions.filter.dateRange"              var="filterDateRangeLabel"/>
@@ -65,7 +64,6 @@
         <c:set var="isExactDate"   value="${filterFromDate != null and filterToDate != null and filterFromDate eq filterToDate}"/>
         <c:set var="activeFilterCount" value="0"/>
         <c:if test="${not empty filterActionType}"> <c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
-        <c:if test="${not empty filterTargetType}"> <c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
         <c:if test="${not empty filterActorQuery}"> <c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
         <c:if test="${hasDateFilter}">              <c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
 
@@ -103,21 +101,6 @@
                             <option value="<c:out value='${at}'/>"
                                 <c:if test="${filterActionType == at.toString()}">selected</c:if>>
                                 <c:out value="${atLabel}"/>
-                            </option>
-                        </c:forEach>
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label for="filterTargetType" class="form-label small fw-semibold">
-                        <c:out value="${filterTargetTypeLabel}"/>
-                    </label>
-                    <select id="filterTargetType" name="targetType" class="form-select form-select-sm">
-                        <option value=""><c:out value="${filterAllLabel}"/></option>
-                        <c:forEach var="tt" items="${targetTypeOptions}">
-                            <spring:message code="admin.action.target-type.${tt}" var="ttLabel"/>
-                            <option value="<c:out value='${tt}'/>"
-                                <c:if test="${filterTargetType == tt.toString()}">selected</c:if>>
-                                <c:out value="${ttLabel}"/>
                             </option>
                         </c:forEach>
                     </select>
@@ -187,16 +170,6 @@
                             <i class="bi bi-shield-check" aria-hidden="true"></i><c:out value="${chipActionType}"/>
                             <button type="button" class="admin-filter-chip__remove" data-clear-filter="actionType"
                                     aria-label="${chipActionTypeRemove}" title="${chipActionTypeRemove}"><i class="bi bi-x" aria-hidden="true"></i></button>
-                        </span>
-                    </c:if>
-                    <c:if test="${not empty filterTargetType}">
-                        <spring:message code="admin.action.target-type.${filterTargetType}" var="chipTargetTypeVal"/>
-                        <spring:message code="admin.actions.filters.chip.targetType" arguments="${chipTargetTypeVal}" var="chipTargetType"/>
-                        <spring:message code="admin.actions.filters.chip.remove" arguments="${chipTargetType}" var="chipTargetTypeRemove"/>
-                        <span class="admin-filter-chip" data-filter-chip>
-                            <i class="bi bi-crosshair" aria-hidden="true"></i><c:out value="${chipTargetType}"/>
-                            <button type="button" class="admin-filter-chip__remove" data-clear-filter="targetType"
-                                    aria-label="${chipTargetTypeRemove}" title="${chipTargetTypeRemove}"><i class="bi bi-x" aria-hidden="true"></i></button>
                         </span>
                     </c:if>
                     <c:if test="${hasDateFilter}">
@@ -371,7 +344,6 @@
         <c:if test="${not empty actionsPage.content and actionsPage.totalPages gt 1}">
             <c:url var="paginationBase" value="/admin/actions">
                 <c:if test="${not empty filterActionType}"><c:param name="actionType" value="${filterActionType}"/></c:if>
-                <c:if test="${not empty filterTargetType}"><c:param name="targetType" value="${filterTargetType}"/></c:if>
                 <c:if test="${not empty filterActorQuery}"><c:param name="actorQuery"  value="${filterActorQuery}"/></c:if>
                 <c:if test="${filterFromDate != null}">    <c:param name="fromDate"    value="${filterFromDate}"/></c:if>
                 <c:if test="${filterToDate != null}">      <c:param name="toDate"      value="${filterToDate}"/></c:if>
@@ -390,7 +362,6 @@ window.initAdminFilters({
     calendarId:  "filterActionsDateRange",
     clearMap: {
         actionType: "filterActionType",
-        targetType: "filterTargetType",
         actorQuery: "filterActorQuery"
     },
     watchInputs: ["actorQuery"]

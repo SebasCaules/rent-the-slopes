@@ -422,12 +422,9 @@
   font-weight: 500;
 }
 
-.publish-field__error {
-  margin: 0.42rem 0 0;
-  font-size: 0.82rem;
-  line-height: 1.35;
-  color: #b42318;
-}
+/* NOTE: the base .publish-field__error rule lives in the globally-loaded forms.css
+   so the validation message is red on every page that uses <paw:text-input>, not
+   only the ones that load publish.css. Only the --upload modifier is page-specific. */
 
 .publish-field__request-chip {
   display: inline-flex;
@@ -960,10 +957,6 @@ textarea.publish-field__control {
 .publish-field__control.form-select option {
   color: var(--color-text);
   background-color: var(--color-surface);
-}
-
-.publish-field__error {
-  color: var(--color-danger);
 }
 
 .publish-upload-shell--error {

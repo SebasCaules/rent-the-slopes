@@ -12,6 +12,22 @@
   color: var(--color-danger-text, #b91c1c);
 }
 
+/* The shared <paw:text-input> tag renders every Spring <form:errors> message as
+   <p class="publish-field__error">. The canonical rule MUST live here in the
+   globally-loaded forms.css (not in the page-specific publish.css) so the error
+   text is red on EVERY page that uses the component — including the auth pages
+   (login, reset-password, reactivate-account) and admin pages that load the global
+   stylesheets but NOT publish.css. Without this it falls back to the default <p>
+   color (black). Same rationale as the live password-rules checklist and the
+   char-counter chip below. Scoped overrides (.modal-content / .admin-report-section
+   / #profilePasswordModal) only tweak layout and layer on top of this base. */
+.publish-field__error {
+  margin: 0.42rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--color-danger-text, #b91c1c);
+}
+
 /* ---------------- FORM FIELDS ---------------- */
 
 .form-label {

@@ -19,7 +19,6 @@ import javax.persistence.PersistenceContext;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -436,53 +435,67 @@ public class RentJpaDao implements RentDao {
         return sum != null ? sum : BigDecimal.ZERO;
     }
 
+    // FINISHED-status names as plain strings, for native queries whose status column stores enum.name().
+    private static List<String> finishedStatusNames() {
+        return RentStatus.valuesForDashboardCategory(RentDashboardCategory.FINISHED)
+                .stream().map(RentStatus::name).collect(Collectors.toList());
+    }
+
     @Override
     public Map<YearMonth, BigDecimal> sumRevenueByProductPerMonth(final Long productId, final LocalDate since) {
-        final List<Object[]> rows = em.createQuery(
-                "SELECT r.block.blockTo, r.totalPrice FROM Rent r " +
-                "WHERE r.product.id = :pid AND r.status IN :statuses AND r.block.blockTo >= :since",
-                Object[].class)
+        // H-12/H-14: aggregate the revenue per (year, month) in SQL. Java only maps each already-summed
+        // row to a YearMonth key — no per-rent materialization + merge loop.
+        @SuppressWarnings("unchecked")
+        final List<Object[]> rows = em.createNativeQuery(
+                "SELECT EXTRACT(YEAR FROM b.block_to), EXTRACT(MONTH FROM b.block_to), SUM(r.total_price) " +
+                "FROM rents r JOIN blocks b ON r.block_id = b.id " +
+                "WHERE r.product_id = :pid AND r.status IN :statuses AND b.block_to >= :since " +
+                "GROUP BY EXTRACT(YEAR FROM b.block_to), EXTRACT(MONTH FROM b.block_to)")
                 .setParameter("pid", productId)
-                .setParameter("statuses", RentStatus.valuesForDashboardCategory(RentDashboardCategory.FINISHED))
+                .setParameter("statuses", finishedStatusNames())
                 .setParameter("since", since)
                 .getResultList();
         final Map<YearMonth, BigDecimal> result = new HashMap<>();
         for (final Object[] row : rows) {
-            final YearMonth ym = YearMonth.from((LocalDate) row[0]);
-            result.merge(ym, (BigDecimal) row[1], BigDecimal::add);
+            result.put(YearMonth.of(((Number) row[0]).intValue(), ((Number) row[1]).intValue()),
+                    (BigDecimal) row[2]);
         }
         return result;
     }
 
     @Override
     public Set<YearMonth> findMonthsWithCompletedRents(final Long productId) {
-        final List<LocalDate> dates = em.createQuery(
-                "SELECT r.block.blockTo FROM Rent r " +
-                "WHERE r.product.id = :pid AND r.status IN :statuses",
-                LocalDate.class)
+        // H-14: DISTINCT (year, month) pairs in SQL; Java only maps rows to YearMonth keys.
+        @SuppressWarnings("unchecked")
+        final List<Object[]> rows = em.createNativeQuery(
+                "SELECT DISTINCT EXTRACT(YEAR FROM b.block_to), EXTRACT(MONTH FROM b.block_to) " +
+                "FROM rents r JOIN blocks b ON r.block_id = b.id " +
+                "WHERE r.product_id = :pid AND r.status IN :statuses")
                 .setParameter("pid", productId)
-                .setParameter("statuses", RentStatus.valuesForDashboardCategory(RentDashboardCategory.FINISHED))
+                .setParameter("statuses", finishedStatusNames())
                 .getResultList();
         final Set<YearMonth> result = new HashSet<>();
-        for (final LocalDate d : dates) result.add(YearMonth.from(d));
+        for (final Object[] row : rows) {
+            result.add(YearMonth.of(((Number) row[0]).intValue(), ((Number) row[1]).intValue()));
+        }
         return result;
     }
 
     @Override
     public Optional<Double> avgRentDurationDaysByProduct(final Long productId) {
-        final List<Object[]> rows = em.createQuery(
-                "SELECT r.block.blockFrom, r.block.blockTo FROM Rent r " +
-                "WHERE r.product.id = :pid AND r.status IN :statuses",
-                Object[].class)
+        // H-12: AVG of the inclusive day span (block_to - block_from + 1) computed in SQL, instead of
+        // materializing every rent and averaging in Java. PostgreSQL returns an integer from DATE
+        // subtraction directly; HSQLDB (sql.syntax_pgs=true) returns an INTERVAL, so the explicit
+        // CAST(... AS INTEGER) coerces it to a day count and is a harmless no-op on PostgreSQL. AVG over
+        // no rows is NULL -> Optional.empty().
+        final Object avg = em.createNativeQuery(
+                "SELECT AVG(CAST(b.block_to - b.block_from AS INTEGER) + 1) FROM rents r " +
+                "JOIN blocks b ON r.block_id = b.id " +
+                "WHERE r.product_id = :pid AND r.status IN :statuses")
                 .setParameter("pid", productId)
-                .setParameter("statuses", RentStatus.valuesForDashboardCategory(RentDashboardCategory.FINISHED))
-                .getResultList();
-        if (rows.isEmpty()) return Optional.empty();
-        final double avg = rows.stream()
-                .mapToLong(row -> ChronoUnit.DAYS.between((LocalDate) row[0], (LocalDate) row[1]) + 1)
-                .average()
-                .getAsDouble();
-        return Optional.of(avg);
+                .setParameter("statuses", finishedStatusNames())
+                .getSingleResult();
+        return avg == null ? Optional.empty() : Optional.of(((Number) avg).doubleValue());
     }
 
     @Override
@@ -520,15 +533,17 @@ public class RentJpaDao implements RentDao {
 
     @Override
     public long countRepeatRenters(final Long productId) {
-        return em.createQuery(
-                "SELECT r.renter.id FROM Rent r " +
-                "WHERE r.product.id = :pid AND r.status IN :statuses " +
-                "GROUP BY r.renter.id HAVING COUNT(r) >= 2",
-                Long.class)
+        // H-13: count renters with >= 2 FINISHED rents entirely in SQL (COUNT over the grouped subquery),
+        // instead of materializing the grouped renter ids and calling List.size() in Java.
+        final Number count = (Number) em.createNativeQuery(
+                "SELECT COUNT(*) FROM (" +
+                "SELECT r.renter_id FROM rents r " +
+                "WHERE r.product_id = :pid AND r.status IN :statuses " +
+                "GROUP BY r.renter_id HAVING COUNT(*) >= 2) t")
                 .setParameter("pid", productId)
-                .setParameter("statuses", RentStatus.valuesForDashboardCategory(RentDashboardCategory.FINISHED))
-                .getResultList()
-                .size();
+                .setParameter("statuses", finishedStatusNames())
+                .getSingleResult();
+        return count.longValue();
     }
 
     @Override

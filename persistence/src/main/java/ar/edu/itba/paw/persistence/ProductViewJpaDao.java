@@ -117,17 +117,21 @@ public class ProductViewJpaDao implements ProductViewDao {
 
     @Override
     public Map<YearMonth, Long> sumViewsByProductPerMonth(final Long productId, final LocalDateTime since) {
-        final List<Object[]> rows = em.createQuery(
-                "SELECT pv.lastViewedAt, pv.viewCount FROM ProductView pv " +
-                "WHERE pv.product.id = :pid AND pv.lastViewedAt >= :since",
-                Object[].class)
+        // H-15: SUM(view_count) grouped by (year, month) in SQL; Java only maps each pre-aggregated row
+        // to a YearMonth key — no per-row materialization + merge loop.
+        @SuppressWarnings("unchecked")
+        final List<Object[]> rows = em.createNativeQuery(
+                "SELECT EXTRACT(YEAR FROM pv.last_viewed_at), EXTRACT(MONTH FROM pv.last_viewed_at), SUM(pv.view_count) " +
+                "FROM product_views pv " +
+                "WHERE pv.product_id = :pid AND pv.last_viewed_at >= :since " +
+                "GROUP BY EXTRACT(YEAR FROM pv.last_viewed_at), EXTRACT(MONTH FROM pv.last_viewed_at)")
                 .setParameter("pid", productId)
                 .setParameter("since", since)
                 .getResultList();
         final Map<YearMonth, Long> result = new HashMap<>();
         for (final Object[] row : rows) {
-            final YearMonth ym = YearMonth.from(((LocalDateTime) row[0]).toLocalDate());
-            result.merge(ym, ((Number) row[1]).longValue(), Long::sum);
+            result.put(YearMonth.of(((Number) row[0]).intValue(), ((Number) row[1]).intValue()),
+                    ((Number) row[2]).longValue());
         }
         return result;
     }

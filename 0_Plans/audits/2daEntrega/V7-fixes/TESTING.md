@@ -4,7 +4,7 @@
 > Cada fix lista **cómo probarlo** (manual y/o automático). Comandos siempre desde la raíz del repo.
 > Análisis frontend siempre contra `localhost:8080` (nunca pawserver).
 
-**Bloques cubiertos hasta ahora:** B · E · C · H
+**Bloques cubiertos hasta ahora:** B · E · C · H · G
 
 ---
 
@@ -172,3 +172,39 @@ mvn test -pl services -am -Dtest=RentServiceImplTest -Dsurefire.failIfNoSpecifie
 1. **Happy path** — Crear una reserva, aprobarla, iniciar/aceptar pago, etc.: cada acción sigue mandando su mail (revisar el log `INFO`/SMTP). El mail llega **después** de que la operación commitea.
 2. **Rollback no manda mail** — Forzar un fallo después de la mutación pero antes del commit (p. ej. simular una excepción en una capa posterior dentro del mismo `@Transactional`): el mail **no** debe salir. Antes del fix sí salía.
 3. **Cron** — Correr el job de recordatorios/auto-expire: los mails salen al commitear el job; si el job falla a mitad, ninguna iteración manda mail (y se reintenta en el próximo tick sin doble-envío).
+
+---
+
+## Bloque G — `Fix: H-12 H-13 H-14 H-15` (agregaciones de stats Java → SQL)
+
+### Qué cambió
+
+Cinco métodos de stats materializaban filas y agregaban en Java (streams/`merge`/`.size()`). Ahora agregan en SQL nativo; el Java solo mapea las filas ya agregadas a las keys del modelo (`YearMonth`). Contratos y consumidor (`ProductStatisticsServiceImpl`) **sin cambios** — mismas firmas y retornos.
+
+- **H-12** `RentJpaDao.avgRentDurationDaysByProduct` → `AVG(CAST(b.block_to - b.block_from AS INTEGER) + 1)` con `JOIN blocks`. PostgreSQL devuelve un entero de la resta de DATE directamente; HSQLDB (`sql.syntax_pgs=true`) devuelve un `INTERVAL`, así que el `CAST(... AS INTEGER)` explícito lo coacciona a un conteo de días — y es un no-op inofensivo en PostgreSQL. `AVG` sobre cero filas es `NULL` → `Optional.empty()`. (La forma sin CAST tiraba `incompatible data types in combination` en HSQLDB — confirmado y corregido con el CAST que sugería el plan.)
+- **H-13** `RentJpaDao.countRepeatRenters` → `SELECT COUNT(*) FROM (… GROUP BY renter_id HAVING COUNT(*) >= 2) t`. El `GROUP BY`/`HAVING` ya estaba en SQL; lo que se va es el `List.size()` en Java.
+- **H-14** `RentJpaDao.sumRevenueByProductPerMonth` + `findMonthsWithCompletedRents` → `EXTRACT(YEAR/MONTH FROM b.block_to)` + `SUM(r.total_price)` con `GROUP BY` (y `DISTINCT` para los meses). El bucket por mes lo hace SQL; Java arma el `YearMonth` desde `(year, month)` ya agrupados.
+- **H-15** `ProductViewJpaDao.sumViewsByProductPerMonth` → ídem con `SUM(pv.view_count)` sobre `last_viewed_at`.
+- Status `IN`: se bindea la lista de `.name()` (mismo patrón ya usado en `getRentsAsRenter`). Helper privado `finishedStatusNames()` en `RentJpaDao`.
+- Limpieza: import `ChronoUnit` quitado de `RentJpaDao` (ya no se usa).
+
+### Archivos tocados
+
+- `persistence/.../RentJpaDao.java` (4 métodos a SQL nativo + helper `finishedStatusNames`, −import)
+- `persistence/.../ProductViewJpaDao.java` (1 método a SQL nativo)
+
+### Tests automáticos
+
+```bash
+mvn test -pl persistence -am -Dtest='RentJpaDaoTest,ProductViewJpaDaoTest' -Dsurefire.failIfNoSpecifiedTests=false
+# o build completo:
+mvn test    # 898 tests, 0 fallos
+```
+
+- Cada método ya tenía cobertura read positiva **y** negativa contra `populator.sql` (`testSumRevenueByProductPerMonthWhen{Has,No}…`, `testFindMonthsWithCompletedRentsWhen{Has,No}…`, `testAvgRentDurationDaysByProductWhen{Has,No}…`, `testCountRepeatRentersWhen{Some,No}…`, `testSumViewsByProductPerMonthWhen{Has,No}…`). Como las firmas/retornos no cambiaron, esos tests validan el refactor a SQL sin necesidad de tests nuevos.
+- **Portabilidad:** la suite corre contra HSQLDB en modo `sql.syntax_pgs=true`. `EXTRACT(YEAR/MONTH …)`, `SUM`, `COUNT` y `COUNT(*)` sobre subquery son estándar (válidos en PostgreSQL y HSQLDB). El único punto sensible (resta de fechas en H-12) quedó cubierto por el `CAST` y verificado por los 2 tests de `avgRentDuration`.
+
+### Prueba manual (localhost)
+
+1. Abrir la página de estadísticas de un producto con varias reservas finalizadas (`/products/{id}/stats`): el promedio de duración, el revenue mensual, los meses con reservas, los repeat renters y las vistas mensuales deben coincidir con los valores esperados (mismos números que antes del refactor — es equivalencia, no cambio de comportamiento).
+2. Producto sin reservas finalizadas / sin vistas: las secciones muestran sus estados vacíos (promedio ausente, mapas vacíos, 0 repeat renters).

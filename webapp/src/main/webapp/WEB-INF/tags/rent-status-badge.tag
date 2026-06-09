@@ -33,11 +33,6 @@
         <c:set var="badgeKey"      value="rent.status.badge.payment-cancelled" />
         <c:set var="badgeIcon"     value="bi-x-circle" />
     </c:when>
-    <c:when test="${status.name() == 'PAYMENT_EXPIRED'}">
-        <c:set var="badgeModifier" value="payment-expired" />
-        <c:set var="badgeKey"      value="rent.status.badge.payment-expired" />
-        <c:set var="badgeIcon"     value="bi-clock-history" />
-    </c:when>
     <c:when test="${status.name() == 'PAYMENT_ACCEPTANCE_EXPIRED'}">
         <c:set var="badgeModifier" value="payment-expired" />
         <c:set var="badgeKey"      value="rent.status.badge.payment-acceptance-expired" />

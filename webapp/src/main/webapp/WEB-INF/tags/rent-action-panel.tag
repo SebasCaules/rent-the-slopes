@@ -284,7 +284,7 @@
                                 </div>
                             </div>
                         </c:when>
-                        <c:when test="${rentStatus == 'EXPIRED' or rentStatus == 'PAYMENT_EXPIRED'}">
+                        <c:when test="${rentStatus == 'EXPIRED'}">
                             <div class="status-card status-card--rejected">
                                 <div class="status-card__icon"><i class="bi bi-clock-history"></i></div>
                                 <div>
@@ -650,7 +650,7 @@
                                 </div>
                             </div>
                         </c:when>
-                        <c:when test="${rentStatus == 'EXPIRED' or rentStatus == 'PAYMENT_EXPIRED'}">
+                        <c:when test="${rentStatus == 'EXPIRED'}">
                             <div class="status-card status-card--rejected">
                                 <div class="status-card__icon"><i class="bi bi-clock-history"></i></div>
                                 <div>

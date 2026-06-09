@@ -75,6 +75,16 @@ public class RentServiceImpl implements RentService{
                     RentStatus.PAYMENT_ACCEPTED, RentStatus.RETURN_PENDING,
                     RentStatus.RETURNED, RentStatus.RETURN_LATE));
 
+    // H-78/H-79 — SSOT for the daily auto-expire job (Paso 1 of sendUpcomingRentReminders).
+    // A rent that never reached PAYMENT_ACCEPTED by its block_from is auto-expired. This is the
+    // SINGLE source for both the query that selects candidates and the expiredStateFor switch that
+    // maps each candidate to its terminal state — they must stay in lockstep. Idempotency by
+    // construction: every transition leaves this set (PENDING/APPROVED -> EXPIRED,
+    // PAYMENT_PENDING -> PAYMENT_ACCEPTANCE_EXPIRED; none of those targets are in AUTO_EXPIRABLE),
+    // so the next tick's query never re-selects an already-expired rent.
+    private static final List<RentStatus> AUTO_EXPIRABLE = List.of(
+            RentStatus.PENDING, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING);
+
     private final RentDao rentDao;
     private final BlockService blockService;
     private final ProductService productService;
@@ -384,10 +394,10 @@ public class RentServiceImpl implements RentService{
         LOGGER.info("Daily rent reminders job started target={}", target);
 
         // Paso 1 — auto-expirar reservas no firmes (no llegaron a PAYMENT_ACCEPTED).
-        final List<RentStatus> nonFinal = Arrays.asList(
-                RentStatus.PENDING, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING);
+        // AUTO_EXPIRABLE es el SSOT del set: la misma lista alimenta esta query y el switch de
+        // expiredStateFor (ver constante arriba para la nota de idempotencia).
         int expired = 0;
-        final List<Rent> toExpire = rentDao.findRentsByStatusesAndBlockFrom(nonFinal, target);
+        final List<Rent> toExpire = rentDao.findRentsByStatusesAndBlockFrom(AUTO_EXPIRABLE, target);
         final Map<Long, User> expireProviders = providersByIdFor(toExpire);
         for (final Rent rent : toExpire) {
             try {
@@ -477,6 +487,9 @@ public class RentServiceImpl implements RentService{
         return new RentReminderSummary(expired, reminders, returnReminders, returnLate);
     }
 
+    // Maps an AUTO_EXPIRABLE rent to its terminal state. The switch covers exactly the AUTO_EXPIRABLE
+    // set; the default throw is a fail-fast guard — it can only fire if the cron query and this switch
+    // ever drift apart (they share AUTO_EXPIRABLE precisely to prevent that).
     private static RentStatus expiredStateFor(final RentStatus current) {
         switch (current) {
             case PENDING:
@@ -762,7 +775,6 @@ public class RentServiceImpl implements RentService{
                 n1 = ProgressNodeState.DONE; c1 = true; n2 = ProgressNodeState.DONE; c2 = true;
                 n3 = ProgressNodeState.ERROR; break;
             case PAYMENT_CANCELLED:
-            case PAYMENT_EXPIRED:
             case PAYMENT_ACCEPTANCE_EXPIRED:
             case EXPIRED:
                 n1 = ProgressNodeState.DONE; c1 = true; n2 = ProgressNodeState.DONE; c2 = true;

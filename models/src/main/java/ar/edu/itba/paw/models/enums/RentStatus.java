@@ -12,7 +12,6 @@ public enum RentStatus implements HasSlug, HasMessageCode {
     PAYMENT_PENDING("payment-pending", RentDashboardCategory.ACTIVE),
     PAYMENT_ACCEPTED("payment-accepted", RentDashboardCategory.FINISHED),
     PAYMENT_CANCELLED("payment-cancelled", RentDashboardCategory.REJECTED),
-    PAYMENT_EXPIRED("payment-expired", RentDashboardCategory.EXPIRED),
     EXPIRED("expired", RentDashboardCategory.EXPIRED),
     PAYMENT_ACCEPTANCE_EXPIRED("payment-acceptance-expired", RentDashboardCategory.EXPIRED),
     RETURN_PENDING("return-pending", RentDashboardCategory.ACTIVE),

@@ -158,7 +158,7 @@ INSERT INTO rents (id, product_id, block_id, renter_id, status, total_price, cur
     (17, 28, 9, 6, 'APPROVED', 100.00, 'ARS'),
     (18, 29, 10, 4, 'REJECTED', 100.00, 'ARS'),
     (19, 30, 11, 4, 'PAYMENT_CANCELLED', 100.00, 'ARS'),
-    (20, 31, 12, 4, 'PAYMENT_EXPIRED', 100.00, 'ARS'),
+    (20, 31, 12, 4, 'EXPIRED', 100.00, 'ARS'),
     (21, 32, 13, 4, 'EXPIRED', 100.00, 'ARS'),
     (22, 33, 14, 4, 'PAYMENT_ACCEPTANCE_EXPIRED', 100.00, 'ARS'),
     (23, 34, 15, 4, 'APPROVED', 100.00, 'ARS'),

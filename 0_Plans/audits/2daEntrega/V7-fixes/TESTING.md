@@ -4,7 +4,7 @@
 > Cada fix lista **cómo probarlo** (manual y/o automático). Comandos siempre desde la raíz del repo.
 > Análisis frontend siempre contra `localhost:8080` (nunca pawserver).
 
-**Bloques cubiertos hasta ahora:** B
+**Bloques cubiertos hasta ahora:** B · E · C
 
 ---
 
@@ -62,3 +62,79 @@ mvn test -pl services -Dtest=BlockServiceImplTest
 2. Como provider, ir a **gestionar pausas** de un producto (`/products/{id}/pauses`): las pausas manuales se listan igual que antes y se pueden crear/borrar.
 3. Crear una pausa manual que pise una reserva activa → debe rechazar con conflicto (esa regla ya pasaba por `RentService.hasConflictingRent` y no cambió).
 4. Verificación de regresión: una reserva CANCELLED/REJECTED **no** bloquea el calendario (igual que antes).
+
+---
+
+## Bloque E — `Fix: H-30 H-32 H-48` (modal quote · sizeless desde server · skip special==default)
+
+### Qué cambió
+
+- **H-30** — `modal.tag` recomputaba el total de la reserva en JS (`modalEffectiveAmount`/`modalQuoteRange`). Ahora, al confirmar fechas, hace `fetch` al endpoint ya existente `GET /products/{id}/quote` (URL inyectada por JSP en `data-quote-url`) y renderiza total + desglose desde el JSON; se borró el cálculo local. Un guard de secuencia descarta respuestas de un request viejo. El símbolo de moneda sale de un `data-attr` renderizado por JSP (prepara H-64). **No se tocó `calendar-shared.js`** (Tiago).
+- **H-32** — `publish-form.js` hardcodeaba `SIZELESS_GROUPS = ['EQUIPMENT','ACCESSORIES']`. Ahora el server agrega `sizelessGroups` (derivado de `Category.usesSize()`) al config JSON vía `PublicationFormOptionsHelper.buildSizelessGroups`; el JS lee `config.sizelessGroups`. SSOT en el enum, no en el JS.
+- **H-48** — Dedup autoritativo server-side: en `ProductServiceImpl` (`createProductShell` + `updateProduct`) se saltean los special prices cuyo amount == precio default vigente (no-op), **antes** de los loops de persistencia, preservando la semántica de tombstones. El modal JS queda solo como UX de confirmación.
+
+### Archivos tocados
+
+- `webapp/.../WEB-INF/tags/modal.tag` (H-30)
+- `webapp/.../util/PublicationFormOptionsHelper.java` (H-32)
+- `webapp/.../assets/js/publish-form.js` (H-32)
+- `services/.../ProductServiceImpl.java` (H-48)
+- `services/src/test/.../ProductServiceImplTest.java` (H-48: +2 tests)
+
+### Tests automáticos
+
+```bash
+mvn test -pl services -am -Dtest=ProductServiceImplTest -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+- `testCreateProductWhenSpecialPriceEqualsDefaultSkipsIt` y `testUpdateProductWhenSubmittedSpecialEqualsNewDefaultSkipsIt` — usan strict-stubs como assert implícito (si el special se persistiera, el stub no-usado haría fallar el test).
+
+### Prueba manual (localhost)
+
+1. **H-30** — Abrir el detalle de un producto, elegir un rango de fechas en el modal. El total mostrado debe coincidir con el quote del server (probar un rango que cruce un precio especial: el total refleja el desglose por segmento, no un precio plano). Cambiar las fechas rápido varias veces: nunca queda pegado un total de un rango anterior.
+2. **H-32** — En publicar/editar, seleccionar una categoría sin talle (EQUIPMENT/ACCESSORIES): el selector de talles se oculta/deshabilita igual que antes (ahora la lista viene del server).
+3. **H-48** — Publicar/editar un producto cargando un precio especial con el **mismo** monto que el default vigente: no se persiste una fila de special redundante (verificable en la tabla `prices`).
+
+---
+
+## Bloque C — `Fix: H-76 H-78 H-79` (eliminar PAYMENT_EXPIRED · SSOT auto-expirable)
+
+### Qué cambió
+
+- **H-76** — `PAYMENT_EXPIRED` era un estado huérfano: ninguna transición lo escribía (los flujos `expirePayment`/`expireRent` ya no existen). Se elimina por completo:
+  - `models/.../RentStatus.java`: se quita el valor. `valuesForDashboardCategory` no necesita cambio (itera sobre `values()`); se actualiza el comentario de `RentDashboardCategory` (bucket EXPIRED).
+  - `RentServiceImpl.computeProgressBar`: se quita el `case PAYMENT_EXPIRED` (caía en el mismo grupo terminal que `EXPIRED`/`PAYMENT_CANCELLED`).
+  - Vistas: `rent-status-badge.tag` (se borra la rama; `PAYMENT_ACCEPTANCE_EXPIRED` sigue reusando el modificador CSS `payment-expired`), `rent-action-panel.tag` (2 condiciones `or PAYMENT_EXPIRED` simplificadas), `manage.jsp` (rama tip4, var huérfana `step4PaymentExpiredText`, snapshot block, comentario).
+  - i18n: 5 keys × 3 locales eliminadas (`enum.rent-status.payment-expired`, `manage.step4.panel.payment_expired`, `rent.status.badge.payment-expired`, `rentCard.outcome.payment-expired.{renter,provider}`). Las `rentCard.outcome.*` se resolvían dinámicamente por slug (`rent-card.tag:117`), así que sin el valor del enum quedan huérfanas.
+  - Schema/datos: `schema.sql` (HSQLDB test) saca el valor del `CHECK chk_rent_status`; **migración `V58__drop_payment_expired_status.sql`** (forward-only) hace `UPDATE rents SET status='EXPIRED' WHERE status='PAYMENT_EXPIRED'` + recrea el constraint sin el valor. Las migraciones aplicadas V2/V9/V28 **no se tocan**.
+  - Fixtures: rent 20 (producto 31) pasa de `PAYMENT_EXPIRED` → `EXPIRED` en `populator.sql` y `test.sql` (mismo dashboard category, mismo resultado en los tests). Se elimina el test redundante `testFindBlocksByProductAndStatusesWhenBlockHasPaymentExpiredRentReturnsEmpty` + su constante (el caso EXPIRED ya lo cubre producto 32).
+- **H-78/H-79** — SSOT del set auto-expirable del cron: constante `AUTO_EXPIRABLE = List.of(PENDING, APPROVED, PAYMENT_PENDING)` en `RentServiceImpl`, usada por la query del cron (Paso 1) y documentada en lockstep con el switch de `expiredStateFor` (que cubre exactamente ese set; el `default: throw` queda como fail-fast). Comentario explícito de idempotencia: toda transición sale del set (los destinos `EXPIRED`/`PAYMENT_ACCEPTANCE_EXPIRED` no están en `AUTO_EXPIRABLE`), por eso el cron no reprocesa.
+
+### Archivos tocados
+
+- `models/.../enums/RentStatus.java` · `models/.../enums/RentDashboardCategory.java`
+- `services/.../RentServiceImpl.java`
+- `persistence/src/main/resources/db/migration/V58__drop_payment_expired_status.sql` (nuevo)
+- `persistence/src/test/resources/schema.sql` · `populator.sql` · `test.sql`
+- `persistence/src/test/.../RentJpaDaoTest.java` (−1 test, −1 constante)
+- `webapp/.../tags/rent-status-badge.tag` · `rent-action-panel.tag`
+- `webapp/.../views/rent/manage.jsp`
+- `webapp/.../i18n/messages.properties` · `messages_en.properties` · `messages_fr.properties`
+
+### Tests automáticos
+
+```bash
+mvn test                      # build completo en reactor: 898 tests, 0 fallos
+# o focalizado:
+mvn test -pl persistence -am -Dtest='RentJpaDaoTest,BlockJpaDaoTest' -Dsurefire.failIfNoSpecifiedTests=false
+mvn test -pl services    -am -Dtest='RentServiceImplTest,ProductStatisticsServiceImplTest' -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+- Suite completa: **898 tests, 0 failures / 0 errors / 0 skipped**. `RentJpaDaoTest` 77 (−1), `RentServiceImplTest` 82, `ProductStatisticsServiceImplTest` 4.
+- El cambio de schema + fixtures se valida en cada test de persistencia: si el `CHECK` o el populator quedaran inconsistentes, todos los tests de DAO fallarían al cargar `schema.sql`.
+
+### Prueba manual (localhost)
+
+1. **Regresión de display** — Abrir una reserva en estado terminal `EXPIRED` y otra `PAYMENT_ACCEPTANCE_EXPIRED` en `/rents/{id}/manage`: el badge, la barra de progreso (paso 4 en error) y el panel de acción se renderizan igual que antes; el badge de `PAYMENT_ACCEPTANCE_EXPIRED` conserva su estilo (reusa el modificador CSS `payment-expired`).
+2. **Cron auto-expire** — Una reserva `PENDING`/`APPROVED` cuyo `block_from` es mañana se auto-expira a `EXPIRED`; una `PAYMENT_PENDING` a `PAYMENT_ACCEPTANCE_EXPIRED`. Correr el job dos veces seguidas no la vuelve a tocar (idempotente: el destino no está en `AUTO_EXPIRABLE`).
+3. **Migración (deploy)** — En una BD con filas `PAYMENT_EXPIRED` legacy, aplicar V58 las convierte a `EXPIRED` y el nuevo `CHECK` rechaza inserts con el valor viejo.

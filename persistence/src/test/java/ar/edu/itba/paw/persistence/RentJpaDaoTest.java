@@ -90,7 +90,6 @@ public class RentJpaDaoTest {
     private static final Long PAYMENT_ACCEPTED_RENT_PRODUCT_ID = 25L;
     private static final Long REJECTED_RENT_PRODUCT_ID = 29L;
     private static final Long PAYMENT_CANCELLED_RENT_PRODUCT_2_ID = 30L;
-    private static final Long PAYMENT_EXPIRED_RENT_PRODUCT_ID = 31L;
     private static final Long EXPIRED_RENT_PRODUCT_ID = 32L;
     private static final Long PAYMENT_ACCEPTANCE_EXPIRED_RENT_PRODUCT_ID = 33L;
     private static final Long APPROVED_RENT_PRODUCT_ID = 34L;
@@ -1217,18 +1216,6 @@ public class RentJpaDaoTest {
     public void testFindBlocksByProductAndStatusesWhenBlockHasPaymentCancelledRentReturnsEmpty() {
         // 1. Arrange — product 30's only rent is PAYMENT_CANCELLED
         final Long productId = PAYMENT_CANCELLED_RENT_PRODUCT_2_ID;
-
-        // 2. Exercise
-        final List<Block> result = rentDao.findBlocksByProductAndStatuses(productId, BLOCKING_RENT_STATUSES);
-
-        // 3. Assert
-        Assertions.assertEquals(List.of(), result);
-    }
-
-    @Test
-    public void testFindBlocksByProductAndStatusesWhenBlockHasPaymentExpiredRentReturnsEmpty() {
-        // 1. Arrange — product 31's only rent is PAYMENT_EXPIRED
-        final Long productId = PAYMENT_EXPIRED_RENT_PRODUCT_ID;
 
         // 2. Exercise
         final List<Block> result = rentDao.findBlocksByProductAndStatuses(productId, BLOCKING_RENT_STATUSES);

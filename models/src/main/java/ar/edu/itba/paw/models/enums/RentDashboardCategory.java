@@ -11,7 +11,7 @@ public enum RentDashboardCategory implements HasMessageCode {
     ACTIVE,
     /** All PAYMENT_ACCEPTED rents (the view splits by block_to vs today into 2 rows). */
     FINISHED,
-    /** EXPIRED + PAYMENT_EXPIRED + PAYMENT_ACCEPTANCE_EXPIRED. */
+    /** EXPIRED + PAYMENT_ACCEPTANCE_EXPIRED. */
     EXPIRED,
     /** REJECTED + CANCELLED + PAYMENT_CANCELLED. */
     REJECTED;

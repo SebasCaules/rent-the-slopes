@@ -173,7 +173,6 @@
         <spring:message code="manage.progress.tip.step4.active" var="tip4"/>
     </c:when>
     <c:when test="${view.rentStatus == 'EXPIRED'
-                 or view.rentStatus == 'PAYMENT_EXPIRED'
                  or view.rentStatus == 'PAYMENT_ACCEPTANCE_EXPIRED'}">
         <spring:message code="manage.progress.tip.step4.expired" var="tip4"/>
     </c:when>
@@ -229,7 +228,6 @@
 <spring:message code="manage.step4.panel.review_cta" var="step4ReviewCta"/>
 <c:set var="step4PaymentCancelledKey" value="${view.viewerProvider ? 'manage.step4.panel.payment_cancelled.provider' : 'manage.step4.panel.payment_cancelled.renter'}"/>
 <spring:message code="${step4PaymentCancelledKey}"      var="step4PaymentCancelledText"/>
-<spring:message code="manage.step4.panel.payment_expired" var="step4PaymentExpiredText"/>
 <c:set var="step4AcceptanceExpiredKey" value="${view.viewerProvider ? 'manage.step4.panel.acceptance_expired.provider' : 'manage.step4.panel.acceptance_expired.renter'}"/>
 <spring:message code="${step4AcceptanceExpiredKey}"     var="step4AcceptanceExpiredText"/>
 <spring:message code="manage.step.select.aria"      var="stepSelectAria"/>
@@ -641,7 +639,7 @@
                                         </c:when>
 
                                         <%-- Receipt was uploaded: show it (works for PAYMENT_PENDING-derived
-                                             terminals like PAYMENT_CANCELLED, PAYMENT_EXPIRED, etc.).
+                                             terminals like PAYMENT_CANCELLED, PAYMENT_ACCEPTANCE_EXPIRED, etc.).
                                              Img path is the common case; if the file is a PDF the <img>
                                              fails to load and rent-manage.js swaps in the inline PDF
                                              viewer with an "open in new tab" affordance. --%>
@@ -779,19 +777,6 @@
                                                 <spring:message code="manage.snapshot.eyebrow.step"/> 04
                                             </span>
                                             <p class="rent-detail__snapshot-text"><c:out value="${step4PaymentCancelledText}"/></p>
-                                        </c:when>
-
-                                        <%-- Payment timed out while PAYMENT_PENDING --%>
-                                        <c:when test="${view.rentStatus == 'PAYMENT_EXPIRED'}">
-                                            <div class="rent-detail__snapshot-halo rent-detail__snapshot-halo--danger">
-                                                <div class="rent-detail__snapshot-icon rent-detail__snapshot-icon--danger">
-                                                    <i class="bi bi-clock-history" aria-hidden="true"></i>
-                                                </div>
-                                            </div>
-                                            <span class="rent-detail__snapshot-eyebrow rent-detail__snapshot-eyebrow--danger">
-                                                <spring:message code="manage.snapshot.eyebrow.step"/> 04
-                                            </span>
-                                            <p class="rent-detail__snapshot-text"><c:out value="${step4PaymentExpiredText}"/></p>
                                         </c:when>
 
                                         <%-- Provider didn't respond to PAYMENT_PENDING in time --%>

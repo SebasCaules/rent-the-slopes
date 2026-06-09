@@ -229,11 +229,16 @@ public class AdminController {
             @RequestParam(value = "page", required = false, defaultValue = "1") final int page,
             @RequestParam(value = "status", required = false) final String statusParam,
             @RequestParam(value = "reason", required = false) final String reasonParam,
+            @RequestParam(value = "productQuery",  required = false) final String productQueryParam,
+            @RequestParam(value = "reporterQuery", required = false) final String reporterQueryParam,
             @Valid @ModelAttribute("reportFilterDateRangeForm") final ReportFilterDateRangeForm dateRangeForm,
             final BindingResult dateRangeBindingResult) {
 
         final ReportStatus status = parseEnumOrNull(ReportStatus.class, statusParam);
         final ReportReason reason = parseEnumOrNull(ReportReason.class, reasonParam);
+        // Normalize text queries: blank/whitespace → null so chips and activeFilterCount are consistent.
+        final String productQuery  = (productQueryParam  != null && !productQueryParam.isBlank())  ? productQueryParam.trim()  : null;
+        final String reporterQuery = (reporterQueryParam != null && !reporterQueryParam.isBlank()) ? reporterQueryParam.trim() : null;
 
         // Invalid date filter (@PastOrPresentDate / @ValidDateRange / malformed): drop it (GET filter,
         // never 500). The messages are rendered by the view straight from the BindingResult
@@ -252,6 +257,8 @@ public class AdminController {
                 .reason(reason)
                 .fromDate(fromDate)
                 .toDate(toDate)
+                .productQuery(productQuery)
+                .reporterQuery(reporterQuery)
                 .pageNumber(page)
                 .build();
         final Page<Report> reportsPage = reportService.findByCriteria(criteria);
@@ -270,6 +277,8 @@ public class AdminController {
         mav.addObject("filterReason", reason != null ? reason.name() : null);
         mav.addObject("filterFromDate", fromDate);
         mav.addObject("filterToDate", toDate);
+        mav.addObject("filterProductQuery", productQuery);
+        mav.addObject("filterReporterQuery", reporterQuery);
         mav.addObject("hasDateRangeError", dateRangeBindingResult.hasErrors());
         mav.addObject("statusOptions", ReportStatus.values());
         mav.addObject("reasonOptions", ReportReason.values());

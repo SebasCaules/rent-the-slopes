@@ -37,18 +37,34 @@ public class ReviewJpaDao implements ReviewDao {
                 .setParameter("productId", productId)
                 .getSingleResult();
 
-        final List<Review> content = em.createQuery(
-                "SELECT r FROM Review r JOIN FETCH r.rent rent2 JOIN FETCH rent2.renter JOIN FETCH rent2.product " +
-                        "WHERE r.rent.product.id = :productId " +
-                        "ORDER BY r.createdAt DESC", Review.class)
+        if (total == null || total == 0L) {
+            return new Page<>(Collections.emptyList(), pageNumber, pageSize, 0L);
+        }
+
+        // Pattern 1+1: fetch paginated IDs first, then hydrate with JOIN FETCH.
+        // Avoids Hibernate in-memory pagination if relations ever grow beyond to-one.
+        final List<Long> ids = em.createQuery(
+                "SELECT r.id FROM Review r WHERE r.rent.product.id = :productId ORDER BY r.createdAt DESC",
+                Long.class)
                 .setParameter("productId", productId)
                 .setFirstResult((pageNumber - 1) * pageSize)
                 .setMaxResults(pageSize)
                 .getResultList();
 
+        if (ids.isEmpty()) {
+            return new Page<>(Collections.emptyList(), pageNumber, pageSize, total);
+        }
+
+        final List<Review> content = em.createQuery(
+                "SELECT r FROM Review r JOIN FETCH r.rent rent2 JOIN FETCH rent2.renter JOIN FETCH rent2.product " +
+                        "WHERE r.id IN :ids ORDER BY r.createdAt DESC",
+                Review.class)
+                .setParameter("ids", ids)
+                .getResultList();
+
         hydrateImageIds(content);
 
-        return new Page<>(content, pageNumber, pageSize, total != null ? total : 0L);
+        return new Page<>(content, pageNumber, pageSize, total);
     }
 
     /**

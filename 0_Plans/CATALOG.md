@@ -158,6 +158,7 @@
 | [plan_rent-payment-method-choice.md](rents/plan_rent-payment-method-choice.md) | Feature | Lado reserva del pago por método: detalle muestra métodos del producto; el renter elige cash/transferencia según el **snapshot** del rent (BOTH→elige); gate de aprobación por snapshot; invariante "no borrar CBU" con productos/reservas BT pendientes |
 | [plan_rent-pickup-spot-selection.md](rents/plan_rent-pickup-spot-selection.md) | Feature | El renter elige un pickup spot al crear la reserva; se guarda en `rents.pickup_spot_id` (V57); se muestra en la vista de gestión |
 | [plan_rent-lifecycle-stage-rename.md](rents/plan_rent-lifecycle-stage-rename.md) | Refactor | Saca ambigüedad Aprobada/Confirmada en la barra de progreso (Aprobada→Aceptada, Confirmada→En alquiler) + agrega 6º nodo "Finalizada" con reseña opcional. Display-only (sin tocar enum/BD); i18n es/en/fr |
+| [plan_update-rent-stage-messages.md](rents/plan_update-rent-stage-messages.md) | Refactor | Actualiza mensajes desactualizados de la vista de gestión: título/subtítulo no son por-etapa (provider dice "aceptás o rechazás" siempre) + `action.info`/`accept`/`accepted.contact` saltean el paso de pago y predan pickup spots. Display-only; i18n es/en/fr. Coordinar con el rename de etapas |
 
 ---
 

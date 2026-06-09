@@ -69,6 +69,11 @@ public interface ProductDao { // Azu
 
     void updateStatus(Long productId, ProductStatus status);
 
+    /** Reactivates (sets to {@code ACTIVE}) every product of the given provider currently in
+     *  {@code PAUSED_NO_PICKUP_SPOT}. Leaves {@code PAUSED} (manual pause) untouched. Returns the number
+     *  of rows reactivated. Used after the provider sets up their first pickup spot. */
+    int reactivatePickupPausedByProvider(Long providerId);
+
     /**
      * Atomically transitions every product with the given {@code locationId} whose current status
      * equals {@code from} to status {@code to}. Used by {@code LocationServiceImpl.approve(...)}

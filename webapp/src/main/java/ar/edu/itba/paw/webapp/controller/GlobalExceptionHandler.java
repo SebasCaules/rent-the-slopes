@@ -11,6 +11,7 @@ import ar.edu.itba.paw.services.exceptions.InvalidPasswordResetTokenException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.services.exceptions.InvalidUserException;
 import ar.edu.itba.paw.services.exceptions.InvalidVerificationTokenException;
+import ar.edu.itba.paw.services.exceptions.MissingPickupSpotException;
 import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 import ar.edu.itba.paw.services.exceptions.PickupSpotInUseException;
@@ -109,6 +110,17 @@ public class GlobalExceptionHandler {
     public ModelAndView handleAccessDenied(final AccessDeniedException ex) {
         LOGGER.warn("Access denied by @PreAuthorize: {}", ex.getMessage());
         return new ModelAndView("error/403");
+    }
+
+    // More specific than handleConflict (Spring picks the most specific @ExceptionHandler): renders the
+    // dedicated "missing pickup spot" 409 message instead of the neutral generic one.
+    @ExceptionHandler(MissingPickupSpotException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ModelAndView handleMissingPickupSpot(final MissingPickupSpotException ex) {
+        LOGGER.warn("Conflict (missing pickup spot): {}", ex.getMessage());
+        final ModelAndView mav = new ModelAndView("error/409");
+        mav.addObject("pickupSpotConflict", true);
+        return mav;
     }
 
     @ExceptionHandler(ConflictException.class)

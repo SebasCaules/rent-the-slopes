@@ -5,9 +5,19 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
 <c:url var="homeUrl" value="/" />
-<spring:message code="error.409.pageTitle" var="pageTitle" />
-<spring:message code="error.409.heading" var="heading" />
-<spring:message code="error.409.description" var="description" />
+<%-- Dedicated copy when the conflict is a publication without a pickup spot; otherwise the neutral generic 409. --%>
+<c:choose>
+    <c:when test="${pickupSpotConflict}">
+        <spring:message code="error.409.pickupSpot.pageTitle" var="pageTitle" />
+        <spring:message code="error.409.pickupSpot.heading" var="heading" />
+        <spring:message code="error.409.pickupSpot.description" var="description" />
+    </c:when>
+    <c:otherwise>
+        <spring:message code="error.409.pageTitle" var="pageTitle" />
+        <spring:message code="error.409.heading" var="heading" />
+        <spring:message code="error.409.description" var="description" />
+    </c:otherwise>
+</c:choose>
 <spring:message code="error.409.goHome" var="goHome" />
 
 <!DOCTYPE html>

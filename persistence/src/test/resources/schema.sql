@@ -72,13 +72,13 @@ CREATE TABLE IF NOT EXISTS products (
     brand VARCHAR(255),
     gender VARCHAR(50) NOT NULL,
     category VARCHAR(50) NOT NULL,
-    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
-    status_before_review VARCHAR(20) NULL,
+    status VARCHAR(24) NOT NULL DEFAULT 'ACTIVE',
+    status_before_review VARCHAR(24) NULL,
     payment_preference VARCHAR(16) NOT NULL DEFAULT 'BANK_TRANSFER',
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     FOREIGN KEY (provider_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (location_id) REFERENCES locations(id),
-    CONSTRAINT chk_status_before_review CHECK (status_before_review IS NULL OR status_before_review IN ('ACTIVE', 'PAUSED')),
+    CONSTRAINT chk_status_before_review CHECK (status_before_review IS NULL OR status_before_review IN ('ACTIVE', 'PAUSED', 'PAUSED_NO_PICKUP_SPOT')),
     CONSTRAINT chk_product_condition CHECK (condition IS NULL OR condition IN ('NEW', 'LIKE_NEW', 'GOOD', 'FAIR')),
     CONSTRAINT products_size_check CHECK (size IS NULL OR size IN (
         'XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL',
@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS products (
         'SKIS', 'SKI_POLES', 'SNOWBOARD', 'SKI_BOOTS', 'SNOWBOARD_BOOTS',
         'GLOVES', 'HELMET', 'GOGGLES'
     )),
-    CONSTRAINT chk_product_status CHECK (status IN ('ACTIVE', 'PAUSED', 'DELETED', 'PENDING_LOCATION', 'UNDER_REVIEW')),
+    CONSTRAINT chk_product_status CHECK (status IN ('ACTIVE', 'PAUSED', 'DELETED', 'PENDING_LOCATION', 'UNDER_REVIEW', 'PAUSED_NO_PICKUP_SPOT')),
     CONSTRAINT chk_product_payment_preference CHECK (payment_preference IN ('CASH', 'BANK_TRANSFER', 'BOTH'))
 );
 

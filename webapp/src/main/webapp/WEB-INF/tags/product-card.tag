@@ -20,6 +20,7 @@
 <spring:message code="productCard.status.active" var="pcStatusActive"/>
 <spring:message code="productCard.status.paused" var="pcStatusPaused"/>
 <spring:message code="productCard.status.underReview" var="pcStatusUnderReview"/>
+<spring:message code="productCard.status.noPickupSpot" var="pcStatusNoPickupSpot"/>
 <spring:message code="productCard.reviews.none"        var="pcReviewsNone"/>
 
 <%@ attribute name="publication" required="true" type="ar.edu.itba.paw.models.Product" %>
@@ -312,6 +313,14 @@
                 <span class="product-card-status-label product-card-status-label--review">
                     <i class="bi bi-shield-exclamation" aria-hidden="true"></i>
                     <c:out value="${pcStatusUnderReview}"/>
+                </span>
+            </c:when>
+            <c:when test="${publication.status.name() == 'PAUSED_NO_PICKUP_SPOT'}">
+                <%-- System-paused for lacking a pickup spot. No manual toggle: it auto-reactivates once the
+                     provider sets up a pickup spot. Locked label explaining why. --%>
+                <span class="product-card-status-label product-card-status-label--review">
+                    <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                    <c:out value="${pcStatusNoPickupSpot}"/>
                 </span>
             </c:when>
             <c:otherwise>

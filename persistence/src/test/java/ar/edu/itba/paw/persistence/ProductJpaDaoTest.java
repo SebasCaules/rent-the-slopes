@@ -286,6 +286,41 @@ public class ProductJpaDaoTest {
     }
 
     @Test
+    public void testReactivatePickupPausedByProviderReactivatesOnlyPickupPaused() {
+        // 1. Arrange — one product of the provider in PAUSED_NO_PICKUP_SPOT and one in PAUSED (manual).
+        // Preconditions are set via JdbcTemplate (not the DAO under test), as required for write tests.
+        final Long providerId = POPULATOR_PROVIDER_ID;
+        final Long pickupPausedId = POPULATOR_ACTIVE_PRODUCT_ID;
+        final Long manuallyPausedId = POPULATOR_PAUSED_PRODUCT_ID;
+        jdbcTemplate.update("UPDATE products SET status = 'PAUSED_NO_PICKUP_SPOT' WHERE id = ?", pickupPausedId);
+        jdbcTemplate.update("UPDATE products SET status = 'PAUSED' WHERE id = ?", manuallyPausedId);
+
+        // 2. Exercise
+        final int reactivated = productDao.reactivatePickupPausedByProvider(providerId);
+        em.flush();
+
+        // 3. Assert — only the PAUSED_NO_PICKUP_SPOT one became ACTIVE; the manual PAUSED stays PAUSED.
+        Assertions.assertEquals(1, reactivated);
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCTS_TABLE,
+                "id = " + pickupPausedId + " AND status = " + sqlString(ProductStatus.ACTIVE.name())));
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCTS_TABLE,
+                "id = " + manuallyPausedId + " AND status = " + sqlString(ProductStatus.PAUSED.name())));
+    }
+
+    @Test
+    public void testReactivatePickupPausedByProviderWhenNoneReturnsZero() {
+        // 1. Arrange — a provider id with no products in PAUSED_NO_PICKUP_SPOT
+        final Long providerId = NON_EXISTENT_PROVIDER_ID;
+
+        // 2. Exercise
+        final int reactivated = productDao.reactivatePickupPausedByProvider(providerId);
+        em.flush();
+
+        // 3. Assert
+        Assertions.assertEquals(0, reactivated);
+    }
+
+    @Test
     public void testFindByIdWhenExistsReturnsProduct() {
         // 1. Arrange
         final Long productId = POPULATOR_ACTIVE_PRODUCT_ID;

@@ -71,12 +71,13 @@ public class Product {
     @Column(name = "payment_preference", nullable = false, length = 16)
     private PaymentPreference paymentPreference;
 
+    // length 24: holds the longest status name, PAUSED_NO_PICKUP_SPOT (21 chars).
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = 24)
     private ProductStatus status;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "status_before_review", length = 20)
+    @Column(name = "status_before_review", length = 24)
     private ProductStatus statusBeforeReview;
 
     // Publication timestamp. Set by the DB (DEFAULT NOW()), so insertable/updatable = false — the
@@ -165,6 +166,7 @@ public class Product {
 
     public boolean isActive()          { return status == ProductStatus.ACTIVE; }
     public boolean isPaused()          { return status == ProductStatus.PAUSED; }
+    public boolean isPausedNoPickupSpot() { return status == ProductStatus.PAUSED_NO_PICKUP_SPOT; }
     public boolean isDeleted()         { return status == ProductStatus.DELETED; }
     public boolean isUnderReview()     { return status == ProductStatus.UNDER_REVIEW; }
 

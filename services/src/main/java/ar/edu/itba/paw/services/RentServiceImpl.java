@@ -21,6 +21,7 @@ import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.RentReminderSummary;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
+import ar.edu.itba.paw.services.exceptions.MissingPickupSpotException;
 import ar.edu.itba.paw.services.exceptions.ProviderCbuRequiredException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
 import ar.edu.itba.paw.services.exceptions.RentPeriodNotEndedException;
@@ -129,7 +130,7 @@ public class RentServiceImpl implements RentService{
         // ACTIVE with no spot; the onboarding wall stops the owner but never a third-party renter.
         if (productPickupSpotService.findOfferedByProductId(productId).isEmpty()) {
             LOGGER.warn("Rent creation rejected productId={} renterId={} reason=no-pickup-spot", productId, renterId);
-            throw new ConflictException("Product " + productId + " has no active pickup spot and cannot be rented");
+            throw new MissingPickupSpotException("Product " + productId + " has no active pickup spot and cannot be rented");
         }
 
         // M-06 — close the TOCTOU race: the block/date overlap is checked by the form validator

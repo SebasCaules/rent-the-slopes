@@ -28,6 +28,7 @@ import ar.edu.itba.paw.services.dto.ProductPriceBundle;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
+import ar.edu.itba.paw.services.exceptions.MissingPickupSpotException;
 import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
@@ -303,7 +304,7 @@ public class ProductServiceImpl implements ProductService {
     // Statuses a provider can filter by from the my-listings panel.
     // DELETED is intentionally excluded — it is hidden from the panel entirely (DAO enforces this too).
     private static final List<ProductStatus> PROVIDER_FILTERABLE_STATUSES =
-            List.of(ProductStatus.ACTIVE, ProductStatus.PAUSED);
+            List.of(ProductStatus.ACTIVE, ProductStatus.PAUSED, ProductStatus.PAUSED_NO_PICKUP_SPOT);
 
     @Override
     public List<ProductStatus> getProviderFilterableStatuses() {
@@ -500,6 +501,15 @@ public class ProductServiceImpl implements ProductService {
             LOGGER.warn("Provider status update rejected productId={} providerId={} reason=under-review",
                     productId, providerId);
             throw new ConflictException("Product is under administrative review");
+        }
+        // A publication cannot be (re)activated while it offers no active pickup spot — it would be
+        // unrentable. Defense in depth: spot-less products are normally PAUSED_NO_PICKUP_SPOT and
+        // auto-reactivate when the provider sets up a spot; this blocks a manual resume that races ahead.
+        if (status == ProductStatus.ACTIVE
+                && productPickupSpotService.findOfferedByProductId(productId).isEmpty()) {
+            LOGGER.warn("Resume rejected productId={} providerId={} reason=no-pickup-spot", productId, providerId);
+            throw new MissingPickupSpotException(
+                    "Product " + productId + " has no pickup spot and cannot be reactivated");
         }
         productDao.updateStatus(productId, status);
         LOGGER.info("Product status updated id={} providerId={} status={}", productId, providerId, status);
@@ -766,8 +776,11 @@ public class ProductServiceImpl implements ProductService {
         for (final Product product : products) {
             productPickupSpotService.syncOfferedSpots(product.getId(), userId, List.of(spot.getId()));
         }
-        LOGGER.info("First pickup spot created with backfill userId={} spotId={} publicationsBackfilled={}",
-                userId, spot.getId(), products.size());
+        // Now that every publication has a spot, auto-reactivate the ones we had system-paused for lacking
+        // one (PAUSED_NO_PICKUP_SPOT → ACTIVE). Manually PAUSED publications are intentionally left paused.
+        final int reactivated = productDao.reactivatePickupPausedByProvider(userId);
+        LOGGER.info("First pickup spot created with backfill userId={} spotId={} publicationsBackfilled={} reactivated={}",
+                userId, spot.getId(), products.size(), reactivated);
         return spot;
     }
 

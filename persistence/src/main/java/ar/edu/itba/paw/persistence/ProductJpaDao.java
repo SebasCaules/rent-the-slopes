@@ -299,6 +299,20 @@ public class ProductJpaDao implements ProductDao {
     }
 
     @Override
+    public int reactivatePickupPausedByProvider(final Long providerId) {
+        if (providerId == null) {
+            return 0;
+        }
+        return em.createQuery(
+                "UPDATE Product p SET p.status = :active "
+                        + "WHERE p.provider.id = :pid AND p.status = :pickupPaused")
+                .setParameter("active", ProductStatus.ACTIVE)
+                .setParameter("pid", providerId)
+                .setParameter("pickupPaused", ProductStatus.PAUSED_NO_PICKUP_SPOT)
+                .executeUpdate();
+    }
+
+    @Override
     public int updateStatusForLocation(final Long locationId, final ProductStatus from,
                                        final ProductStatus to) {
         return em.createQuery(

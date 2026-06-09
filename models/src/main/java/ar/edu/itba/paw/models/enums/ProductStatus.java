@@ -5,7 +5,11 @@ public enum ProductStatus implements HasSlug, HasMessageCode {
     PAUSED("paused"),
     DELETED("deleted"),
     PENDING_LOCATION("pending-location"),
-    UNDER_REVIEW("under-review");
+    UNDER_REVIEW("under-review"),
+    // System-managed pause for a publication that offers zero active pickup spots: it cannot be rented,
+    // so it is hidden from the catalog until the provider sets up a pickup spot (then it auto-reactivates
+    // to ACTIVE). Distinct from PAUSED so a provider's manual pause is never auto-reactivated.
+    PAUSED_NO_PICKUP_SPOT("paused-no-pickup-spot");
 
     private final String slug;
 

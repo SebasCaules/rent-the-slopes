@@ -1601,6 +1601,32 @@ public class ProductServiceImplTest {
     }
 
     @Test
+    public void testUpdateStatusWhenResumeWithoutPickupSpotThrowsMissingPickupSpot() {
+        // 1. Arrange — a system-paused (no pickup spot) product; resuming it while still spot-less must fail.
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID, ProductStatus.PAUSED_NO_PICKUP_SPOT);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
+        Mockito.when(productPickupSpotService.findOfferedByProductId(PRODUCT_ID))
+                .thenReturn(Collections.emptyList());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(
+                ar.edu.itba.paw.services.exceptions.MissingPickupSpotException.class,
+                () -> productService.updateStatus(PRODUCT_ID, ProductStatus.ACTIVE));
+    }
+
+    @Test
+    public void testUpdateStatusWhenResumeWithPickupSpotSucceeds() {
+        // 1. Arrange — same resume but the product now offers a spot → the guard lets it through.
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID, ProductStatus.PAUSED_NO_PICKUP_SPOT);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
+        Mockito.when(productPickupSpotService.findOfferedByProductId(PRODUCT_ID))
+                .thenReturn(List.of(Mockito.mock(PickupSpot.class)));
+
+        // 2. Exercise & 3. Assert — reactivation is allowed (no exception).
+        Assertions.assertDoesNotThrow(() -> productService.updateStatus(PRODUCT_ID, ProductStatus.ACTIVE));
+    }
+
+    @Test
     public void testGetCurrentEffectivePricesWhenIdsGivenReturnsEffectivePricesForToday() {
         // 1. Arrange — "effective today" resolves via priceService with the current date.
         final Price price = Mockito.mock(Price.class);

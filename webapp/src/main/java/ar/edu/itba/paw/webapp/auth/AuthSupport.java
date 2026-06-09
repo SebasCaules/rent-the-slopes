@@ -41,11 +41,24 @@ public final class AuthSupport {
         resolver.setLocale(request, response, Locale.forLanguageTag(preferred));
     }
 
-    public static void autoLogin(final UserDetailsService userDetailsService,
-                                 final String email,
-                                 final HttpServletRequest request,
-                                 final HttpServletResponse response) {
+    /**
+     * Establishes a session for {@code email} without going through the form-login flow (used right
+     * after email verification / guest-registration completion). Returns {@code true} when the session
+     * was established, {@code false} when it was refused.
+     *
+     * <p>H-05: this bypasses the {@code AuthenticationProvider}, so it must replicate the provider's
+     * account-status gate — it never logs in a disabled account (e.g. verifying the email of an account
+     * that was deactivated before verification). Callers that get {@code false} must NOT treat the user
+     * as logged in (redirect to {@code /login} instead of a logged-in landing).
+     */
+    public static boolean autoLogin(final UserDetailsService userDetailsService,
+                                    final String email,
+                                    final HttpServletRequest request,
+                                    final HttpServletResponse response) {
         final UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+        if (!userDetails.isEnabled()) {
+            return false;
+        }
         final Authentication auth = new UsernamePasswordAuthenticationToken(
                 userDetails, null, userDetails.getAuthorities());
         final SecurityContext context = SecurityContextHolder.createEmptyContext();
@@ -63,6 +76,7 @@ public final class AuthSupport {
                 HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
 
         applyPreferredLocale(userDetails, RequestContextUtils.getLocaleResolver(request), request, response);
+        return true;
     }
 
     public static String sanitizeInternalUrl(final String url, final HttpServletRequest request) {

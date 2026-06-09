@@ -4,7 +4,7 @@
 > Cada fix lista **cómo probarlo** (manual y/o automático). Comandos siempre desde la raíz del repo.
 > Análisis frontend siempre contra `localhost:8080` (nunca pawserver).
 
-**Bloques cubiertos hasta ahora:** B · E · C · H · G · I · J · K · L
+**Bloques cubiertos hasta ahora:** B · E · C · H · G · I · J · K · L · M  — **(completo: 30 findings + 5 refutados)**
 
 ---
 
@@ -358,3 +358,41 @@ mvn test    # build completo (contratos + models cambiados): 919 tests, 0 fallos
 
 1. **H-43** — Como provider, pausar / reactivar / eliminar una publicación desde `/my-listings`: las transiciones funcionan igual que antes (el controller redirige; el retorno nuevo no cambia el flujo). Reactivar una publicación sin punto de retiro sigue fallando (guard `MissingPickupSpotException`).
 2. **H-41/H-42/H-68/H-71** — Sin impacto en runtime (solo tests). El catálogo con filtros de talle por categoría sigue comportándose igual (la lógica de `buildCategorySizeFilters` no cambió, solo se cubrió con tests).
+
+---
+
+## Bloque M — `Fix: H-05` (autoLogin no loguea cuentas deshabilitadas)
+
+### Qué cambió
+
+`AuthSupport.autoLogin` (usado tras verificar email / completar registro) seteaba el `SecurityContext` **sin** chequear el estado de la cuenta — un autoLogin manual **saltea** el gate del `AuthenticationProvider`, así que una cuenta deshabilitada (deactivada por admin, o self-deactivated) terminaba logueada al verificar su email. Fix (en `webapp.auth`, lugar permitido para tocar el `SecurityContext`):
+
+- `autoLogin` pasó de `void` a **`boolean`**: tras `loadUserByUsername`, si `!userDetails.isEnabled()` devuelve `false` y **no** setea el contexto. `true` cuando sí estableció la sesión.
+- `AuthUser.isEnabled()` = `isVerified() && isEnabled()`. En los 2 call sites el usuario ya está verificado (`VerifyEmailController` acaba de verificarlo; `LoginController` sólo llega a autoLogin cuando `requiresVerification()` es false = `user.isVerified()` true), así que el flag colapsa al de **deactivación** — el guard apunta exactamente a H-05 sin romper el manejo de "no verificado".
+- `VerifyEmailController.verify`: usa el retorno → redirige a `/login` si `false` (el flash `verifySuccess` se mantiene: el email **sí** se verificó, sólo no se loguea). Si `true`, redirige a `/`.
+- `LoginController` (post-registro): mismo patrón, `/login` si `false` (defensa en profundidad; un registro recién completado está habilitado, así que normalmente da `true`).
+- **Flujo de reactivación intacto:** los 2 únicos callers de `autoLogin` son esos dos (grep). La reactivación de cuenta re-habilita **antes** y usa form-login estándar, no `autoLogin`, así que el guard no la afecta.
+
+### Archivos tocados
+
+- `webapp/.../auth/AuthSupport.java` (`autoLogin` void→boolean + guard)
+- `webapp/.../controller/VerifyEmailController.java` · `webapp/.../controller/LoginController.java` (manejan el boolean)
+
+### Tests automáticos
+
+```bash
+mvn test    # build completo: 919 tests, 0 fallos (webapp compila; sin tests en webapp por regla del proyecto)
+```
+
+- No hay tests nuevos: `webapp` no tiene tests (regla del proyecto — solo `persistence` y `services`). El cambio es de la capa web/seguridad; se valida por compilación + smoke manual.
+
+### Prueba manual (localhost)
+
+1. **Happy path** — Registrarse / verificar email de una cuenta normal (habilitada): queda logueada y aterriza en `/` (sin cambios respecto de antes).
+2. **H-05** — Deshabilitar una cuenta (admin deactivate) que tenga un token de verificación pendiente, y abrir su link de verificación: el email queda verificado (flash de éxito) pero **no** se establece sesión → redirige a `/login`. Antes del fix, quedaba logueada pese a estar deshabilitada.
+
+---
+
+## Estado final
+
+Los **10 bloques** (B · E · C · H · G · I · J · K · L · M) están implementados y verdes — **30 findings arreglados** + **5 refutados** documentados. Build completo: **919 tests, 0 fallos**. Cada bloque se commiteó por separado con su frase `Fix: H-xx …`.

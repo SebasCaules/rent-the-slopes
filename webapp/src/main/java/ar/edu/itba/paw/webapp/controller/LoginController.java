@@ -97,8 +97,10 @@ public class LoginController {
         }
 
         LOGGER.debug("Completed guest registration for user id={}", outcome.getUser().getId());
-        AuthSupport.autoLogin(userDetailsService, outcome.getUser().getEmail(), request, response);
-        return new ModelAndView("redirect:/");
+        // H-05: a freshly completed registration is enabled, so autoLogin normally succeeds; the false
+        // branch is defense in depth (never land a disabled account as logged in).
+        final boolean loggedIn = AuthSupport.autoLogin(userDetailsService, outcome.getUser().getEmail(), request, response);
+        return new ModelAndView("redirect:" + (loggedIn ? "/" : "/login"));
     }
 
     ModelAndView showRegister(final RegisterForm form) {

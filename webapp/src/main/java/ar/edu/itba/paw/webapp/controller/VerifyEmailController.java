@@ -53,9 +53,12 @@ public class VerifyEmailController {
                                final RedirectAttributes ra) {
         final User user = verificationService.verifyByToken(token);
         LOGGER.debug("Email verified for user id={}", user.getId());
-        AuthSupport.autoLogin(userDetailsService, user.getEmail(), request, response);
+        // H-05: the email is now verified, but a disabled account (e.g. deactivated before verifying)
+        // must not get a session. autoLogin returns false in that case → send them to /login instead of
+        // a logged-in landing. The success flash still shows: the verification itself did succeed.
+        final boolean loggedIn = AuthSupport.autoLogin(userDetailsService, user.getEmail(), request, response);
         ra.addFlashAttribute("verifySuccess", true);
-        return new ModelAndView("redirect:/");
+        return new ModelAndView("redirect:" + (loggedIn ? "/" : "/login"));
     }
 
     @PostMapping("/verify-email/resend")

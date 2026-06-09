@@ -389,3 +389,37 @@ mvn test -pl services
 | `WebAuthConfig.java` | matchers para `/products/*/pauses` |
 | `detail.jsp` | link "Gestionar pausas" para el owner |
 | `messages*.properties` | claves i18n |
+
+> Nota: la implementación final NO creó una entidad `ScheduledPause` dedicada. Las pausas se modelan
+> como **"manual blocks"** (filas en `blocks` sin `rent` asociado), vía `BlockService.createManualBlock` /
+> `deleteManualBlock` / `findManualByProduct` y el `PausesController`. El resto del plan (UX, validación de
+> solapamiento, 409) se mantiene.
+
+---
+
+## Fix post-implementación (2026-06-09) — el calendario dejaba seleccionar fechas reservadas
+
+**Síntoma:** en "programar pausas", el calendario permitía **seleccionar fechas donde el producto ya está
+reservado**. Al tocar "Programar pausa" el server las rechazaba (`hasConflictingRent` →
+`ConflictException` → 409). La UI ni siquiera debería dejar seleccionarlas.
+
+**Causa:** el `calendar.tag` maneja dos canales: `blockedRanges` (en la página de pausas = solo las pausas
+existentes) y `rentedRanges` (las reservas). Pero la lógica que deshabilita la selección
+(`isDisabled` → `isBlocked` → `rangeContainsBlocked`) miraba **solo `blockedRanges`**. Las fechas
+reservadas recibían únicamente un overlay visual (`--rented-overlay`) pero seguían clickeables.
+
+**Fix:** se agregó un flag `rentedBlocksSelection` al `calendar.tag` (default `false`, así no afecta los
+demás calendarios). Cuando está activo, `isBlocked`/`rangeContainsBlocked` también consideran
+`rentedRanges`, así las fechas reservadas quedan **deshabilitadas** (no clickeables) manteniendo su color
+distintivo. El calendario de pausas (`pauses/manage.jsp`) pasa `rentedBlocksSelection="${true}"`. El server
+sigue validando igual (defensa en profundidad).
+
+| Archivo | Cambio |
+|---|---|
+| `webapp/WEB-INF/tags/calendar.tag` | Atributo `rentedBlocksSelection` + `data-rented-blocks-selection`; flag `this.blockRented`; `isBlocked`/`rangeContainsBlocked` incluyen `rentedRanges` cuando el flag está activo |
+| `webapp/WEB-INF/views/pauses/manage.jsp` | El calendario de pausas pasa `rentedBlocksSelection="${true}"` |
+
+### Hallazgo secundario (no es el bug, limpieza pendiente)
+`pauses/manage.jsp:71` tiene `<input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>`.
+Como CSRF está **deshabilitado** en el proyecto (`WebAuthConfig`), renderiza `name="" value=""` — código
+muerto inofensivo. Candidato a borrar.

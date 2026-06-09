@@ -368,7 +368,7 @@
             </div>
             <form:errors path="newSpots" cssClass="publish-field__error" element="p" />
             <div class="pickup-spots__actions">
-                <paw:button id="new-spot-add" variant="outline" size="sm" text="${pickupSpotsAddNew}" cssClass="publish-special-prices__add-btn" />
+                <paw:button id="new-spot-add" variant="outline" size="sm" iconClass="bi-plus-lg" text="${pickupSpotsAddNew}" cssClass="publish-special-prices__add-btn" />
             </div>
 
             <%-- Hidden template cloned by JS; __INDEX__ replaced before appending. --%>

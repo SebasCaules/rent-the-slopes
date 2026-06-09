@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.AdminProductCriteria;
 import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Price;
@@ -252,21 +253,33 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Product> getAllProductsPaginated(final int pageNumber) {
-        final int page = pageNumber >= 1 ? pageNumber : 1;
-        final Page<Product> partialPage = productDao.findAllPaginated(page, ADMIN_PRODUCTS_PAGE_SIZE);
+    public Page<Product> findByCriteria(final AdminProductCriteria criteria) {
+        final int pageNumber = Math.max(criteria.getPageNumber(), 1);
+        final AdminProductCriteria normalized = AdminProductCriteria.builder()
+                .status(criteria.getStatus())
+                .category(criteria.getCategory())
+                .titleQuery(criteria.getTitleQuery())
+                .providerQuery(criteria.getProviderQuery())
+                .pageNumber(pageNumber)
+                .pageSize(ADMIN_PRODUCTS_PAGE_SIZE)
+                .build();
+        final Page<Product> partialPage = productDao.findByCriteria(normalized);
         if (partialPage.getContent().isEmpty()) {
             return partialPage;
         }
         final List<Long> ids = partialPage.getContent().stream().map(Product::getId).collect(Collectors.toList());
         final Map<Long, List<Long>> imagesMap = productImageService.findByProductIds(ids);
-        final Map<Long, Price> pricesMap = priceService.getEffectivePricesMap(ids, LocalDate.now());
         final List<Product> products = partialPage.getContent().stream()
-                .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()),
-                        pricesMap.get(p.getId())))
+                .map(p -> rebuild(p, imagesMap.getOrDefault(p.getId(), Collections.emptyList()), null))
                 .collect(Collectors.toList());
-        hydrateRatings(products);
         return new Page<>(products, partialPage.getPageNumber(), partialPage.getPageSize(), partialPage.getTotalCount());
+    }
+
+    @Deprecated
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Product> getAllProductsPaginated(final int pageNumber) {
+        return findByCriteria(AdminProductCriteria.builder().pageNumber(pageNumber).build());
     }
 
     @Override

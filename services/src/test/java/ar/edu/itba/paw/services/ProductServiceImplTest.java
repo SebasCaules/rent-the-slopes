@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.AdminProductCriteria;
 import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.PriceRange;
 import ar.edu.itba.paw.models.Image;
@@ -1106,16 +1107,16 @@ public class ProductServiceImplTest {
         Assertions.assertNull(result);
     }
 
-    // ===== getAllProductsPaginated =====
+    // ===== findByCriteria(AdminProductCriteria) =====
 
     @Test
-    public void testGetAllProductsPaginatedWhenEmptyReturnsEmptyPage() {
+    public void testFindByCriteriaAdminWhenNoResultsReturnsEmptyPage() {
         // 1. Arrange
         final Page<Product> empty = new Page<>(Collections.emptyList(), 1, 12, 0L);
-        Mockito.when(productDao.findAllPaginated(1, 12)).thenReturn(empty);
+        Mockito.when(productDao.findByCriteria(Mockito.any(AdminProductCriteria.class))).thenReturn(empty);
 
         // 2. Exercise
-        final Page<Product> result = productService.getAllProductsPaginated(1);
+        final Page<Product> result = productService.findByCriteria(AdminProductCriteria.builder().pageNumber(1).build());
 
         // 3. Assert
         Assertions.assertEquals(0L, result.getTotalCount());
@@ -1123,33 +1124,30 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testGetAllProductsPaginatedClampsInvalidPageNumberToOne() {
+    public void testFindByCriteriaAdminClampsInvalidPageToOne() {
         // 1. Arrange
         final Page<Product> empty = new Page<>(Collections.emptyList(), 1, 12, 0L);
-        Mockito.when(productDao.findAllPaginated(1, 12)).thenReturn(empty);
+        Mockito.when(productDao.findByCriteria(Mockito.any(AdminProductCriteria.class))).thenReturn(empty);
 
         // 2. Exercise
-        final Page<Product> result = productService.getAllProductsPaginated(0);
+        final Page<Product> result = productService.findByCriteria(AdminProductCriteria.builder().pageNumber(0).build());
 
-        // 3. Assert — page 0 was clamped to 1 (verified by the matching mock + non-null result)
+        // 3. Assert
         Assertions.assertEquals(1, result.getPageNumber());
     }
 
     @Test
-    public void testGetAllProductsPaginatedEnrichesWithImages() {
+    public void testFindByCriteriaAdminWhenProductsExistEnrichesWithImages() {
         // 1. Arrange
         final Product shell = buildShell(PRODUCT_ID);
         final Image image = buildImage(7L);
-        final Price price = Mockito.mock(Price.class);
         final Page<Product> partial = new Page<>(List.of(shell), 1, 12, 1L);
-        Mockito.when(productDao.findAllPaginated(1, 12)).thenReturn(partial);
+        Mockito.when(productDao.findByCriteria(Mockito.any(AdminProductCriteria.class))).thenReturn(partial);
         Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
                 .thenReturn(Map.of(PRODUCT_ID, List.of(image.getId())));
-        Mockito.when(priceService.getEffectivePricesMap(Mockito.anyCollection(), Mockito.any(LocalDate.class)))
-                .thenReturn(Map.of(PRODUCT_ID, price));
 
         // 2. Exercise
-        final Page<Product> result = productService.getAllProductsPaginated(1);
+        final Page<Product> result = productService.findByCriteria(AdminProductCriteria.builder().pageNumber(1).build());
 
         // 3. Assert
         Assertions.assertEquals(1L, result.getTotalCount());

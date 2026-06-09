@@ -85,7 +85,7 @@ public class ReviewServiceImpl implements ReviewService {
                         r.getCreatedAt(),
                         r.getReply(),
                         r.getReplyCreatedAt(),
-                        r.getImages().stream().map(Image::getId).collect(Collectors.toList())
+                        r.getImageIds()
                 ))
                 .collect(Collectors.toList());
         return new Page<>(views, page.getPageNumber(), page.getPageSize(), page.getTotalCount());
@@ -204,7 +204,7 @@ public class ReviewServiceImpl implements ReviewService {
                 r.getCreatedAt(),
                 r.getReply(),
                 r.getReplyCreatedAt(),
-                r.getImages().stream().map(Image::getId).collect(Collectors.toList())
+                r.getImageIds()
         ));
     }
 

@@ -9,7 +9,9 @@ import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
+import javax.persistence.Query;
 import javax.persistence.TypedQuery;
+import java.util.HashMap;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -44,35 +46,49 @@ public class ReviewJpaDao implements ReviewDao {
                 .setMaxResults(pageSize)
                 .getResultList();
 
-        initializeImages(content);
+        hydrateImageIds(content);
 
         return new Page<>(content, pageNumber, pageSize, total != null ? total : 0L);
     }
 
     /**
-     * Modelo 1+1: la query paginada de arriba no puede {@code JOIN FETCH} la colección {@code images}
-     * (firstResult/maxResults + fetch de colección → Hibernate pagina en memoria, HHH000104). Esta
-     * segunda query inicializa {@code images} sobre las mismas entidades managed del persistence
-     * context en una sola consulta, evitando el N+1 al leer {@code getImages()} en el service/vista.
+     * Modelo 1+1: proyección nativa de {@code review_images} que trae solo {@code (review_id,
+     * image_id)} — nunca toca la tabla {@code images} y por tanto nunca materializa los BLOBs.
+     * Hidrata el {@code @Transient imageIds} de cada review. Positional placeholders (?, ?, …)
+     * para portabilidad HSQLDB/PostgreSQL, mismo patrón de {@code ProductImagesJpaDao.findByProductIds}.
      */
-    private void initializeImages(final List<Review> reviews) {
+    private void hydrateImageIds(final List<Review> reviews) {
         if (reviews.isEmpty()) return;
         final List<Long> ids = reviews.stream().map(Review::getId).collect(Collectors.toList());
-        em.createQuery(
-                "SELECT DISTINCT r FROM Review r LEFT JOIN FETCH r.images WHERE r.id IN :ids", Review.class)
-                .setParameter("ids", ids)
-                .getResultList();
+        final Query query = em.createNativeQuery(
+                "SELECT review_id, image_id FROM review_images " +
+                "WHERE review_id IN (" + String.join(",", Collections.nCopies(ids.size(), "?")) + ") " +
+                "ORDER BY review_id, position, image_id");
+        for (int i = 0; i < ids.size(); i++) {
+            query.setParameter(i + 1, ids.get(i));
+        }
+        @SuppressWarnings("unchecked")
+        final List<Object[]> rows = query.getResultList();
+        final Map<Long, List<Long>> byReview = new HashMap<>();
+        for (final Object[] row : rows) {
+            byReview.computeIfAbsent(((Number) row[0]).longValue(), k -> new ArrayList<>())
+                    .add(((Number) row[1]).longValue());
+        }
+        for (final Review review : reviews) {
+            review.setImageIds(byReview.getOrDefault(review.getId(), Collections.emptyList()));
+        }
     }
 
     @Override
     public Optional<Review> findByRentId(final Long rentId) {
-        return em.createQuery(
-                "SELECT DISTINCT r FROM Review r JOIN FETCH r.rent rent2 JOIN FETCH rent2.renter JOIN FETCH rent2.product " +
-                        "LEFT JOIN FETCH r.images " +
+        final Optional<Review> review = em.createQuery(
+                "SELECT r FROM Review r JOIN FETCH r.rent rent2 JOIN FETCH rent2.renter JOIN FETCH rent2.product " +
                         "WHERE r.rent.id = :rentId", Review.class)
                 .setParameter("rentId", rentId)
                 .getResultStream()
                 .findFirst();
+        review.ifPresent(r -> hydrateImageIds(Collections.singletonList(r)));
+        return review;
     }
 
     @Override

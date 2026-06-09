@@ -191,8 +191,7 @@ public class ReviewJpaDaoTest {
 
         // 3. Assert
         Assertions.assertTrue(result.isPresent());
-        Assertions.assertEquals(expectedImageIds,
-                result.get().getImages().stream().map(Image::getId).toList());
+        Assertions.assertEquals(expectedImageIds, result.get().getImageIds());
     }
 
     @Test
@@ -208,8 +207,7 @@ public class ReviewJpaDaoTest {
         // 3. Assert
         Assertions.assertEquals(List.of(POPULATOR_REVIEW_ID_1),
                 result.getContent().stream().map(Review::getId).toList());
-        Assertions.assertEquals(expectedImageIds,
-                result.getContent().get(0).getImages().stream().map(Image::getId).toList());
+        Assertions.assertEquals(expectedImageIds, result.getContent().get(0).getImageIds());
     }
 
     @Test

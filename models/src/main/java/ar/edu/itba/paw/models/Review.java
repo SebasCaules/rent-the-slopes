@@ -14,6 +14,7 @@ import javax.persistence.ManyToMany;
 import javax.persistence.ManyToOne;
 import javax.persistence.OrderColumn;
 import javax.persistence.Table;
+import javax.persistence.Transient;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -49,10 +50,8 @@ public class Review {
     @Column(name = "reply_created_at")
     private LocalDateTime replyCreatedAt;
 
-    // Public review photos uploaded by the renter. Write-once at creation (no reorder/delete UI),
-    // so the @OrderColumn churn that pushed product_images to native SQL never happens here, and
-    // mapping it only on this entity keeps a single owner of review_images. LAZY: paginated reads
-    // use the 1+1 model (see ReviewJpaDao) to avoid N+1.
+    // WRITE-ONLY: addImages() mutates this collection so Hibernate inserts review_images join rows
+    // on flush. Never read it — every Image entity carries its full BLOB. Reads use imageIds below.
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "review_images",
@@ -62,6 +61,12 @@ public class Review {
     @OrderColumn(name = "position")
     @ListIndexBase(1)
     private List<Image> images = new ArrayList<>();
+
+    // Image ids only, in display order. @Transient: hydrated by ReviewJpaDao via a native projection
+    // of review_images that never touches the images table (and never materialises the BLOBs).
+    // Mirrors Product.imageIds. The actual bytes are served one-at-a-time by ImageController.
+    @Transient
+    private List<Long> imageIds = new ArrayList<>();
 
     /* package */ Review() {
         // Para Hibernate
@@ -117,6 +122,15 @@ public class Review {
     /** Mutación de dominio: las fotos se agregan una sola vez, al crear la review. */
     public void addImages(final List<Image> imgs) {
         this.images.addAll(imgs);
+    }
+
+    public List<Long> getImageIds() {
+        return imageIds == null ? Collections.emptyList() : Collections.unmodifiableList(imageIds);
+    }
+
+    // Hydrated by ReviewJpaDao (native review_images projection) — never triggers a DB write.
+    public void setImageIds(final List<Long> imageIds) {
+        this.imageIds = imageIds;
     }
 
     public void addReply(final String reply, final LocalDateTime repliedAt) {

@@ -307,3 +307,9 @@ CREATE INDEX idx_prices_product_id    ON prices (product_id);
 -- FK indexes (V48/V49 parity): mirror idx_uds_user_id / idx_dspp_spot from the migrations.
 CREATE INDEX idx_uds_user_id ON user_delivery_spots (user_id);
 CREATE INDEX idx_dspp_spot   ON delivery_spots_per_product (delivery_spot_id);
+
+-- Composite indexes (V59 parity)
+CREATE INDEX idx_rents_renter_status_id_desc  ON rents (renter_id, status, id DESC);
+CREATE INDEX idx_rents_product_status_id_desc ON rents (product_id, status, id DESC);
+CREATE INDEX idx_blocks_product_range         ON blocks (product_id, block_from, block_to);
+CREATE INDEX idx_products_provider_status_id  ON products (provider_id, status, id);

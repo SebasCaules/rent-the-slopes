@@ -313,3 +313,6 @@ CREATE INDEX idx_rents_renter_status_id_desc  ON rents (renter_id, status, id DE
 CREATE INDEX idx_rents_product_status_id_desc ON rents (product_id, status, id DESC);
 CREATE INDEX idx_blocks_product_range         ON blocks (product_id, block_from, block_to);
 CREATE INDEX idx_products_provider_status_id  ON products (provider_id, status, id);
+
+-- Effective price index (V60 parity)
+CREATE INDEX idx_prices_product_effective ON prices (product_id, price_from, price_to, inserted_at DESC, id DESC);

@@ -4,7 +4,6 @@ import ar.edu.itba.paw.models.PickupSpot;
 import ar.edu.itba.paw.persistence.PickupSpotDao;
 import ar.edu.itba.paw.services.exceptions.DuplicatePickupSpotException;
 import ar.edu.itba.paw.services.exceptions.PickupSpotInUseException;
-import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,7 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalTime;
-import java.util.List;;
+import java.util.List;
 
 @Service
 public class PickupSpotServiceImpl implements PickupSpotService {
@@ -63,7 +62,6 @@ public class PickupSpotServiceImpl implements PickupSpotService {
     @Transactional
     public void updateSpot(final Long userId, final Long spotId, final String description,
                            final LocalTime availabilityFrom, final LocalTime availabilityTo) {
-        requirePathIntegrity(userId, spotId);
         pickupSpotDao.update(spotId, description, availabilityFrom, availabilityTo);
         LOGGER.info("Pickup spot updated userId={} spotId={}", userId, spotId);
     }
@@ -71,7 +69,6 @@ public class PickupSpotServiceImpl implements PickupSpotService {
     @Override
     @Transactional
     public void removeSpot(final Long userId, final Long spotId) {
-        requirePathIntegrity(userId, spotId);
         final long offeringOnly = productPickupSpotService.countProductsOfferingOnlySpot(spotId);
         if (offeringOnly > 0) {
             LOGGER.warn("Pickup spot removal rejected userId={} spotId={} reason=in-use products={}",
@@ -87,15 +84,5 @@ public class PickupSpotServiceImpl implements PickupSpotService {
     @Transactional(readOnly = true)
     public boolean userHasAnySpot(final Long userId) {
         return !pickupSpotDao.findActiveByUserId(userId).isEmpty();
-    }
-
-    private void requirePathIntegrity(final Long userId, final Long spotId) {
-        final PickupSpot spot = pickupSpotDao.findById(spotId)
-                .orElseThrow(() -> new ResourceNotFoundException("Pickup spot not found: " + spotId));
-        if (!spot.getUserId().equals(userId)) {
-            LOGGER.warn("Pickup spot path-integrity violation userId={} spotId={} ownerId={}",
-                    userId, spotId, spot.getUserId());
-            throw new ResourceNotFoundException("Pickup spot " + spotId + " does not belong to user " + userId);
-        }
     }
 }

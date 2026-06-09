@@ -6,7 +6,6 @@ import ar.edu.itba.paw.models.enums.UserRole;
 import ar.edu.itba.paw.persistence.PickupSpotDao;
 import ar.edu.itba.paw.services.exceptions.DuplicatePickupSpotException;
 import ar.edu.itba.paw.services.exceptions.PickupSpotInUseException;
-import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,8 +20,6 @@ import java.util.stream.Collectors;
 public class PickupSpotServiceImplTest {
 
     private static final Long OWNER_ID = 1L;
-    private static final Long OTHER_USER_ID = 2L;
-    private static final Long NON_EXISTENT_SPOT_ID = 999L;
     private static final String DESC = "Centro";
     private static final LocalTime FROM = LocalTime.of(10, 0);
     private static final LocalTime TO = LocalTime.of(18, 0);
@@ -94,26 +91,6 @@ public class PickupSpotServiceImplTest {
     }
 
     @Test
-    public void testUpdateSpotWhenNotOwnedThrowsResourceNotFound() {
-        // 1. Arrange — spot belongs to another user
-        final PickupSpot spot = fakeDao.create(OTHER_USER_ID, DESC, FROM, TO);
-
-        // 2. Exercise + 3. Assert
-        Assertions.assertThrows(ResourceNotFoundException.class,
-                () -> service.updateSpot(OWNER_ID, spot.getId(), "X", FROM, TO));
-    }
-
-    @Test
-    public void testUpdateSpotWhenNotFoundThrowsResourceNotFound() {
-        // 1. Arrange — no spot with this id
-        final Long spotId = NON_EXISTENT_SPOT_ID;
-
-        // 2. Exercise + 3. Assert
-        Assertions.assertThrows(ResourceNotFoundException.class,
-                () -> service.updateSpot(OWNER_ID, spotId, "X", FROM, TO));
-    }
-
-    @Test
     public void testRemoveSpotWhenNotSoleSoftDeletesAndCascades() {
         // 1. Arrange — the spot is not the only one of any product
         final PickupSpot spot = fakeDao.create(OWNER_ID, DESC, FROM, TO);
@@ -137,15 +114,6 @@ public class PickupSpotServiceImplTest {
         Assertions.assertThrows(PickupSpotInUseException.class, () -> service.removeSpot(OWNER_ID, spot.getId()));
         Assertions.assertTrue(fakeDao.findById(spot.getId()).orElseThrow().isActive());
         Assertions.assertTrue(fakeProductSpots.deactivatedSpotIds.isEmpty());
-    }
-
-    @Test
-    public void testRemoveSpotWhenNotOwnedThrowsResourceNotFound() {
-        // 1. Arrange
-        final PickupSpot spot = fakeDao.create(OTHER_USER_ID, DESC, FROM, TO);
-
-        // 2. Exercise + 3. Assert
-        Assertions.assertThrows(ResourceNotFoundException.class, () -> service.removeSpot(OWNER_ID, spot.getId()));
     }
 
     @Test

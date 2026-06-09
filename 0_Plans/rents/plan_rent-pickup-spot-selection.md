@@ -220,3 +220,50 @@ Nuevo test de servicio para el unhappy path:
 - Notificaciones al provider con el spot elegido (ya tiene los spots en la vista de gestión).
 - Cambio del spot después de aprobada la reserva (cambio de alcance).
 - Validación custom `@ValidPickupSpotForProduct` (el guard del service es suficiente + la vista sólo muestra spots válidos).
+
+---
+
+## Fixes post-implementación (2026-06-09)
+
+### Fix 1 — desaparecía la sección de spot al fallar la validación
+
+**Síntoma:** al reservar sin elegir punto de retiro, en vez de mostrar el error de validación,
+desaparecía toda la sección de selección de spot del modal.
+
+**Causa:** en `modal.tag` toda la sección de pickup spot (incluido el `<form:errors path="pickupSpotId"/>`)
+está envuelta en `<c:if test="${not empty pickupSpots}">`. El path de re-render por error de validación,
+`ProductController.renderProductDetail`, **no** agregaba `pickupSpots` al modelo (a diferencia del GET
+`productDetail`, que llama `addPickupInfo`). Con `pickupSpots` vacío el `<c:if>` daba false → la sección
+entera y su mensaje de error desaparecían.
+
+**Fix:** `ProductController.renderProductDetail` ahora llama `addPickupInfo(mav, product)` igual que el GET.
+Los datos ya estaban disponibles (`getProductDetail` hidrata `product.getPickupSpots()`), solo faltaba
+exponerlos a la vista en el path de error. El modal se reabre solo ante bind errors
+(`<spring:hasBindErrors name="rentForm">` en `detail.jsp:542`), así que el mensaje
+`NotNull.rentForm.pickupSpotId` ahora se ve correctamente.
+
+| Archivo | Cambio |
+|---|---|
+| `webapp/controller/ProductController.java` | `renderProductDetail` agrega `addPickupInfo(mav, product)` |
+
+### Fix 2 — el spot no se mostraba en los estados activos de ninguna de las partes (2026-06-09)
+
+**Síntoma:** ni el dueño (provider) ni el inquilino (renter) veían en `/rents/{id}/manage` el pickup spot
+elegido en el flujo normal. El objetivo del plan pedía que estuviera disponible para **ambas partes**.
+
+**Causa:** en `rent-action-panel.tag` el único bloque que renderizaba `selectedPickupSpot` estaba en la
+**vista del renter**, pero dentro del `<c:otherwise>` terminal, en el sub-caso `PAYMENT_ACCEPTED` marcado
+como *"Legacy fallback — should not be reached with updated flow"* (rama muerta). El bloque real del renter
+para `PAYMENT_ACCEPTED` no tenía el spot, y la sección del provider (`<c:when test="${isProvider}">`) no
+tenía ninguna referencia. La data llegaba bien (`view.selectedPickupSpot` se pasa al tag en las 5
+invocaciones de `manage.jsp`), pero el markup no estaba en los estados activos.
+
+**Fix:** se extrajo el markup del spot a un tag reutilizable `selected-pickup-spot.tag` (single source) y se
+insertó en los **4 estados activos de ambas vistas**, desde la aprobación en adelante:
+`APPROVED`, `PAYMENT_PENDING`, `PAYMENT_ACCEPTED`, `RETURN_PENDING` (provider **y** renter). La copia que
+existía en la rama legacy del renter quedó usando el mismo tag (inofensiva).
+
+| Archivo | Cambio |
+|---|---|
+| `webapp/WEB-INF/tags/selected-pickup-spot.tag` | **Nuevo.** Renderiza el pickup spot elegido (descripción + horario), compartido por renter y provider |
+| `webapp/WEB-INF/tags/rent-action-panel.tag` | Se usa el nuevo tag en los 4 estados activos del provider **y** del renter (APPROVED → RETURN_PENDING) |

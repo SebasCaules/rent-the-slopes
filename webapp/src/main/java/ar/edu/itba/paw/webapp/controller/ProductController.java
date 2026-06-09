@@ -127,6 +127,7 @@ public class ProductController {
         mav.addObject("publication", product);
         mav.addObject("blockedDatesJson", blockedDatesJson(id));
         mav.addObject("reviews",       reviewService.getReviewViewsByProduct(id, 1));
+        addPickupInfo(mav, product);
         return mav;
     }
 

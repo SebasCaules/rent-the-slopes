@@ -267,3 +267,37 @@ existía en la rama legacy del renter quedó usando el mismo tag (inofensiva).
 |---|---|
 | `webapp/WEB-INF/tags/selected-pickup-spot.tag` | **Nuevo.** Renderiza el pickup spot elegido (descripción + horario), compartido por renter y provider |
 | `webapp/WEB-INF/tags/rent-action-panel.tag` | Se usa el nuevo tag en los 4 estados activos del provider **y** del renter (APPROVED → RETURN_PENDING) |
+
+### Fix 3 — 500 intermitente en `/rents/{id}` para rents CON pickup spot (2026-06-09)
+
+**Síntoma:** abrir la gestión de una reserva que tiene un pickup spot elegido (ej. rent PENDING recibido)
+tiraba **HTTP 500 de forma intermitente** (a veces 200, a veces 500, en el mismo jetty sin reiniciar).
+Solo afectaba al único rent con `pickup_spot_id` seteado; los rents viejos (spot NULL) nunca fallan.
+
+**Causa:** `RentServiceImpl.buildRentManageView` pasaba `rent.getSelectedPickupSpot()` al DTO como
+**proxy lazy sin materializar** (a diferencia de renter/provider/block, que se acceden dentro del método).
+La vista toca los campos del spot al renderizar; según cuándo se desliga la sesión Hibernate del request
+(OSIV), tocar un proxy crudo en el render puede tirar `LazyInitializationException` → 500. Es el riesgo
+"lazy-in-view" ya anotado como hallazgo arquitectónico (dependencia de OSIV).
+
+**Fix:** materializar el spot **dentro de la transacción** del service (forzar la carga con un getter)
+antes de construir el `RentManageView`, así la vista siempre recibe una entidad completamente inicializada
+y no depende del timing de OSIV. Null-safe: los rents sin spot quedan `null` (sin query extra).
+
+```java
+final PickupSpot selectedSpot = rent.getSelectedPickupSpot();
+if (selectedSpot != null) {
+    selectedSpot.getDescription();   // carga la fila dentro de la sesión
+}
+// ... new RentManageView(..., selectedSpot)
+```
+
+| Archivo | Cambio |
+|---|---|
+| `services/.../RentServiceImpl.java` | `buildRentManageView` materializa `selectedPickupSpot` antes de pasarlo al DTO |
+
+**Manejo de rents viejos (sin spot):** `selectedPickupSpot == null`. La vista **no se rompe** porque todo
+el render del spot está guardado por `<c:if test="${not empty selectedPickupSpot}">` (en
+`selected-pickup-spot.tag`): si es null, simplemente **no se muestra** la tarjeta de punto de retiro —
+no hay placeholder ni error. El fix del service también es null-safe (`if (selectedSpot != null)`). Esto se
+verificó: los rents PENDING sin spot (6, 7, 66) renderizan 200.

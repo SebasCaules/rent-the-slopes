@@ -691,6 +691,16 @@ public class RentServiceImpl implements RentService{
                 && MIME_PDF.equals(imageService.detectContentType(paymentImage.getBytes()));
 
         final ProgressBar progress = computeProgressBar(rent.getStatus());
+        // Materialize the lazy selectedPickupSpot proxy WHILE the transaction (and Hibernate session) is
+        // still open. The manage view renders the spot's fields (description, availability) and, depending
+        // on when the OSIV session is unbound, touching a bare proxy at render time can throw
+        // LazyInitializationException → HTTP 500. Forcing one getter here loads the row up front so the
+        // view always has a fully-initialized entity. Only rents created after the pickup-spot feature
+        // carry a spot, so this is null for legacy rents (no extra query).
+        final PickupSpot selectedSpot = rent.getSelectedPickupSpot();
+        if (selectedSpot != null) {
+            selectedSpot.getDescription();
+        }
         return new RentManageView(
                 rent.getId(),
                 rent.getStatus(),
@@ -711,7 +721,7 @@ public class RentServiceImpl implements RentService{
                 pricePerDay, totalPrice,
                 progress.nodes,
                 progress.connectors,
-                rent.getSelectedPickupSpot());
+                selectedSpot);
     }
 
     private static String nullToEmpty(final String s) { return s == null ? "" : s; }

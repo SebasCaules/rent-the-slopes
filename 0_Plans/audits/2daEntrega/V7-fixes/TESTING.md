@@ -4,7 +4,7 @@
 > Cada fix lista **cómo probarlo** (manual y/o automático). Comandos siempre desde la raíz del repo.
 > Análisis frontend siempre contra `localhost:8080` (nunca pawserver).
 
-**Bloques cubiertos hasta ahora:** B · E · C
+**Bloques cubiertos hasta ahora:** B · E · C · H
 
 ---
 
@@ -138,3 +138,37 @@ mvn test -pl services    -am -Dtest='RentServiceImplTest,ProductStatisticsServic
 1. **Regresión de display** — Abrir una reserva en estado terminal `EXPIRED` y otra `PAYMENT_ACCEPTANCE_EXPIRED` en `/rents/{id}/manage`: el badge, la barra de progreso (paso 4 en error) y el panel de acción se renderizan igual que antes; el badge de `PAYMENT_ACCEPTANCE_EXPIRED` conserva su estilo (reusa el modificador CSS `payment-expired`).
 2. **Cron auto-expire** — Una reserva `PENDING`/`APPROVED` cuyo `block_from` es mañana se auto-expira a `EXPIRED`; una `PAYMENT_PENDING` a `PAYMENT_ACCEPTANCE_EXPIRED`. Correr el job dos veces seguidas no la vuelve a tocar (idempotente: el destino no está en `AUTO_EXPIRABLE`).
 3. **Migración (deploy)** — En una BD con filas `PAYMENT_EXPIRED` legacy, aplicar V58 las convierte a `EXPIRED` y el nuevo `CHECK` rechaza inserts con el valor viejo.
+
+---
+
+## Bloque H — `Fix: H-22` (email dispatch diferido a after-commit)
+
+### Qué cambió
+
+`RentServiceImpl` disparaba sus 12 `emailService.send*` **dentro** de la transacción. Como el envío es `@Async` (fire-and-forget en otro thread), el mail podía salir aunque la transacción terminara en **rollback** — se notifica al usuario de un cambio que nunca se persistió.
+
+Fix: helper privado `afterCommit(Runnable)`:
+- Si hay una sincronización de transacción activa (`TransactionSynchronizationManager.isSynchronizationActive()`), registra el dispatch en `TransactionSynchronization.afterCommit()` → el mail solo sale si la TX commitea.
+- Si no hay sincronización activa (tests de servicio con Mockito, o una llamada fuera de `@Transactional`), ejecuta el `Runnable` en el acto — preserva el comportamiento previo y deja los tests intactos.
+
+El **payload se sigue construyendo dentro de la TX** (materializa relaciones lazy con la sesión Hibernate abierta); solo el dispatch se difiere. Los 12 sitios envueltos: `sendRentRequest`, `sendRentDecisionToRenter`, `sendPaymentAccepted`, `sendPaymentInitiated`, `sendReturnInitiated`, `sendReturnConfirmed`, `sendRentCancelled`, `sendPaymentCancelled` (acciones), y `sendRentExpired`, `sendRentReminder`, `sendReturnReminder`, `sendReturnLate` (cron). En el cron, diferir además cierra un agujero de doble-mail: si el job rollbackea, las iteraciones ya exitosas no mandan mail (y su flag de idempotencia tampoco se commitea, así que el próximo tick reintenta limpio).
+
+`spring-tx` ya estaba disponible en `services` (lo usa `@Transactional`); no se agregó dependencia.
+
+### Archivos tocados
+
+- `services/.../RentServiceImpl.java` (helper `afterCommit` + 2 imports + 12 dispatches envueltos)
+
+### Tests automáticos
+
+```bash
+mvn test -pl services -am -Dtest=RentServiceImplTest -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+- `RentServiceImplTest`: **82 tests, 0 fallos** (sin cambios). En los tests no hay sincronización de TX activa, así que `afterCommit` corre el dispatch inline → cada assert de comportamiento (Rent devuelto, transición de estado, contadores del cron) sigue valiendo. La rama de diferido real (TX activa) es garantía del framework Spring y se valida manualmente (no se unit-testea para no acoplar el test al `TransactionSynchronizationManager` — sería testear implementación).
+
+### Prueba manual (localhost)
+
+1. **Happy path** — Crear una reserva, aprobarla, iniciar/aceptar pago, etc.: cada acción sigue mandando su mail (revisar el log `INFO`/SMTP). El mail llega **después** de que la operación commitea.
+2. **Rollback no manda mail** — Forzar un fallo después de la mutación pero antes del commit (p. ej. simular una excepción en una capa posterior dentro del mismo `@Transactional`): el mail **no** debe salir. Antes del fix sí salía.
+3. **Cron** — Correr el job de recordatorios/auto-expire: los mails salen al commitear el job; si el job falla a mitad, ninguna iteración manda mail (y se reintenta en el próximo tick sin doble-envío).

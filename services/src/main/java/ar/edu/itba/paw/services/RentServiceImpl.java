@@ -36,6 +36,8 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -181,7 +183,8 @@ public class RentServiceImpl implements RentService{
         LOGGER.info("Rent created id={} productId={} renterId={} blockId={} total={} currency={} pickupSpotId={}",
                 created.getId(), productId, renterId, block.getId(),
                 priceResult.getTotal(), priceResult.getCurrency(), pickupSpotId);
-        emailService.sendRentRequest(buildEmailPayload(created.getId()));
+        final RentEmailPayload payload = buildEmailPayload(created.getId());
+        afterCommit(() -> emailService.sendRentRequest(payload));
         return created;
     }
 
@@ -265,7 +268,8 @@ public class RentServiceImpl implements RentService{
     @Transactional
     public Rent respondToRent(final Long rentId, final boolean accepted) {
         final Rent updated = accepted ? approveRent(rentId) : rejectRent(rentId);
-        emailService.sendRentDecisionToRenter(accepted, buildEmailPayload(rentId));
+        final RentEmailPayload payload = buildEmailPayload(rentId);
+        afterCommit(() -> emailService.sendRentDecisionToRenter(accepted, payload));
         return updated;
     }
 
@@ -273,7 +277,8 @@ public class RentServiceImpl implements RentService{
     @Transactional
     public Rent acceptPayment(final Long rentId) {
         final Rent updated = transition(rentId, RentStatus.PAYMENT_PENDING, RentStatus.PAYMENT_ACCEPTED);
-        emailService.sendPaymentAccepted(buildEmailPayload(rentId));
+        final RentEmailPayload payload = buildEmailPayload(rentId);
+        afterCommit(() -> emailService.sendPaymentAccepted(payload));
         return updated;
     }
 
@@ -307,7 +312,8 @@ public class RentServiceImpl implements RentService{
                     rentId, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING, renterId, providerId);
         }
         final Rent updated = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
-        emailService.sendPaymentInitiated(buildEmailPayload(rentId));
+        final RentEmailPayload payload = buildEmailPayload(rentId);
+        afterCommit(() -> emailService.sendPaymentInitiated(payload));
         return updated;
     }
 
@@ -323,7 +329,8 @@ public class RentServiceImpl implements RentService{
             throw new RentPeriodNotEndedException();
         }
         final Rent updated = transition(rentId, RentStatus.PAYMENT_ACCEPTED, RentStatus.RETURN_PENDING);
-        emailService.sendReturnInitiated(buildEmailPayload(rentId));
+        final RentEmailPayload payload = buildEmailPayload(rentId);
+        afterCommit(() -> emailService.sendReturnInitiated(payload));
         return updated;
     }
 
@@ -331,7 +338,8 @@ public class RentServiceImpl implements RentService{
     @Transactional
     public Rent confirmReturn(final Long rentId) {
         final Rent updated = transition(rentId, RentStatus.RETURN_PENDING, RentStatus.RETURNED);
-        emailService.sendReturnConfirmed(buildEmailPayload(rentId));
+        final RentEmailPayload payload = buildEmailPayload(rentId);
+        afterCommit(() -> emailService.sendReturnConfirmed(payload));
         return updated;
     }
 
@@ -353,7 +361,8 @@ public class RentServiceImpl implements RentService{
         rentDao.updateStatus(rentId, RentStatus.CANCELLED);
         LOGGER.info("Rent transitioned rentId={} {} -> {}", rentId, from, RentStatus.CANCELLED);
         final Rent updated = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
-        emailService.sendRentCancelled(cancelledByProvider, buildEmailPayload(rentId));
+        final RentEmailPayload payload = buildEmailPayload(rentId);
+        afterCommit(() -> emailService.sendRentCancelled(cancelledByProvider, payload));
         return updated;
     }
 
@@ -361,7 +370,8 @@ public class RentServiceImpl implements RentService{
     @Transactional
     public Rent cancelPayment(final Long rentId) {
         final Rent updated = transition(rentId, RentStatus.PAYMENT_PENDING, RentStatus.PAYMENT_CANCELLED);
-        emailService.sendPaymentCancelled(buildEmailPayload(rentId));
+        final RentEmailPayload payload = buildEmailPayload(rentId);
+        afterCommit(() -> emailService.sendPaymentCancelled(payload));
         return updated;
     }
 
@@ -377,6 +387,27 @@ public class RentServiceImpl implements RentService{
         // F-29: mutate-and-return the managed entity already in the persistence context instead of a
         // bulk updateStatus followed by a redundant re-read.
         return rentDao.applyStatus(rentId, next);
+    }
+
+    /**
+     * H-22 — Defers a side effect (the {@code @Async} email dispatch) until the current transaction
+     * commits, so a rollback never sends a mail for a write that never happened. The email PAYLOAD is
+     * still built inside the transaction by the caller (it materializes lazy relations while the
+     * Hibernate session is open); only the fire-and-forget dispatch is registered here. When no
+     * transaction synchronization is active (e.g. Mockito service tests, or a stray call outside a
+     * {@code @Transactional} method) the action runs immediately, preserving the previous behaviour.
+     */
+    private void afterCommit(final Runnable action) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+        } else {
+            action.run();
+        }
     }
 
     /**
@@ -403,7 +434,7 @@ public class RentServiceImpl implements RentService{
             try {
                 final RentEmailPayload payload = buildEmailPayload(rent, requireProvider(rent, expireProviders));
                 rentDao.updateStatus(rent.getId(), expiredStateFor(rent.getStatus()));
-                emailService.sendRentExpired(payload);
+                afterCommit(() -> emailService.sendRentExpired(payload));
                 expired++;
             } catch (final RuntimeException e) {
                 LOGGER.error("Failed to auto-expire rent {}", rent.getId(), e);
@@ -429,7 +460,7 @@ public class RentServiceImpl implements RentService{
             try {
                 final RentEmailPayload payload = buildEmailPayload(rent, requireProvider(rent, pickupProviders));
                 rentDao.markReminderSent(rent.getId());
-                emailService.sendRentReminder(payload);
+                afterCommit(() -> emailService.sendRentReminder(payload));
                 reminders++;
             } catch (final RuntimeException e) {
                 LOGGER.error("Failed to send 24h reminder for rent {}", rent.getId(), e);
@@ -453,7 +484,7 @@ public class RentServiceImpl implements RentService{
             try {
                 final RentEmailPayload payload = buildEmailPayload(rent, requireProvider(rent, returnProviders));
                 rentDao.markReturnReminderSent(rent.getId());
-                emailService.sendReturnReminder(payload);
+                afterCommit(() -> emailService.sendReturnReminder(payload));
                 returnReminders++;
             } catch (final RuntimeException e) {
                 LOGGER.error("Failed to send 24h return reminder for rent {}", rent.getId(), e);
@@ -475,7 +506,7 @@ public class RentServiceImpl implements RentService{
             try {
                 final RentEmailPayload payload = buildEmailPayload(rent, requireProvider(rent, overdueProviders));
                 transition(rent.getId(), RentStatus.RETURN_PENDING, RentStatus.RETURN_LATE);
-                emailService.sendReturnLate(payload);
+                afterCommit(() -> emailService.sendReturnLate(payload));
                 returnLate++;
             } catch (final RuntimeException e) {
                 LOGGER.error("Failed to mark rent {} as RETURN_LATE", rent.getId(), e);

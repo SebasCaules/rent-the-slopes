@@ -15,6 +15,12 @@ import java.util.Set;
 public interface UserService {
     User createUser(final String name, final String surname, final String email, final String rawPassword);
     Optional<User> findByEmail(final String email);
+
+    /** H-55: single-pass credential check — one DB lookup that returns the user iff the raw password
+     *  matches (vs findByEmail + verifyPassword, which each hit the DB). Empty when the email is
+     *  unknown OR the password is wrong; callers must not distinguish the two (anti-enumeration). */
+    Optional<User> findByEmailAndPassword(final String email, final String rawPassword);
+
     Optional<User> findById(final Long id);
 
     List<User> findByIds(Collection<Long> ids);

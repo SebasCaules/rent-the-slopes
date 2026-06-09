@@ -234,6 +234,90 @@ public class UserServiceImplTest {
     }
 
     @Test
+    public void testFindByEmailAndPasswordWhenMatchesReturnsUser() {
+        // 1. Arrange
+        final String raw = "[RAW]";
+        final String hash = "[HASH]";
+        final User user = User.withCredentials(7L, "[NAME]", "[SURNAME]", "john@test.com", hash, null);
+        Mockito.when(userDao.findByEmail("john@test.com")).thenReturn(Optional.of(user));
+        Mockito.when(passwordEncoder.matches(raw, hash)).thenReturn(true);
+
+        // 2. Exercise
+        final Optional<User> result = userService.findByEmailAndPassword("john@test.com", raw);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(7L, result.get().getId());
+        Assertions.assertEquals("john@test.com", result.get().getEmail());
+    }
+
+    @Test
+    public void testFindByEmailAndPasswordWhenMismatchReturnsEmpty() {
+        // 1. Arrange
+        final String hash = "[HASH]";
+        final User user = User.withCredentials(7L, "[NAME]", "[SURNAME]", "john@test.com", hash, null);
+        Mockito.when(userDao.findByEmail("john@test.com")).thenReturn(Optional.of(user));
+        Mockito.when(passwordEncoder.matches("[WRONG]", hash)).thenReturn(false);
+
+        // 2. Exercise
+        final Optional<User> result = userService.findByEmailAndPassword("john@test.com", "[WRONG]");
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindByEmailAndPasswordWhenUserNotFoundReturnsEmpty() {
+        // 1. Arrange
+        Mockito.when(userDao.findByEmail("missing@test.com")).thenReturn(Optional.empty());
+
+        // 2. Exercise
+        final Optional<User> result = userService.findByEmailAndPassword("missing@test.com", "[ANY_PASS]");
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindByEmailAndPasswordWhenNullEmailReturnsEmpty() {
+        // 1. Arrange
+
+        // 2. Exercise
+        final Optional<User> result = userService.findByEmailAndPassword(null, "[ANY_PASS]");
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindByEmailAndPasswordWhenNullRawPasswordReturnsEmpty() {
+        // 1. Arrange
+        final String email = "null-pass@example.com";
+
+        // 2. Exercise
+        final Optional<User> result = userService.findByEmailAndPassword(email, null);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindByEmailAndPasswordWhenEmailHasWhitespaceAndCaseNormalizesAndReturnsUser() {
+        // 1. Arrange
+        final String hash = "[HASH]";
+        final User user = User.withCredentials(7L, "[NAME]", "[SURNAME]", "john@test.com", hash, null);
+        Mockito.when(userDao.findByEmail("john@test.com")).thenReturn(Optional.of(user));
+        Mockito.when(passwordEncoder.matches("[PASS]", hash)).thenReturn(true);
+
+        // 2. Exercise
+        final Optional<User> result = userService.findByEmailAndPassword("  JOHN@TEST.COM  ", "[PASS]");
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(7L, result.get().getId());
+    }
+
+    @Test
     public void testUpdateNameWhenInputHasWhitespaceTrimsAndReturnsUpdatedUser() {
         // 1. Arrange
         final User updated = User.withCredentials(3L, "Alice", "[SURNAME]", "user@example.com", "[PASS]", null);

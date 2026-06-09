@@ -3,6 +3,7 @@ package ar.edu.itba.paw.services;
 import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.enums.LocationStatus;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -35,4 +36,7 @@ public interface LocationService {
     Optional<Location> findById(Long locationId);
 
     Optional<Location> findBySlug(String slug);
+
+    /** H-56: batch slug lookup (one query). See {@link ar.edu.itba.paw.persistence.LocationDao#findBySlugs}. */
+    List<Location> findBySlugs(Collection<String> slugs);
 }

@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -131,6 +132,12 @@ public class LocationServiceImpl implements LocationService {
     @Transactional(readOnly = true)
     public Optional<Location> findBySlug(final String slug) {
         return locationDao.findBySlug(slug);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Location> findBySlugs(final Collection<String> slugs) {
+        return locationDao.findBySlugs(slugs);
     }
 
 }

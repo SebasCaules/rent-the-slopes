@@ -323,12 +323,11 @@ public class CatalogController {
 
     private List<Location> resolveLocationSlugs(final List<String> slugs) {
         if (slugs == null || slugs.isEmpty()) return Collections.emptyList();
-        final List<Location> result = new ArrayList<>();
-        for (final String slug : slugs) {
-            if (slug == null || slug.isBlank()) continue;
-            locationService.findBySlug(slug).ifPresent(result::add);
-        }
-        return result;
+        // H-56: one IN query instead of N findBySlug calls. Drop null/blank entries first.
+        final List<String> cleaned = slugs.stream()
+                .filter(s -> s != null && !s.isBlank())
+                .collect(Collectors.toList());
+        return locationService.findBySlugs(cleaned);
     }
 
     private static Map<String, List<String>> extractSizeFilters(final MultiValueMap<String, String> allParams) {

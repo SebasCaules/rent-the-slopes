@@ -49,6 +49,7 @@ public class LocationJpaDaoTest {
     private static final Long NON_EXISTENT_LOCATION_ID = 9999L;
 
     private static final String POPULATOR_BARILOCHE_SLUG = "bariloche";
+    private static final String POPULATOR_MENDOZA_SLUG = "mendoza";
     private static final String POPULATOR_BARILOCHE_NAME = "Bariloche";
     private static final String POPULATOR_BARILOCHE_COUNTRY_REGION = "Río Negro, Argentina";
     private static final String NON_EXISTENT_SLUG = "non-existent-slug";
@@ -182,6 +183,60 @@ public class LocationJpaDaoTest {
 
         // 3. Assert
         Assertions.assertFalse(result.isPresent());
+    }
+
+    // ---------------------------------------------------------------------
+    // findBySlugs — batch lookup, ordered by name ASC
+    // ---------------------------------------------------------------------
+
+    @Test
+    public void testFindBySlugsWhenAllExistReturnsMatchingLocationsOrderedByName() {
+        // 1. Arrange — two real slugs passed out of name order; result must come back Bariloche, Mendoza
+        final List<String> slugs = List.of(POPULATOR_MENDOZA_SLUG, POPULATOR_BARILOCHE_SLUG);
+        final List<Long> expectedIds = List.of(POPULATOR_BARILOCHE_ID, POPULATOR_MENDOZA_ID);
+
+        // 2. Exercise
+        final List<Location> result = locationDao.findBySlugs(slugs);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedIds, result.stream().map(Location::getId).toList());
+    }
+
+    @Test
+    public void testFindBySlugsWhenSomeMatchReturnsOnlyExisting() {
+        // 1. Arrange — one real slug + one unknown
+        final List<String> slugs = List.of(POPULATOR_BARILOCHE_SLUG, NON_EXISTENT_SLUG);
+        final List<Long> expectedIds = List.of(POPULATOR_BARILOCHE_ID);
+
+        // 2. Exercise
+        final List<Location> result = locationDao.findBySlugs(slugs);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedIds, result.stream().map(Location::getId).toList());
+    }
+
+    @Test
+    public void testFindBySlugsWhenNoneMatchReturnsEmpty() {
+        // 1. Arrange
+        final List<String> slugs = List.of(NON_EXISTENT_SLUG);
+
+        // 2. Exercise
+        final List<Location> result = locationDao.findBySlugs(slugs);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindBySlugsWhenEmptyInputReturnsEmpty() {
+        // 1. Arrange
+        final List<String> slugs = List.of();
+
+        // 2. Exercise
+        final List<Location> result = locationDao.findBySlugs(slugs);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
     }
 
     // ---------------------------------------------------------------------

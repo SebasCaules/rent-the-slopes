@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -53,6 +54,17 @@ public class LocationJpaDao implements LocationDao {
                 .setParameter("slug", slug)
                 .getResultList()
                 .stream().findFirst();
+    }
+
+    @Override
+    public List<Location> findBySlugs(final Collection<String> slugs) {
+        if (slugs == null || slugs.isEmpty()) {
+            return List.of();
+        }
+        return em.createQuery(
+                "FROM Location l WHERE l.slug IN :slugs ORDER BY l.name ASC", Location.class)
+                .setParameter("slugs", slugs)
+                .getResultList();
     }
 
     @Override

@@ -35,8 +35,10 @@ public class ReactivatableAccountValidator
         }
 
         // Credentials first: never reveal account state to someone who doesn't know the password.
-        final Optional<User> maybeUser = userService.findByEmail(email);
-        if (maybeUser.isEmpty() || !userService.verifyPassword(email, password)) {
+        // Single DB lookup — findByEmailAndPassword returns the user only when the password matches
+        // (empty for unknown email OR wrong password, so both map to the same "credentials" error).
+        final Optional<User> maybeUser = userService.findByEmailAndPassword(email, password);
+        if (maybeUser.isEmpty()) {
             return bindError(context, "password", "{validation.account.reactivate.credentials}");
         }
 

@@ -4,7 +4,7 @@
 > Cada fix lista **cómo probarlo** (manual y/o automático). Comandos siempre desde la raíz del repo.
 > Análisis frontend siempre contra `localhost:8080` (nunca pawserver).
 
-**Bloques cubiertos hasta ahora:** B · E · C · H · G
+**Bloques cubiertos hasta ahora:** B · E · C · H · G · I
 
 ---
 
@@ -208,3 +208,38 @@ mvn test    # 898 tests, 0 fallos
 
 1. Abrir la página de estadísticas de un producto con varias reservas finalizadas (`/products/{id}/stats`): el promedio de duración, el revenue mensual, los meses con reservas, los repeat renters y las vistas mensuales deben coincidir con los valores esperados (mismos números que antes del refactor — es equivalencia, no cambio de comportamiento).
 2. Producto sin reservas finalizadas / sin vistas: las secciones muestran sus estados vacíos (promedio ausente, mapas vacíos, 0 repeat renters).
+
+---
+
+## Bloque I — `Fix: H-55 H-56` (doble lookup en validator · N+1 de slugs)
+
+### Qué cambió
+
+- **H-55** — `ReactivatableAccountValidator` hacía `findByEmail(email)` **+** `verifyPassword(email, pw)`, y `verifyPassword` adentro vuelve a hacer `findByEmail` → **dos lookups** a la BD por validación. Fix: nuevo `UserService.findByEmailAndPassword(email, raw) → Optional<User>` con **un solo** lookup (devuelve el user sólo si el password matchea, vacío si el email no existe **o** el password es incorrecto). El validator lo usa una vez. Se preserva el orden anti-enumeración (credenciales primero: email desconocido y password incorrecto colapsan en el mismo error `credentials`, sin revelar el estado de la cuenta). `verifyPassword` se mantiene (lo sigue usando `CurrentPasswordMatchesValidator`).
+- **H-56** — `CatalogController.resolveLocationSlugs` hacía N `findBySlug` en un loop (un query por slug). Fix: nuevo `LocationDao.findBySlugs(Collection<String>)` → `WHERE l.slug IN :slugs ORDER BY l.name ASC` (un query), expuesto por `LocationService.findBySlugs` (passthrough). El controller limpia null/blank y llama una sola vez. Input vacío/null → lista vacía (sin `IN ()` inválido).
+
+### Archivos tocados
+
+- `service-contracts/.../UserService.java` (+`findByEmailAndPassword`)
+- `services/.../UserServiceImpl.java` (+impl: un lookup + `filter` por match)
+- `webapp/.../validators/ReactivatableAccountValidator.java` (usa el método nuevo, un lookup)
+- `persistence-contracts/.../LocationDao.java` · `persistence/.../LocationJpaDao.java` (+`findBySlugs`)
+- `service-contracts/.../LocationService.java` · `services/.../LocationServiceImpl.java` (+passthrough)
+- `webapp/.../controller/CatalogController.java` (`resolveLocationSlugs` → un `findBySlugs`)
+- `persistence/src/test/.../LocationJpaDaoTest.java` (+4 tests) · `services/src/test/.../UserServiceImplTest.java` (+6 tests)
+
+### Tests automáticos
+
+```bash
+mvn test    # build completo (contratos cambiados): 908 tests, 0 fallos
+mvn test -pl persistence -am -Dtest=LocationJpaDaoTest -Dsurefire.failIfNoSpecifiedTests=false
+mvn test -pl services    -am -Dtest=UserServiceImplTest -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+- **H-56** `LocationJpaDaoTest` (read, populator): `testFindBySlugsWhen{AllExist…OrderedByName, SomeMatchReturnsOnlyExisting, NoneMatchReturnsEmpty, EmptyInputReturnsEmpty}`. El test de orden pasa los slugs fuera de orden y assertea ids exactos `[Bariloche(1), Mendoza(3)]` (verifica el `ORDER BY name ASC`). Passthrough de service sin test (regla cátedra).
+- **H-55** `UserServiceImplTest` (Mockito): 6 tests de `findByEmailAndPassword` espejando los de `verifyPassword` — match → user presente (id+email), mismatch → vacío, user inexistente → vacío, email null → vacío, password null → vacío, email con espacios/mayúsculas → normaliza y devuelve user. Sin `Mockito.verify`: se assertea el `Optional` devuelto.
+
+### Prueba manual (localhost)
+
+1. **H-55** — Intentar reactivar una cuenta auto-desactivada (form de login/reactivación): con password correcto y cuenta self-desactivada, reactiva; con password incorrecto **o** email inexistente, muestra el mismo error de credenciales (no revela si la cuenta existe). Cuenta baneada por admin con credenciales correctas → error "no self".
+2. **H-56** — En el catálogo, seleccionar varias ubicaciones a la vez (`?location=bariloche&location=mendoza`): los productos filtran por todas; en el log de Hibernate se ve **un** `... slug in (?, ?)` en lugar de N selects por slug.

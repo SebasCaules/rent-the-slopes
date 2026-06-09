@@ -148,6 +148,18 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Optional<User> findByEmailAndPassword(final String email, final String rawPassword) {
+        // H-55: one lookup; return the user only when the password matches (empty otherwise). Lets the
+        // reactivation validator replace findByEmail + verifyPassword (two DB hits) with a single call.
+        if (email == null || rawPassword == null) {
+            return Optional.empty();
+        }
+        return userDao.findByEmail(email.trim().toLowerCase(java.util.Locale.ROOT))
+                .filter(u -> u.getPassword() != null && passwordEncoder.matches(rawPassword, u.getPassword()));
+    }
+
+    @Override
     @Transactional
     public User changePassword(final Long userId, final String newRawPassword) {
         final User user = requireFound(userDao.updatePassword(userId, passwordEncoder.encode(newRawPassword)), userId);

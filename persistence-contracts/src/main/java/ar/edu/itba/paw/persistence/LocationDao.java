@@ -3,6 +3,7 @@ package ar.edu.itba.paw.persistence;
 import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.enums.LocationStatus;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,6 +20,10 @@ public interface LocationDao {
     Optional<Location> findByIdWithRequester(Long id);
 
     Optional<Location> findBySlug(String slug);
+
+    /** H-56: batch slug lookup — one {@code slug IN (:slugs)} query (ordered by name ASC) instead of
+     *  N findBySlug calls. An empty/null input yields an empty list. */
+    List<Location> findBySlugs(Collection<String> slugs);
 
     List<Location> findAll();
 

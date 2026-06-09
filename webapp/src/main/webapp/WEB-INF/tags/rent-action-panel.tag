@@ -312,7 +312,7 @@
     <c:otherwise>
         <c:choose>
 
-            <%-- PENDING: under review --%>
+            <%-- PENDING: under review — renter can cancel while waiting for provider response --%>
             <c:when test="${rentStatus == 'PENDING'}">
                 <div class="status-card status-card--approved">
                     <div class="status-card__icon">
@@ -326,6 +326,18 @@
                             <spring:message code="manage.renter.status.pending.body"/>
                         </p>
                     </div>
+                </div>
+                <spring:message code="manage.action.cancel"          var="cancelText"/>
+                <spring:message code="manage.confirm.cancel.message" var="confirmCancelMsg"/>
+                <spring:message code="manage.confirm.cancel.cta"     var="ctaCancel"/>
+                <span id="manage-cancel-i18n" class="visually-hidden"
+                      data-msg="${fn:escapeXml(confirmCancelMsg)}"
+                      data-cta="${fn:escapeXml(ctaCancel)}"></span>
+                <div class="d-flex justify-content-center mt-3">
+                    <paw:button id="btn-cancel"
+                                text="${cancelText}"
+                                variant="danger-soft"
+                                cssClass="px-4"/>
                 </div>
             </c:when>
 

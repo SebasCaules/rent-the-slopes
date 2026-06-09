@@ -634,11 +634,38 @@ public class RentServiceImplTest {
     public void testCancelRentWhenInvalidStateReturnsException() {
         // 1. Arrange
         final Rent rent = Mockito.mock(Rent.class);
-        Mockito.when(rent.getStatus()).thenReturn(RentStatus.PENDING);
+        Mockito.when(rent.getStatus()).thenReturn(RentStatus.PAYMENT_ACCEPTED);
         Mockito.when(rentDao.findById(1L)).thenReturn(Optional.of(rent));
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(InvalidRentStateException.class, () -> rentService.cancelRent(1L, 30L));
+    }
+
+    @Test
+    public void testCancelRentWhenPendingReturnsCancelledRent() {
+        // 1. Arrange
+        final Product product = productWithProvider(10L, 100L);
+        final User renter = userWithId(30L);
+        final User provider = userWithId(100L);
+        final Rent pending   = Mockito.mock(Rent.class);
+        Mockito.when(pending.getStatus()).thenReturn(RentStatus.PENDING);
+        Mockito.when(pending.getProduct()).thenReturn(product);
+        final Rent cancelled = Mockito.mock(Rent.class);
+        Mockito.when(cancelled.getStatus()).thenReturn(RentStatus.CANCELLED);
+        Mockito.when(cancelled.getProduct()).thenReturn(product);
+        Mockito.when(cancelled.getRenter()).thenReturn(renter);
+        Mockito.when(rentDao.findById(1L))
+                .thenReturn(Optional.of(pending))
+                .thenReturn(Optional.of(cancelled))
+                .thenReturn(Optional.of(cancelled));
+        Mockito.when(userService.findById(100L)).thenReturn(Optional.of(provider));
+
+        // 2. Exercise
+        final Rent result = rentService.cancelRent(1L, 30L);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(RentStatus.CANCELLED, result.getStatus());
     }
 
     // ===== cancelPayment =====

@@ -334,13 +334,14 @@ public class RentServiceImpl implements RentService{
         // /rents/{rentId}/**). userId is kept only to determine who cancelled (for the email).
         final Rent rent = rentDao.findById(rentId)
                 .orElseThrow(() -> new RentNotFoundException(rentId));
-        if (rent.getStatus() != RentStatus.APPROVED) {
-            throw new InvalidRentStateException(rent.getStatus());
+        final RentStatus from = rent.getStatus();
+        if (from != RentStatus.APPROVED && from != RentStatus.PENDING) {
+            throw new InvalidRentStateException(from);
         }
         final boolean cancelledByProvider = rent.getProduct() != null
                 && userId.equals(rent.getProduct().getProviderId());
         rentDao.updateStatus(rentId, RentStatus.CANCELLED);
-        LOGGER.info("Rent transitioned rentId={} {} -> {} cancelledByProvider={} userId={}", rentId, RentStatus.APPROVED, RentStatus.CANCELLED, cancelledByProvider, userId);
+        LOGGER.info("Rent transitioned rentId={} {} -> {}", rentId, from, RentStatus.CANCELLED);
         final Rent updated = rentDao.findById(rentId).orElseThrow(() -> new RentNotFoundException(rentId));
         emailService.sendRentCancelled(cancelledByProvider, buildEmailPayload(rentId));
         return updated;

@@ -35,6 +35,8 @@
 | Archivo | Tipo | Descripción |
 |---|---|---|
 | [plan_fable5-demo-review-and-meta-audit.md](demo-prep/plan_fable5-demo-review-and-meta-audit.md) | Doc/Orquestación | Repaso feature-por-feature de todo el proyecto para la demo (énfasis Hibernate/JPA + Q&A anticipada del profe) → `DEMO_DOSSIER.md`, **y** meta-auditoría de cruce (re-verifica los 13 abiertos de `ESTADO.md` + los 47 de V6 con veredicto TP/FP/sesgo/stale, y caza net-new por trampa TP2) → DICTAMEN V7. Pensado para correr con **Fable 5**. No toca código |
+| [DEMO_DOSSIER.md](demo-prep/DEMO_DOSSIER.md) | Doc (índice) | **Ejecutado (2026-06-09, Fable 5).** Índice del guion de demo; enlaza las 9 secciones en [`demo-prep/dossier/`](demo-prep/dossier/) + el índice de archivos |
+| [dossier/](demo-prep/dossier/) | Doc | Guion de demo partido por tema: `00-hibernate-jpa` (8 temas transversales) + `01`–`08` (features de raíz a punta con Q&A del profe) + `archivos-referenciados` (índice clickeable de cada `.java`/`.sql`/`.jsp`). Todo verificado `archivo:línea` |
 
 ---
 
@@ -325,6 +327,7 @@
 
 | Doc | Tipo | Contenido |
 |---|---|---|
+| [`V7/TODO_2daEntrega.md`](audits/2daEntrega/V7/TODO_2daEntrega.md) | Meta-dictamen | **V7 (2026-06-09, Fable 5):** meta-auditoría de cruce. Re-verifica los 13 abiertos de `ESTADO.md` (**13/13 STALE**) + los 47+26 de V6 (ola de fixes cerró ~30; **único ALTO abierto = `S1`** status sin whitelist). Net-new: 0 crít · 0 alto · 4 medios · 6 bajos (trampas TP2 limpias). Top net-new: N-02 reservas rechazadas bloquean fechas, N-01 ACL imágenes en service, N-03/N-04 paridad schema. Build verde (911 tests) |
 | [`V7-fixes/TESTING.md`](audits/2daEntrega/V7-fixes/TESTING.md) | Testing (vivo) | Guía acumulativa de testeo de los fixes H-xx (Tiers 0–3 sin asignar, bloques B/C/E/H/G/I/J/K/L/M): qué cambió por bloque, comandos de test, prueba manual, refutados con evidencia |
 | [`V6/TODO_2daEntrega.md`](audits/2daEntrega/V6/TODO_2daEntrega.md) | Dictamen (vivo) | **V6 (2026-06-09):** verifica los 81 ítems del FIX-PLAN (52 OK · 26 abiertos · 3 ya-resueltos · **0 falsos-cierres**) + auditoría independiente (47 hallazgos nuevos: 1 ALTO `POST /products/{id}/status` arbitrario, 22 medios, 24 bajos). 24 agentes + verificación adversarial. Build verde (852 tests) |
 | [`FIX-PLAN_PRE-ENTREGA.md`](audits/2daEntrega/FIX-PLAN_PRE-ENTREGA.md) | Fix-plan | 81 fixes (F-01…F-81) consolidados para pre-entrega; estado real verificado en V6 |

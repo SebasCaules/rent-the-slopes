@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.AdminAction;
+import ar.edu.itba.paw.models.AdminActionCriteria;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.AdminActionTargetType;
@@ -9,7 +10,10 @@ import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
+import javax.persistence.TypedQuery;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -42,25 +46,48 @@ public class AdminActionJpaDao implements AdminActionDao {
     }
 
     @Override
-    public Page<AdminAction> findAll(final int pageNumber, final int pageSize) {
-        final Long total = em.createQuery("SELECT COUNT(a) FROM AdminAction a", Long.class)
-                .getSingleResult();
+    public Page<AdminAction> findByCriteria(final AdminActionCriteria criteria) {
+        final AdminActionType       actionType     = criteria.getActionType();
+        final AdminActionTargetType targetType     = criteria.getTargetType();
+        final LocalDate             fromDate       = criteria.getFromDate();
+        final LocalDate             toDate         = criteria.getToDate();
+        final int                   pageNumber     = criteria.getPageNumber();
+        final int                   pageSize       = criteria.getPageSize();
+        final String                rawActorQuery  = criteria.getActorQuery();
+        final boolean               hasActorQuery  = rawActorQuery != null && !rawActorQuery.isBlank();
+        final String                escapedActorQuery = hasActorQuery
+                ? "%" + escapeLike(rawActorQuery.trim()) + "%" : null;
+
+        final StringBuilder where = new StringBuilder(" WHERE 1 = 1");
+        if (actionType != null) where.append(" AND a.actionType = :actionType");
+        if (targetType != null) where.append(" AND a.targetType = :targetType");
+        if (fromDate   != null) where.append(" AND a.createdAt >= :fromDateTime");
+        if (toDate     != null) where.append(" AND a.createdAt <= :toDateTime");
+        if (hasActorQuery)      where.append(" AND LOWER(a.adminUser.email) LIKE :actorQuery ESCAPE '\\'");
+
+        final TypedQuery<Long> countQuery = em.createQuery(
+                "SELECT COUNT(a) FROM AdminAction a" + where, Long.class);
+        bindParams(countQuery, actionType, targetType, fromDate, toDate, escapedActorQuery);
+
+        final Long total = countQuery.getSingleResult();
         final long totalCount = total != null ? total : 0L;
-        // Clamp an out-of-range page to the last page (matches ProductJpaDao.findAllPaginated): the count
-        // is already known, so ?page=999 renders the last page with results instead of a ghost empty page.
-        // The lower bound (page >= 1) is already normalized by the service.
-        final int lastPage = totalCount == 0L ? 1 : (int) Math.ceil((double) totalCount / pageSize);
+        // Clamp an out-of-range page to the last page: ?page=999 renders results instead of a ghost page.
+        // Lower bound (page >= 1) is already normalized by the service.
+        final int lastPage    = totalCount == 0L ? 1 : (int) Math.ceil((double) totalCount / pageSize);
         final int clampedPage = Math.min(pageNumber, lastPage);
         if (totalCount == 0L) {
             return new Page<>(Collections.emptyList(), clampedPage, pageSize, totalCount);
         }
-        // Patron 1+1: query 1 → IDs paginados; query 2 → entidades con JOIN FETCH de adminUser
-        // (la vista renderiza a.adminUser.email para cada fila).
-        final List<Long> ids = em.createQuery(
-                "SELECT a.id FROM AdminAction a ORDER BY a.createdAt DESC, a.id DESC", Long.class)
-                .setFirstResult((clampedPage - 1) * pageSize)
-                .setMaxResults(pageSize)
-                .getResultList();
+
+        // Patrón 1+1: query 1 → IDs paginados; query 2 → entidades con JOIN FETCH de adminUser
+        // (la vista renderiza a.adminUser.email por fila).
+        final TypedQuery<Long> idsQuery = em.createQuery(
+                "SELECT a.id FROM AdminAction a" + where + " ORDER BY a.createdAt DESC, a.id DESC",
+                Long.class);
+        bindParams(idsQuery, actionType, targetType, fromDate, toDate, escapedActorQuery);
+        idsQuery.setFirstResult((clampedPage - 1) * pageSize).setMaxResults(pageSize);
+        final List<Long> ids = idsQuery.getResultList();
+
         final List<AdminAction> content = em.createQuery(
                 "SELECT DISTINCT a FROM AdminAction a JOIN FETCH a.adminUser " +
                         "WHERE a.id IN :ids " +
@@ -69,6 +96,23 @@ public class AdminActionJpaDao implements AdminActionDao {
                 .setParameter("ids", ids)
                 .getResultList();
         return new Page<>(content, clampedPage, pageSize, totalCount);
+    }
+
+    private static String escapeLike(final String raw) {
+        return raw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
+    private static void bindParams(final TypedQuery<?> q,
+                                   final AdminActionType actionType,
+                                   final AdminActionTargetType targetType,
+                                   final LocalDate fromDate,
+                                   final LocalDate toDate,
+                                   final String escapedActorQuery) {
+        if (actionType != null)        q.setParameter("actionType",   actionType);
+        if (targetType != null)        q.setParameter("targetType",   targetType);
+        if (fromDate   != null)        q.setParameter("fromDateTime", fromDate.atStartOfDay());
+        if (toDate     != null)        q.setParameter("toDateTime",   LocalDateTime.of(toDate, LocalTime.MAX));
+        if (escapedActorQuery != null) q.setParameter("actorQuery",   escapedActorQuery.toLowerCase());
     }
 
     @Override

@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.AdminAction;
+import ar.edu.itba.paw.models.AdminActionCriteria;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.enums.AdminActionTargetType;
 import ar.edu.itba.paw.models.enums.AdminActionType;
@@ -58,9 +59,19 @@ public class AdminActionServiceImpl implements AdminActionService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<AdminAction> findAllPaginated(final int pageNumber) {
-        final int normalizedPage = pageNumber < 1 ? 1 : pageNumber;
-        return adminActionDao.findAll(normalizedPage, PAGE_SIZE);
+    public Page<AdminAction> findByCriteria(final AdminActionCriteria criteria) {
+        // Clamp page < 1 to 1; upper-bound clamping (page > totalPages) is handled in the DAO.
+        final int normalizedPage = criteria.getPageNumber() < 1 ? 1 : criteria.getPageNumber();
+        return adminActionDao.findByCriteria(
+                AdminActionCriteria.builder()
+                        .actionType(criteria.getActionType())
+                        .targetType(criteria.getTargetType())
+                        .fromDate(criteria.getFromDate())
+                        .toDate(criteria.getToDate())
+                        .actorQuery(criteria.getActorQuery())
+                        .pageNumber(normalizedPage)
+                        .pageSize(PAGE_SIZE)
+                        .build());
     }
 
     @Override

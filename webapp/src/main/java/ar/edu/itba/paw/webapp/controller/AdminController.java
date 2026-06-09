@@ -1,11 +1,14 @@
 package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.AdminAction;
+import ar.edu.itba.paw.models.AdminActionCriteria;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Report;
 import ar.edu.itba.paw.models.ReportCriteria;
 import ar.edu.itba.paw.models.User;
+import ar.edu.itba.paw.models.enums.AdminActionTargetType;
+import ar.edu.itba.paw.models.enums.AdminActionType;
 import ar.edu.itba.paw.models.enums.ReportReason;
 import ar.edu.itba.paw.models.enums.ReportResolution;
 import ar.edu.itba.paw.models.enums.ReportStatus;
@@ -20,6 +23,7 @@ import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.services.dto.BulkResolutionResult;
 import ar.edu.itba.paw.services.dto.ProductReportSummary;
 import ar.edu.itba.paw.services.dto.RepeatedReportsView;
+import ar.edu.itba.paw.webapp.form.AdminActionFilterDateRangeForm;
 import ar.edu.itba.paw.webapp.form.AskProviderForm;
 import ar.edu.itba.paw.webapp.form.BulkResolveReportsForm;
 import ar.edu.itba.paw.webapp.form.DeactivateUserForm;
@@ -462,10 +466,47 @@ public class AdminController {
     // ===== Admin actions log =====
 
     @GetMapping("/actions")
-    public ModelAndView listActions(@RequestParam(value = "page", required = false, defaultValue = "1") final int page) {
-        final Page<AdminAction> actionsPage = adminActionService.findAllPaginated(page);
+    public ModelAndView listActions(
+            @RequestParam(value = "page",        required = false, defaultValue = "1") final int page,
+            @RequestParam(value = "actionType",  required = false) final String actionTypeParam,
+            @RequestParam(value = "targetType",  required = false) final String targetTypeParam,
+            @RequestParam(value = "actorQuery",  required = false) final String actorQueryParam,
+            @Valid @ModelAttribute("adminActionFilterDateRangeForm") final AdminActionFilterDateRangeForm dateRangeForm,
+            final BindingResult dateRangeBindingResult) {
+
+        final AdminActionType  actionType  = parseEnumOrNull(AdminActionType.class,       actionTypeParam);
+        final AdminActionTargetType targetType = parseEnumOrNull(AdminActionTargetType.class, targetTypeParam);
+        final String actorQuery = (actorQueryParam != null && !actorQueryParam.isBlank()) ? actorQueryParam.trim() : null;
+
+        LocalDate fromDate = null;
+        LocalDate toDate   = null;
+        if (dateRangeBindingResult.hasErrors()) {
+            LOGGER.warn("Admin actions date filter rejected: {}", dateRangeBindingResult.getAllErrors());
+        } else {
+            fromDate = dateRangeForm.getFromDate();
+            toDate   = dateRangeForm.getToDate();
+        }
+
+        final AdminActionCriteria criteria = AdminActionCriteria.builder()
+                .actionType(actionType)
+                .targetType(targetType)
+                .fromDate(fromDate)
+                .toDate(toDate)
+                .actorQuery(actorQuery)
+                .pageNumber(page)
+                .build();
+        final Page<AdminAction> actionsPage = adminActionService.findByCriteria(criteria);
+
         final ModelAndView mav = new ModelAndView("admin/actions");
         mav.addObject("actionsPage", actionsPage);
+        mav.addObject("filterActionType",  actionType  != null ? actionType.name()  : null);
+        mav.addObject("filterTargetType",  targetType  != null ? targetType.name()  : null);
+        mav.addObject("filterActorQuery",  actorQuery);
+        mav.addObject("filterFromDate",    fromDate);
+        mav.addObject("filterToDate",      toDate);
+        mav.addObject("hasDateRangeError", dateRangeBindingResult.hasErrors());
+        mav.addObject("actionTypeOptions", AdminActionType.values());
+        mav.addObject("targetTypeOptions", AdminActionTargetType.values());
         return mav;
     }
 

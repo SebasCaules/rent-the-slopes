@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.AdminAction;
+import ar.edu.itba.paw.models.AdminActionCriteria;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.enums.AdminActionTargetType;
 import ar.edu.itba.paw.models.enums.AdminActionType;
@@ -16,7 +17,11 @@ public interface AdminActionService {
     AdminAction log(Long adminUserId, AdminActionType actionType,
                     AdminActionTargetType targetType, Long targetId, String reason);
 
-    Page<AdminAction> findAllPaginated(int pageNumber);
+    /**
+     * Paginated list of admin actions with optional filters, newest first.
+     * The service injects the page size; callers set only the filter fields and pageNumber.
+     */
+    Page<AdminAction> findByCriteria(AdminActionCriteria criteria);
 
     List<AdminAction> findByTarget(AdminActionTargetType targetType, Long targetId);
 

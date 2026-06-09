@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.AdminAction;
+import ar.edu.itba.paw.models.AdminActionCriteria;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.enums.AdminActionTargetType;
 import ar.edu.itba.paw.models.enums.AdminActionType;
@@ -17,8 +18,8 @@ public interface AdminActionDao {
 
     Optional<AdminAction> findById(Long id);
 
-    /** Paginated list of admin actions, newest first. */
-    Page<AdminAction> findAll(int pageNumber, int pageSize);
+    /** Paginated list of admin actions with optional filters, newest first. */
+    Page<AdminAction> findByCriteria(AdminActionCriteria criteria);
 
     /** All admin actions about a given target (product/user/report), newest first. */
     List<AdminAction> findByTarget(AdminActionTargetType targetType, Long targetId);

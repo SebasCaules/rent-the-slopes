@@ -268,9 +268,12 @@ INSERT INTO reports (id, product_id, reporter_user_id, reason, comments, status,
         NULL, NULL);
 
 INSERT INTO admin_actions (id, admin_user_id, action_type, target_type, target_id, reason, created_at) VALUES
-    (1, 1, 'PRODUCT_PAUSED',  'PRODUCT', 14, NULL,                '2025-01-15 10:00:00'),
-    (2, 1, 'REPORT_RESOLVED', 'REPORT',  3,  '[ADMIN_REASON_1]',  '2025-03-02 10:00:00'),
-    (3, 1, 'USER_DEMOTED',    'USER',    4,  NULL,                '2025-06-01 10:00:00');
+    (1, 1, 'PRODUCT_PAUSED',     'PRODUCT', 14, NULL,               '2025-01-15 10:00:00'),
+    (2, 1, 'REPORT_RESOLVED',    'REPORT',   3, '[ADMIN_REASON_1]', '2025-03-02 10:00:00'),
+    (3, 1, 'USER_DEMOTED',       'USER',     4, NULL,               '2025-06-01 10:00:00'),
+    (4, 1, 'PRODUCT_RESUMED',    'PRODUCT', 14, NULL,               '2025-02-10 10:00:00'),
+    (5, 4, 'PRODUCT_DELETED',    'PRODUCT', 16, NULL,               '2025-04-20 10:00:00'),
+    (6, 4, 'USER_REACTIVATED',   'USER',     5, NULL,               '2025-05-15 10:00:00');
 
 -- para que los tests que insertan datos no choquen con los datos iniciales
 ALTER TABLE images         ALTER COLUMN id RESTART WITH 100;

@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.AdminAction;
+import ar.edu.itba.paw.models.AdminActionCriteria;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.AdminActionTargetType;
@@ -94,14 +95,15 @@ public class AdminActionServiceImplTest {
     }
 
     @Test
-    public void testFindAllPaginatedWhenPageNegativeNormalizesToOne() {
-        // 1. Arrange
+    public void testFindByCriteriaWhenPageNegativeNormalizesToOne() {
+        // 1. Arrange — negative page; service normalizes to 1 before calling the DAO.
         final int negativePage = -5;
         final Page<AdminAction> expectedPage = new Page<>(List.of(), 1, 20, 0L);
-        Mockito.when(adminActionDao.findAll(1, 20)).thenReturn(expectedPage);
+        Mockito.when(adminActionDao.findByCriteria(Mockito.any())).thenReturn(expectedPage);
+        final AdminActionCriteria criteria = AdminActionCriteria.builder().pageNumber(negativePage).build();
 
         // 2. Exercise
-        final Page<AdminAction> result = adminActionService.findAllPaginated(negativePage);
+        final Page<AdminAction> result = adminActionService.findByCriteria(criteria);
 
         // 3. Assert
         Assertions.assertEquals(1, result.getPageNumber());
@@ -109,14 +111,15 @@ public class AdminActionServiceImplTest {
     }
 
     @Test
-    public void testFindAllPaginatedWhenPageZeroNormalizesToOne() {
-        // 1. Arrange
+    public void testFindByCriteriaWhenPageZeroNormalizesToOne() {
+        // 1. Arrange — zero page; service normalizes to 1 before calling the DAO.
         final int zeroPage = 0;
         final Page<AdminAction> expectedPage = new Page<>(List.of(), 1, 20, 0L);
-        Mockito.when(adminActionDao.findAll(1, 20)).thenReturn(expectedPage);
+        Mockito.when(adminActionDao.findByCriteria(Mockito.any())).thenReturn(expectedPage);
+        final AdminActionCriteria criteria = AdminActionCriteria.builder().pageNumber(zeroPage).build();
 
         // 2. Exercise
-        final Page<AdminAction> result = adminActionService.findAllPaginated(zeroPage);
+        final Page<AdminAction> result = adminActionService.findByCriteria(criteria);
 
         // 3. Assert
         Assertions.assertEquals(1, result.getPageNumber());

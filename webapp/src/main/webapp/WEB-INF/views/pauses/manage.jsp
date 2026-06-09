@@ -100,6 +100,7 @@
                     endValue="${pauseForm.pauseTo}"
                     blockedRanges="${pausesJson}"
                     rentedRangesJson="${rentedRangesJson}"
+                    rentedBlocksSelection="${true}"
                     cssClass="mb-3"/>
                 <form:errors path="pauseTo" cssClass="invalid-feedback d-block" element="div"/>
                 <paw:button text="${createLabel}" type="submit" variant="primary"/>

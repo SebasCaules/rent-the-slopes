@@ -22,6 +22,9 @@
 <%@ attribute name="allowFuture"       required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 <%@ attribute name="allowSameDay"      required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 <%@ attribute name="genericBlocked"    required="false" type="java.lang.Boolean" rtexprvalue="true" %>
+<%-- When true, rented ranges block selection (not just visual overlay). Used by the pauses calendar:
+     an owner must not be able to schedule a pause over an already-rented period. --%>
+<%@ attribute name="rentedBlocksSelection" required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 <%@ attribute name="labelClass"        required="false" type="java.lang.String"  rtexprvalue="true" %>
 <%@ attribute name="filterModes"       required="false" type="java.lang.Boolean" rtexprvalue="true" %>
 
@@ -92,6 +95,7 @@
     data-allow-future="${allowFuture eq false ? 'false' : 'true'}"
     data-allow-same-day="${allowSameDay eq true ? 'true' : 'false'}"
     data-generic-blocked="${genericBlocked eq true ? 'true' : 'false'}"
+    data-rented-blocks-selection="${rentedBlocksSelection eq true ? 'true' : 'false'}"
     data-blocked-ranges="${fn:escapeXml(resolvedBlockedRanges)}"
     data-rented-ranges="${fn:escapeXml(resolvedRentedRanges)}"
     data-special-prices="${fn:escapeXml(resolvedSpecialPrices)}"
@@ -281,6 +285,7 @@
     this.allowFuture    = root.getAttribute("data-allow-future") !== "false";
     this.allowSameDay   = root.getAttribute("data-allow-same-day") === "true";
     this.genericBlocked = root.getAttribute("data-generic-blocked") === "true";
+    this.blockRented    = root.getAttribute("data-rented-blocks-selection") === "true";
     this.monthNames     = (root.getAttribute("data-months") || "").split(",");
 
     this.msgCleared          = root.getAttribute("data-msg-cleared")           || "";
@@ -507,11 +512,13 @@
   // ---- Date validation ----
 
   CalendarPicker.prototype.isBlocked = function (date) {
-    return CS.isInRange(date, this.blockedRanges);
+    if (CS.isInRange(date, this.blockedRanges)) { return true; }
+    return this.blockRented && CS.isInRange(date, this.rentedRanges);
   };
 
   CalendarPicker.prototype.rangeContainsBlocked = function (start, end) {
-    return CS.rangeContainsBlocked(start, end, this.blockedRanges);
+    if (CS.rangeContainsBlocked(start, end, this.blockedRanges)) { return true; }
+    return this.blockRented && CS.rangeContainsBlocked(start, end, this.rentedRanges);
   };
 
   CalendarPicker.prototype.isDisabled = function (date) {

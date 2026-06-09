@@ -8,7 +8,7 @@
 
 <c:if test="${not empty selectedPickupSpot}">
     <spring:message code="manage.selectedPickupSpot.label" var="spotLabel"/>
-    <div class="product-pickup-spots w-100">
+    <div class="product-pickup-spots w-100 mb-3">
         <span class="product-pickup-spots__label"><c:out value="${spotLabel}"/></span>
         <ul class="product-pickup-spots__list">
             <li class="product-attribute product-pickup-spot">

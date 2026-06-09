@@ -34,8 +34,6 @@ public class RegisterForm {
 
     private String identityChoice;
 
-    private String returnUrl;
-
     /** Optional. When present, indicates the registration is the acceptance of an admin invite (#20).
      *  The service validates the token against the stub user identified by the email; if valid,
      *  the user is promoted to ADMIN and the token is consumed. */
@@ -54,8 +52,6 @@ public class RegisterForm {
     public void setConfirmPassword(String confirmPassword) { this.confirmPassword = confirmPassword; }
     public String getIdentityChoice() { return identityChoice; }
     public void setIdentityChoice(String identityChoice) { this.identityChoice = identityChoice; }
-    public String getReturnUrl() { return returnUrl; }
-    public void setReturnUrl(String returnUrl) { this.returnUrl = returnUrl; }
     public String getAdminInviteToken() { return adminInviteToken; }
     public void setAdminInviteToken(String adminInviteToken) { this.adminInviteToken = adminInviteToken; }
 }

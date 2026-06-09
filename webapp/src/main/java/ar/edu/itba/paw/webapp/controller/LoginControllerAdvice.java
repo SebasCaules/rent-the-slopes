@@ -2,7 +2,6 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.enums.IdentityChoice;
 import ar.edu.itba.paw.services.exceptions.IdentityConflictException;
-import ar.edu.itba.paw.webapp.auth.AuthSupport;
 import ar.edu.itba.paw.webapp.form.RegisterForm;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,8 +23,6 @@ public class LoginControllerAdvice {
         // the email param identifies the request when needed.
         LOGGER.debug("Registration identity conflict for email={}", request.getParameter("email"));
         final RegisterForm form = new RegisterForm();
-        final String safe = AuthSupport.sanitizeInternalUrl(request.getHeader("Referer"), request);
-        form.setReturnUrl(safe != null ? safe : request.getContextPath() + "/");
         final ModelAndView mav = new ModelAndView("auth/register");
         mav.addObject("identityChoiceExisting", IdentityChoice.EXISTING.getValue());
         mav.addObject("identityChoiceNew", IdentityChoice.NEW.getValue());

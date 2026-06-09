@@ -96,7 +96,7 @@
 | H-54 | ⚪ | Persistencia | Orden de la página de favoritos no determinístico (`findByIds` sin `ORDER BY`) | `persistence/.../FavoriteJpaDao.java:79-92` | `ORDER BY` estable | V6 P9 | ☐ |
 | H-55 | ⚪ | Performance | `ReactivatableAccountValidator` hace doble lookup por email | `webapp/.../validators/ReactivatableAccountValidator.java:38-39` | unificar en una sola búsqueda | V6 P7 | ☐ |
 | H-56 | ⚪ | Performance | `resolveLocationSlugs` hace N `findBySlug` en loop (N+1) | `webapp/.../controller/CatalogController.java:320-328` | `WHERE slug IN (...)` | V6 P8 | ☐ |
-| H-57 | ⚪ | Código | `RegisterForm.returnUrl` poblado y enviado como hidden pero nunca usado | `webapp/.../controller/LoginController.java:105-118` | borrarlo o usarlo | V6 C2 | ☐ |
+| H-57 | ⚪ | Código | `RegisterForm.returnUrl` poblado y enviado como hidden pero nunca usado | `webapp/.../controller/LoginController.java:105-118` | borrarlo o usarlo | V6 C2 | ☑ |
 | H-58 | ⚪ | Código | `getProductForForm` y `getProductDetail` con cuerpo idéntico; el Javadoc miente | `services/.../ProductServiceImpl.java:147-175` | unificar (o restaurar la diferencia) | V6 C3 | ☐ |
 | H-59 | ⚪ | Código | Cadena muerta `findEligibleRentForReview` (DAO + contrato + service, sin consumidores) | `services/.../ReviewServiceImpl.java:129-133` | borrar end-to-end | V6 C4 | ☐ |
 | H-60 | ⚪ | Código | Comentario de `DoughnutSlice` contradice la implementación (radio/circunferencia) | `models/.../DoughnutSlice.java:9-12` | corregir el comentario | V6 C5 | ☐ |

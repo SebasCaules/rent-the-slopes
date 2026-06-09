@@ -57,19 +57,15 @@ retiro.
 
 ---
 
-## Decisiones a confirmar
+## Decisiones (confirmadas)
 
-1. **Subtítulo: por-etapa vs genérico.** Dos opciones (recomiendo B por simplicidad, ya que las status cards
-   ya dan el detalle por etapa):
-   - **A — Subtítulo por estado:** una clave de subtítulo por (estado × rol). Más preciso, más claves.
-   - **B — Subtítulo genérico válido en todas las etapas (recomendado):** reescribir
-     `manage.subtitle.provider` / `.renter` a algo neutro, ej.
-     provider → *"Gestioná esta reserva y completá los pasos cuando corresponda."*
-     renter → *"Seguí el estado de tu reserva y completá los pasos pendientes."* (este ya es neutro ✓).
-2. **Título:** dejar `manage.title="Gestionar solicitud"` o cambiarlo a algo neutro tipo
-   **"Gestionar reserva"** (aplica a todas las etapas). Recomiendo cambiarlo a "Gestionar reserva".
-3. **Mencionar el punto de retiro** en los mensajes de "coordinar entrega": opcional. Se puede dejar el
-   wording sin mencionarlo (más simple) o referenciarlo.
+1. **Subtítulo: GENÉRICO**, válido en todas las etapas (opción B). Reescribir `manage.subtitle.provider` a
+   algo neutro (`manage.subtitle.renter` ya es neutro ✓). Sin lógica por estado en el JSP.
+2. **Título: "Gestionar reserva"** (reemplaza "Gestionar solicitud"; aplica bien a todas las etapas).
+3. **Mencionar el punto de retiro: SÍ**, en los textos de "coordinar entrega" — pero **condicional**: solo
+   cuando el rent tiene un spot elegido (`not empty view.selectedPickupSpot`). Los rents viejos
+   (`selectedPickupSpot == null`) mantienen el wording genérico, para no referenciar un punto de retiro que
+   no existe. Requiere un pequeño `<c:choose>` en el JSP (ver F2).
 
 ---
 
@@ -107,16 +103,40 @@ FR (propuesto):
 | `manage.confirm.accept.message` | `Accepter cette réservation ? Le locataire recevra un e-mail et devra payer pour la confirmer.` |
 | `manage.result.accepted.contact` | `Le locataire a été notifié. Une fois le paiement effectué, vous pourrez organiser la remise :` |
 
-> Si se aprueba la **opción A** (subtítulo por estado), agregar claves
-> `manage.subtitle.provider.<estado>` / `.renter.<estado>` y un `<c:choose>` por `view.rentStatus`.
+**Mención condicional del punto de retiro (decisión §3).** En los textos de "coordinar entrega", agregar una
+variante `.withSpot` que se usa **solo cuando `not empty view.selectedPickupSpot`**; si no, se usa la clave
+genérica (rents viejos sin spot). Claves afectadas: `manage.result.accepted.contact` (post-aceptación) y
+`manage.provider.status.payment_accepted.body` (PAYMENT_ACCEPTED, donde realmente se coordina la entrega).
 
-### F2 — `webapp/WEB-INF/views/rent/manage.jsp`
+| Clave (nueva, `.withSpot`) | es | en | fr |
+|---|---|---|---|
+| `manage.result.accepted.contact.withSpot` | `El arrendatario fue notificado. Cuando complete el pago vas a coordinar la entrega en el punto de retiro que eligió:` | `The renter was notified. Once they complete payment you'll coordinate the handoff at the pickup spot they chose:` | `Le locataire a été notifié. Une fois le paiement effectué, vous organiserez la remise au point de retrait qu'il a choisi :` |
+| `manage.provider.status.payment_accepted.body.withSpot` | `El pago fue confirmado. Coordiná la entrega con el arrendatario en el punto de retiro elegido.` | `Payment confirmed. Coordinate the handoff with the renter at the chosen pickup spot.` | `Paiement confirmé. Organisez la remise avec le locataire au point de retrait choisi.` |
 
-- Si se elige **opción B** (subtítulo genérico) → **no requiere cambio de lógica**, solo cambia el valor
-  i18n de las claves ya usadas.
-- Si se elige **opción A** (por estado) → reemplazar la línea 269 (`manageSubtitleKey`) por un `<c:choose>`
-  que arme la clave según `view.rentStatus` + `view.viewerProvider`.
-- El título ya sale de `manage.title` / `manage.title.final`; cambiar solo el valor i18n (decisión §2).
+> Las claves genéricas correspondientes (`manage.result.accepted.contact`,
+> `manage.provider.status.payment_accepted.body`) se conservan para los rents sin spot.
+
+### F2 — `webapp/WEB-INF/views/rent/manage.jsp` + `rent-action-panel.tag`
+
+- **Subtítulo (opción B):** **no requiere lógica nueva** — solo cambian los valores i18n de
+  `manage.subtitle.provider` (y `manage.title`). El `<c:set var="manageSubtitleKey" ...>` existente se deja
+  como está.
+- **Mención del pickup spot (condicional):** en los dos puntos donde se renderiza un texto de "coordinar
+  entrega", envolver con un `<c:choose>`:
+  ```jsp
+  <c:choose>
+    <c:when test="${not empty view.selectedPickupSpot}">
+      <spring:message code="manage.provider.status.payment_accepted.body.withSpot"/>
+    </c:when>
+    <c:otherwise>
+      <spring:message code="manage.provider.status.payment_accepted.body"/>
+    </c:otherwise>
+  </c:choose>
+  ```
+  - `manage.result.accepted.contact` se renderiza en `manage.jsp` (panel de resultado de aceptación).
+  - `manage.provider.status.payment_accepted.body` se renderiza en `rent-action-panel.tag` (bloque
+    PAYMENT_ACCEPTED del provider). El tag ya recibe `selectedPickupSpot` como atributo → usar
+    `${not empty selectedPickupSpot}` ahí.
 
 ### F3 — Revisión final (sin tests automáticos)
 
@@ -130,8 +150,9 @@ Esto es i18n/JSP — no hay tests unitarios. Verificación manual:
 
 | Módulo | Archivo | Cambio |
 |---|---|---|
-| `webapp/i18n` | `messages.properties`, `messages_en.properties`, `messages_fr.properties` | reescritura de `manage.title`, `manage.subtitle.provider`, `manage.action.info`, `manage.confirm.accept.message`, `manage.result.accepted.contact` (+ claves nuevas si opción A) |
-| `webapp/views` | `rent/manage.jsp` | solo si se elige opción A (subtítulo por estado); con opción B no se toca |
+| `webapp/i18n` | `messages.properties`, `messages_en.properties`, `messages_fr.properties` | reescritura de `manage.title`, `manage.subtitle.provider`, `manage.action.info`, `manage.confirm.accept.message`, `manage.result.accepted.contact` + 2 claves nuevas `.withSpot` (`manage.result.accepted.contact.withSpot`, `manage.provider.status.payment_accepted.body.withSpot`) |
+| `webapp/views` | `rent/manage.jsp` | `<c:choose>` por `not empty view.selectedPickupSpot` en el texto de resultado de aceptación (subtítulo no cambia: opción B es solo i18n) |
+| `webapp/tags` | `rent-action-panel.tag` | `<c:choose>` por `not empty selectedPickupSpot` en el body del bloque PAYMENT_ACCEPTED del provider |
 
 ---
 
@@ -147,5 +168,6 @@ Esto es i18n/JSP — no hay tests unitarios. Verificación manual:
 ## No se hace en este plan
 
 - No se tocan estados, transiciones, enum `RentStatus`, BD ni migraciones.
-- No se reescriben las status cards por estado (ya están correctas).
+- No se reescriben las status cards por estado (ya están correctas), **salvo** el body de PAYMENT_ACCEPTED
+  del provider, que recibe la variante condicional `.withSpot` (decisión §3).
 - No se agrega obligatoriedad de nada; solo se corrige el texto descriptivo.

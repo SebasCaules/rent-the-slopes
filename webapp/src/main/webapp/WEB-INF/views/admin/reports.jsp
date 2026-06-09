@@ -46,8 +46,10 @@
 <html lang="${pageContext.response.locale}">
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
-    <c:url var="adminCssUrl" value="/css/admin.css"/>
+    <c:url var="adminCssUrl"       value="/css/admin.css"/>
+    <c:url var="adminFiltersJsUrl" value="/assets/js/admin-filters.js"/>
     <link rel="stylesheet" href="${adminCssUrl}"/>
+    <script src="${adminFiltersJsUrl}"></script>
     <title><c:out value="${pageTitle}"/> — Rent The Slopes</title>
 </head>
 <body class="page-bg">
@@ -431,67 +433,17 @@
 </section>
 
 <script>
-(function () {
-    "use strict";
-    var form = document.querySelector(".admin-filters");
-    if (!form) { return; }
-    var pending = document.getElementById("admin-filters-pending");
-
-    function markPending() {
-        if (pending) { pending.hidden = false; }
-        form.classList.add("admin-filters--pending");
-    }
-
-    function calendarInstance() {
-        var input = document.getElementById("filterReportsDateRange");
-        var root = input ? input.closest("[data-calendar-picker]") : null;
-        return root ? root._calendarInstance : null;
-    }
-
-    function clearDate() {
-        var ci = calendarInstance();
-        if (ci && typeof ci.setDates === "function") { ci.setDates(null, null); return; }
-        // Fallback if the calendar widget has not initialised: clear the hidden inputs directly.
-        var from = form.querySelector('input[name="fromDate"]');
-        var to   = form.querySelector('input[name="toDate"]');
-        if (from) { from.value = ""; }
-        if (to)   { to.value = ""; }
-    }
-
-    // Removing a chip is a STAGED change: it clears the matching form field client-side and
-    // leaves the page as-is. Nothing is filtered until the admin presses "Aplicar".
-    form.addEventListener("click", function (e) {
-        var btn = e.target.closest("[data-clear-filter]");
-        if (!btn) { return; }
-        e.preventDefault();
-        var which = btn.getAttribute("data-clear-filter");
-        if (which === "status") {
-            var s = document.getElementById("filterStatus"); if (s) { s.value = ""; }
-        } else if (which === "reason") {
-            var r = document.getElementById("filterReason"); if (r) { r.value = ""; }
-        } else if (which === "date") {
-            clearDate();
-        } else if (which === "productQuery") {
-            var pq = document.getElementById("filterProductQuery"); if (pq) { pq.value = ""; }
-        } else if (which === "reporterQuery") {
-            var rq = document.getElementById("filterReporterQuery"); if (rq) { rq.value = ""; }
-        }
-        var chip = btn.closest("[data-filter-chip]");
-        if (chip) {
-            chip.classList.add("admin-filter-chip--removing");
-            window.setTimeout(function () { chip.remove(); }, 170);
-        }
-        markPending();
-    });
-
-    // Editing a dropdown or text input is also a staged change → same hint to press "Aplicar".
-    form.querySelectorAll("select").forEach(function (sel) {
-        sel.addEventListener("change", markPending);
-    });
-    form.querySelectorAll('input[name="productQuery"], input[name="reporterQuery"]').forEach(function (inp) {
-        inp.addEventListener("input", markPending);
-    });
-}());
+window.initAdminFilters({
+    pendingId:   "admin-filters-pending",
+    calendarId:  "filterReportsDateRange",
+    clearMap: {
+        status:        "filterStatus",
+        reason:        "filterReason",
+        productQuery:  "filterProductQuery",
+        reporterQuery: "filterReporterQuery"
+    },
+    watchInputs: ["productQuery", "reporterQuery"]
+});
 </script>
 
 <paw:footer></paw:footer>

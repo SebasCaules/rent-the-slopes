@@ -38,8 +38,10 @@
 <html lang="${pageContext.response.locale}">
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
-    <c:url var="adminCssUrl" value="/css/admin.css"/>
+    <c:url var="adminCssUrl"       value="/css/admin.css"/>
+    <c:url var="adminFiltersJsUrl" value="/assets/js/admin-filters.js"/>
     <link rel="stylesheet" href="${adminCssUrl}"/>
+    <script src="${adminFiltersJsUrl}"></script>
     <title><c:out value="${pageTitle}"/> — Rent The Slopes</title>
 </head>
 <body class="page-bg">
@@ -381,6 +383,19 @@
 
     </div>
 </section>
+
+<script>
+window.initAdminFilters({
+    pendingId:   "admin-actions-filters-pending",
+    calendarId:  "filterActionsDateRange",
+    clearMap: {
+        actionType: "filterActionType",
+        targetType: "filterTargetType",
+        actorQuery: "filterActorQuery"
+    },
+    watchInputs: ["actorQuery"]
+});
+</script>
 
 <script>
     /* Reason "Ver más / Ver menos": reveal the toggle only when the reason is

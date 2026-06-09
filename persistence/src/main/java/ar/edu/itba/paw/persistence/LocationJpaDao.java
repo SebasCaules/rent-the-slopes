@@ -92,20 +92,4 @@ public class LocationJpaDao implements LocationDao {
                 .getResultList()
                 .isEmpty();
     }
-
-    @Override
-    public void updateStatus(final Long locationId, final LocationStatus newStatus) {
-        em.createQuery("UPDATE Location l SET l.status = :status WHERE l.id = :id")
-                .setParameter("status", newStatus)
-                .setParameter("id", locationId)
-                .executeUpdate();
-    }
-
-    @Override
-    public void updateSlug(final Long locationId, final String slug) {
-        em.createQuery("UPDATE Location l SET l.slug = :slug WHERE l.id = :id")
-                .setParameter("slug", slug)
-                .setParameter("id", locationId)
-                .executeUpdate();
-    }
 }

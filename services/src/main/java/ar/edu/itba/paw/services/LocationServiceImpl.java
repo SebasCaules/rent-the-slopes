@@ -63,8 +63,6 @@ public class LocationServiceImpl implements LocationService {
             LOGGER.warn("Approve rejected: location {} is not PENDING (status={})", locationId, location.getStatus());
             throw new ConflictException("Location is not in PENDING state");
         }
-        locationDao.updateStatus(locationId, LocationStatus.ACTIVE);
-        locationDao.updateSlug(locationId, slug);
         location.approve(slug);
         final int activated = productService.activatePendingForLocation(locationId);
         LOGGER.info("Location approved locationId={} name='{}' adminId={} slug='{}' productsActivated={}",
@@ -87,7 +85,6 @@ public class LocationServiceImpl implements LocationService {
             LOGGER.warn("Reject rejected: location {} is not PENDING (status={})", locationId, location.getStatus());
             throw new ConflictException("Location is not in PENDING state");
         }
-        locationDao.updateStatus(locationId, LocationStatus.REJECTED);
         location.reject();
         LOGGER.info("Location rejected locationId={} name='{}' adminId={}",
                 locationId, location.getName(), adminId);

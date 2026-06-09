@@ -27,6 +27,11 @@ public class ProductImagesJpaDao implements ProductImageDao {
     @Override
     public void addImages(final Long productId, final List<Image> images) {
         if (images == null || images.isEmpty()) return;
+        // Pessimistic lock: serialises concurrent addImages calls for the same product
+        // so that MAX(position)+INSERT cannot be interleaved by another transaction.
+        em.createNativeQuery("SELECT 1 FROM products WHERE id = :productId FOR UPDATE")
+                .setParameter("productId", productId)
+                .getSingleResult();
         final Number maxPos = (Number) em.createNativeQuery(
                 "SELECT COALESCE(MAX(position), 0) FROM product_images WHERE product_id = :productId")
                 .setParameter("productId", productId)

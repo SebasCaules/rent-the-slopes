@@ -72,11 +72,12 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 - **Fix:** `SELECT COUNT(DISTINCT p.id)` en el count, o reusar `EFFECTIVE_PRICE_JOIN`.
 - **Fuente:** `docs/correcciones-cohorte.md` §4.1 #2 · `docs/pagination-and-search.md`.
 
-### ☐ F-07 · Race condition en `addImages`
+### ☑ F-07 · Race condition en `addImages`
 - **Archivo:** [`persistence/.../ProductImagesJpaDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/ProductImagesJpaDao.java):30-49
 - **Problema:** ventana entre `SELECT COALESCE(MAX(position),0)` y el INSERT; no hay `UNIQUE(product_id,position)` ni lock → dos `addImages` concurrentes solapan posiciones (ordena mal, no crashea).
 - **Fix:** `INSERT ... SELECT COALESCE(MAX(position),0)+row_number()` en una sola SQL, o lock pesimista sobre `Product`.
 - **Fuente:** `docs/guidelines.md` §Data Access · `docs/correcciones-cohorte.md` §4.1 #9.
+- **HECHO (2026-06-08):** `SELECT 1 FROM products WHERE id = :productId FOR UPDATE` al inicio de `addImages` — adquiere exclusive row-lock sobre el producto, serializando llamadas concurrentes. Compatible con HSQLDB (`sql.syntax_pgs=true`). Sin cambios de schema ni de interfaz. 12/12 tests PASS.
 
 ### ☑ F-19 · `LocationJpaDao.findByStatus` N+1 (= M-MOD-10)
 - **Archivo:** [`persistence/.../LocationJpaDao.java`](../../../persistence/src/main/java/ar/edu/itba/paw/persistence/LocationJpaDao.java):65-69

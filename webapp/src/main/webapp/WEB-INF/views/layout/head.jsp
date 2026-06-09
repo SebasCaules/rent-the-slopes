@@ -39,6 +39,7 @@
             var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
             var theme = stored || (prefersDark ? 'dark' : 'light');
             document.documentElement.setAttribute('data-theme', theme);
+            if (!stored) { localStorage.setItem('rts-theme', theme); }
         } catch (e) {}
     }());
 </script>

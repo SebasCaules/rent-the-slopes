@@ -92,9 +92,11 @@ public class RentJpaDao implements RentDao {
 
     @Override
     public Rent applyStatus(final Long rentId, final RentStatus status) {
-        final Rent rent = em.getReference(Rent.class, rentId);
-        rent.setStatus(status);
-        return rent;
+        em.createQuery("UPDATE Rent r SET r.status = :status WHERE r.id = :id")
+                .setParameter("status", status)
+                .setParameter("id", rentId)
+                .executeUpdate();
+        return em.find(Rent.class, rentId);
     }
 
     @Override

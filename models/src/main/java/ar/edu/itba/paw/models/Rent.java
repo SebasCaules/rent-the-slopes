@@ -104,10 +104,6 @@ public class Rent {
     public User getRenter() { return renter; }
     public RentStatus getStatus() { return status; }
 
-    // Controlled mutation point for the rent state machine. The transition guard (which status may
-    // move to which) lives in the service layer; this only applies the already-validated new status
-    // to the managed entity so Hibernate persists it on flush — no bulk UPDATE + re-read needed.
-    public void setStatus(final RentStatus status) { this.status = status; }
     public Image getPaymentImage() { return paymentImage; }
     public Price getPrice() { return price; }
     public boolean isReminderSent() { return reminderSent; }

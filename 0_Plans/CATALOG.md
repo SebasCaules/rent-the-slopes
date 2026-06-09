@@ -321,7 +321,7 @@
 | [`FIX-PLAN_PRE-ENTREGA.md`](audits/2daEntrega/FIX-PLAN_PRE-ENTREGA.md) | Fix-plan | 81 fixes (F-01…F-81) consolidados para pre-entrega; estado real verificado en V6 |
 | [`V5/TODO_2daEntrega.md`](audits/2daEntrega/V5/TODO_2daEntrega.md) | Dictamen | V5 (2026-06-03): 9 verticales + 8 horizontales; base del FIX-PLAN |
 | [`ESTADO.md`](audits/2daEntrega/ESTADO.md) | Audit (vivo) | Pendientes por severidad + cerrados; consolidación V1→V4 |
-| [`plans/`](audits/2daEntrega/plans/) | Planes vigentes | Fixes pendientes paso-a-paso (A-14 `product_images`, L-01 `BlockJpaDao` cross-aggregate) |
+| [`plans/`](audits/2daEntrega/plans/) | Planes vigentes | Fixes pendientes paso-a-paso (A-14 `product_images`, L-01 `BlockJpaDao` cross-aggregate, F-07 `addImages` race) |
 | [`archive/`](audits/2daEntrega/archive/) | Histórico | Dictámenes `V1_`–`V4_`, `V2_reverificacion`, `V3_inventario`, `plans-closed/` |
 
 ### `audits/ad-hoc/` — Auditorías one-off

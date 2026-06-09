@@ -133,8 +133,8 @@ public class ReportJpaDao implements ReportDao {
                 .setParameter("pid", productId)
                 .getSingleResult();
         final long totalCount = total != null ? total : 0L;
-        // Clamp an out-of-range page to the last page (matches ProductJpaDao.findAllPaginated): an
-        // out-of-range page renders the last page with results instead of a ghost empty page.
+        // Clamp an out-of-range page to the last page: an out-of-range page renders the last page
+        // with results instead of a ghost empty page.
         final int lastPage = totalCount == 0L ? 1 : (int) Math.ceil((double) totalCount / pageSize);
         final int clampedPage = Math.min(pageNumber, lastPage);
         if (totalCount == 0L) {
@@ -256,8 +256,8 @@ public class ReportJpaDao implements ReportDao {
                 .setParameter("pending", ReportStatus.PENDING)
                 .getSingleResult();
         final long totalCount = total != null ? total : 0L;
-        // Clamp an out-of-range page to the last page (matches ProductJpaDao.findAllPaginated): an
-        // out-of-range page renders the last page with results instead of a ghost empty page.
+        // Clamp an out-of-range page to the last page: an out-of-range page renders the last page
+        // with results instead of a ghost empty page.
         final int lastPage = totalCount == 0L ? 1 : (int) Math.ceil((double) totalCount / pageSize);
         final int clampedPage = Math.min(pageNumber, lastPage);
         if (totalCount == 0L) {

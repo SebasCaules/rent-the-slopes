@@ -63,10 +63,6 @@ public interface ProductDao { // Azu
     /** Admin moderation listing — paginated, filtered, newest first. DELETED always excluded. */
     Page<Product> findByCriteria(AdminProductCriteria criteria);
 
-    /** @deprecated Use {@link #findByCriteria(AdminProductCriteria)} instead. */
-    @Deprecated
-    Page<Product> findAllPaginated(int pageNumber, int pageSize);
-
     Optional<Product> updateProduct(Long productId, String title, String description,
                                     Long locationId, Condition condition, Size size,
                                     String brand, Gender gender, Category category,

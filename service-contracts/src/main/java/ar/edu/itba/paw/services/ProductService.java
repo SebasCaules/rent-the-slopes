@@ -112,10 +112,6 @@ public interface ProductService {
     /** Admin moderation listing — paginated, filtered, newest first. DELETED always excluded. */
     Page<Product> findByCriteria(AdminProductCriteria criteria);
 
-    /** @deprecated Use {@link #findByCriteria(AdminProductCriteria)} instead. */
-    @Deprecated
-    Page<Product> getAllProductsPaginated(int pageNumber);
-
     Product createProduct(Long userId, String title, String description,
                           Long locationId, Condition condition, Size size,
                           String brand, Gender gender, Category category,

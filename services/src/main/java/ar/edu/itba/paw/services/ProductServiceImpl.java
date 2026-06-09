@@ -275,13 +275,6 @@ public class ProductServiceImpl implements ProductService {
         return new Page<>(products, partialPage.getPageNumber(), partialPage.getPageSize(), partialPage.getTotalCount());
     }
 
-    @Deprecated
-    @Override
-    @Transactional(readOnly = true)
-    public Page<Product> getAllProductsPaginated(final int pageNumber) {
-        return findByCriteria(AdminProductCriteria.builder().pageNumber(pageNumber).build());
-    }
-
     @Override
     @Transactional(readOnly = true)
     public Page<Product> getProductsByProvider(final Long userId, final int pageNumber) {

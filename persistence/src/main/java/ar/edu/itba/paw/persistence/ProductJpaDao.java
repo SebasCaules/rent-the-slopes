@@ -280,12 +280,6 @@ public class ProductJpaDao implements ProductDao {
         return new Page<>(findByIdsOrdered(toIds(rawIds)), clampedPage, pageSize, total);
     }
 
-    @Deprecated
-    @Override
-    public Page<Product> findAllPaginated(final int pageNumber, final int pageSize) {
-        return findByCriteria(AdminProductCriteria.builder().pageNumber(pageNumber).pageSize(pageSize).build());
-    }
-
     @Override
     public Optional<Product> updateProduct(final Long productId, final String title, final String description,
                                            final Long locationId,

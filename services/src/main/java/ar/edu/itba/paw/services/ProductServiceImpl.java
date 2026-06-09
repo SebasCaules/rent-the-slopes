@@ -1072,7 +1072,20 @@ public class ProductServiceImpl implements ProductService {
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + sourceProductId))
                 .getProviderId();
 
-        final int keptCount = sourceImageIds != null ? sourceImageIds.size() : 0;
+        // IDOR guard: clamp sourceImageIds to only those belonging to the source product.
+        // A tampered request could include image IDs from other products; discard them silently.
+        final List<Long> safeSourceImageIds;
+        if (sourceImageIds != null && !sourceImageIds.isEmpty()) {
+            final Set<Long> ownedIds = Set.copyOf(
+                    productImageService.getImageIdsByProductId(sourceProductId));
+            safeSourceImageIds = sourceImageIds.stream()
+                    .filter(ownedIds::contains)
+                    .collect(Collectors.toList());
+        } else {
+            safeSourceImageIds = Collections.emptyList();
+        }
+
+        final int keptCount = safeSourceImageIds.size();
         final int newCount = newImageBytes != null ? newImageBytes.size() : 0;
         if (keptCount + newCount == 0) {
             LOGGER.warn("Product replication rejected sourceId={} providerId={}: no images",
@@ -1089,7 +1102,7 @@ public class ProductServiceImpl implements ProductService {
         // and attach the new ids — the BLOBs never enter the JVM heap (the whole point of the fix). Attach
         // the copies first to preserve source order, then append the freshly uploaded images.
         if (keptCount > 0) {
-            final List<Long> copiedImageIds = imageService.copyImages(sourceImageIds);
+            final List<Long> copiedImageIds = imageService.copyImages(safeSourceImageIds);
             productImageService.attachImageIds(shell.getId(), copiedImageIds);
         }
         if (newCount > 0) {

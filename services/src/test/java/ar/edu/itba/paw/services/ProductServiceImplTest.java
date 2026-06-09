@@ -609,6 +609,7 @@ public class ProductServiceImplTest {
                 Mockito.any(), Mockito.any())).thenReturn(newShell);
         Mockito.when(priceService.createPrice(newProductId, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 LocalDate.now(), null)).thenReturn(Mockito.mock(Price.class));
+        Mockito.when(productImageService.getImageIdsByProductId(sourceProductId)).thenReturn(sourceImageIds);
         Mockito.when(imageService.copyImages(sourceImageIds)).thenReturn(copiedImageIds);
         mockPickupSpots();
 
@@ -616,6 +617,57 @@ public class ProductServiceImplTest {
         final Product result = productService.replicateProduct(sourceProductId, "[TITLE]", "[DESC]",
                 TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
                 PaymentPreference.BOTH, sourceImageIds, Collections.emptyList(), DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+
+        // 3. Assert
+        Assertions.assertEquals(newProductId, result.getId());
+    }
+
+    @Test
+    public void testReplicateProductWhenAllSourceImageIdsAreExternalThrowsMissingRequiredFieldException() {
+        // 1. Arrange
+        final Long sourceProductId = PRODUCT_ID;
+        final List<Long> ownedImageIds = List.of(1L, 2L);
+        final List<Long> foreignImageIds = List.of(999L);
+        final Product sourceShell = buildShell(sourceProductId, PROVIDER_ID);
+        Mockito.when(productDao.findById(sourceProductId)).thenReturn(Optional.of(sourceShell));
+        Mockito.when(productImageService.getImageIdsByProductId(sourceProductId)).thenReturn(ownedImageIds);
+
+        // 2. Exercise
+        final Executable exercise = () -> productService.replicateProduct(sourceProductId, "[TITLE]", "[DESC]",
+                TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                PaymentPreference.BOTH, foreignImageIds, Collections.emptyList(), DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+
+        // 3. Assert
+        Assertions.assertThrows(MissingRequiredFieldException.class, exercise);
+    }
+
+    @Test
+    public void testReplicateProductWhenMixedSourceImageIdsFiltersExternalReturnsNewProduct() {
+        // 1. Arrange
+        final Long sourceProductId = PRODUCT_ID;
+        final Long newProductId = 2L;
+        final List<Long> ownedImageIds = List.of(1L, 2L);
+        final List<Long> mixedImageIds = List.of(1L, 999L);  // 999L is from another product
+        final List<Long> safeImageIds = List.of(1L);
+        final List<Long> copiedImageIds = List.of(100L);
+        final Product sourceShell = buildShell(sourceProductId, PROVIDER_ID);
+        final Product newShell = buildShell(newProductId, PROVIDER_ID);
+        Mockito.when(productDao.findById(sourceProductId)).thenReturn(Optional.of(sourceShell));
+        Mockito.when(productDao.createProduct(Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
+                Mockito.anyLong(), Mockito.any(), Mockito.any(), Mockito.anyString(), Mockito.any(), Mockito.any(),
+                Mockito.any(), Mockito.any())).thenReturn(newShell);
+        Mockito.when(priceService.createPrice(newProductId, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                LocalDate.now(), null)).thenReturn(Mockito.mock(Price.class));
+        Mockito.when(productImageService.getImageIdsByProductId(sourceProductId)).thenReturn(ownedImageIds);
+        Mockito.when(imageService.copyImages(safeImageIds)).thenReturn(copiedImageIds);
+        mockPickupSpots();
+
+        // 2. Exercise
+        final Product result = productService.replicateProduct(sourceProductId, "[TITLE]", "[DESC]",
+                TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                PaymentPreference.BOTH, mixedImageIds, Collections.emptyList(), DEFAULT_AMOUNT, DEFAULT_CURRENCY,
                 Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
 
         // 3. Assert

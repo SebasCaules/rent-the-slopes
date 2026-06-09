@@ -156,12 +156,16 @@
                                 <circle class="doughnut-svg__track" cx="50" cy="50" r="40" fill="none"/>
                                 <c:forEach var="slice" items="${stats.rentStatusSlices}">
                                     <c:set var="sliceStatus" value="${fn:substringAfter(slice.cssClass, '--')}"/>
+                                    <spring:message code="${slice.label}" var="sliceTitle"/>
                                     <circle cx="50" cy="50" r="40"
                                             fill="none"
                                             class="doughnut-slice <c:out value='${slice.cssClass}'/>"
                                             data-status="<c:out value='${sliceStatus}'/>"
                                             stroke-dasharray="${slice.dashLength} ${251.33 - slice.dashLength}"
-                                            stroke-dashoffset="${slice.dashOffset}"/>
+                                            stroke-dashoffset="${slice.dashOffset}">
+                                        <%-- Per-slice accessible label for screen readers reading the SVG. --%>
+                                        <title><c:out value="${sliceTitle}"/> — <c:out value="${slice.count}"/> (<fmt:formatNumber value="${slice.percent}" maxFractionDigits="0"/>%)</title>
+                                    </circle>
                                 </c:forEach>
                                 <text class="doughnut-svg__total-value"
                                       x="50" y="50"
@@ -172,30 +176,14 @@
 
                         <ul class="doughnut-legend">
                             <c:forEach var="slice" items="${stats.rentStatusSlices}">
-                                <c:set var="swatchClass" value="doughnut-legend__swatch"/>
-                                <c:set var="sliceLabel"  value=""/>
                                 <c:set var="sliceStatus" value="${fn:substringAfter(slice.cssClass, '--')}"/>
-                                <c:choose>
-                                    <c:when test="${slice.cssClass == 'doughnut-slice--active'}">
-                                        <c:set var="swatchClass" value="doughnut-legend__swatch doughnut-legend__swatch--active"/>
-                                        <spring:message code="productStats.doughnut.active" var="sliceLabel"/>
-                                    </c:when>
-                                    <c:when test="${slice.cssClass == 'doughnut-slice--finished'}">
-                                        <c:set var="swatchClass" value="doughnut-legend__swatch doughnut-legend__swatch--finished"/>
-                                        <spring:message code="productStats.doughnut.finished" var="sliceLabel"/>
-                                    </c:when>
-                                    <c:when test="${slice.cssClass == 'doughnut-slice--expired'}">
-                                        <c:set var="swatchClass" value="doughnut-legend__swatch doughnut-legend__swatch--expired"/>
-                                        <spring:message code="productStats.doughnut.expired" var="sliceLabel"/>
-                                    </c:when>
-                                    <c:when test="${slice.cssClass == 'doughnut-slice--rejected'}">
-                                        <c:set var="swatchClass" value="doughnut-legend__swatch doughnut-legend__swatch--rejected"/>
-                                        <spring:message code="productStats.doughnut.rejected" var="sliceLabel"/>
-                                    </c:when>
-                                </c:choose>
+                                <%-- DoughnutSlice.label carries the i18n message code; the view resolves it.
+                                     The swatch modifier is derived from the status suffix (active/finished/
+                                     expired/rejected) — no per-status <c:choose> needed. --%>
+                                <spring:message code="${slice.label}" var="sliceLabel"/>
                                 <li class="doughnut-legend__item text text-meta"
                                     data-status="<c:out value='${sliceStatus}'/>">
-                                    <span class="${swatchClass}" aria-hidden="true"></span>
+                                    <span class="doughnut-legend__swatch doughnut-legend__swatch--${sliceStatus}" aria-hidden="true"></span>
                                     <span class="doughnut-legend__label"><c:out value="${sliceLabel}"/></span>
                                     <span class="doughnut-legend__count">
                                         <c:out value="${slice.count}"/> (<fmt:formatNumber value="${slice.percent}" maxFractionDigits="2" minFractionDigits="2"/>%)

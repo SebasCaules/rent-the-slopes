@@ -170,27 +170,28 @@ public final class ProductStatistics {
         final List<DoughnutSlice> slices = new ArrayList<>();
         double cumulativeDash = 0;
 
-        cumulativeDash = addSlice(slices, pending,  total, cumulativeDash, "doughnut-slice--active");
-        cumulativeDash = addSlice(slices, approved, total, cumulativeDash, "doughnut-slice--finished");
-        cumulativeDash = addSlice(slices, expired,  total, cumulativeDash, "doughnut-slice--expired");
-                         addSlice(slices, rejected, total, cumulativeDash, "doughnut-slice--rejected");
+        cumulativeDash = addSlice(slices, pending,  total, cumulativeDash, "productStats.doughnut.active",   "doughnut-slice--active");
+        cumulativeDash = addSlice(slices, approved, total, cumulativeDash, "productStats.doughnut.finished", "doughnut-slice--finished");
+        cumulativeDash = addSlice(slices, expired,  total, cumulativeDash, "productStats.doughnut.expired",  "doughnut-slice--expired");
+                         addSlice(slices, rejected, total, cumulativeDash, "productStats.doughnut.rejected", "doughnut-slice--rejected");
 
         return slices;
     }
 
     private static double addSlice(final List<DoughnutSlice> slices, final long count,
                                    final long total, final double cumulativeDash,
-                                   final String cssClass) {
+                                   final String labelCode, final String cssClass) {
         if (count == 0) {
             return cumulativeDash;
         }
         final double percent = 100.0 * count / total;
         final double dashLength = (percent / 100.0) * DOUGHNUT_CIRCUMFERENCE;
         final double dashOffset = DOUGHNUT_CIRCUMFERENCE - cumulativeDash;
-        // The view derives the human-readable label from cssClass via <spring:message>
-        // (i18n), so DoughnutSlice.label is never read — pass null instead of a
-        // hardcoded UI string (which would also be a layering/i18n smell in a model).
-        slices.add(new DoughnutSlice(null, count, percent, dashLength, dashOffset, cssClass));
+        // label holds the i18n MESSAGE CODE (not the translated text — translation stays in the
+        // view, same convention as the HasMessageCode enums). The JSP renders it with
+        // <spring:message code="${slice.label}"/> for the legend and the per-slice SVG <title>
+        // (accessibility), so it no longer re-maps cssClass -> message key by hand.
+        slices.add(new DoughnutSlice(labelCode, count, percent, dashLength, dashOffset, cssClass));
         return cumulativeDash + dashLength;
     }
 

@@ -14,7 +14,7 @@ package ar.edu.itba.paw.models;
 // Both values are pre-computed by ProductStatistics so the JSP contains no arithmetic.
 public final class DoughnutSlice {
 
-    private final String label;       // e.g. "PAYMENT_ACCEPTED"
+    private final String label;       // i18n message code, e.g. "productStats.doughnut.active" — the view resolves it via <spring:message>
     private final long count;         // raw count for this status
     private final double percent;     // count / totalRents * 100
     private final double dashLength;  // (percent / 100) * C — arc length for stroke-dasharray

@@ -400,9 +400,7 @@
                                 </td>
                                 <td class="admin-table__cell-when"><c:out value="${createdDisplay}"/></td>
                                 <td class="admin-table__cell-actions">
-                                    <c:set var="viewVariant" value="outline"/>
-                                    <c:if test="${r.status == 'PENDING'}"><c:set var="viewVariant" value="primary"/></c:if>
-                                    <paw:button text="${actionView}" variant="${viewVariant}" size="sm" href="${detailUrl}" iconClass="bi-eye-fill"/>
+                                    <paw:button text="${actionView}" variant="outline" size="sm" href="${detailUrl}" iconClass="bi-eye-fill"/>
                                 </td>
                             </tr>
                         </c:forEach>

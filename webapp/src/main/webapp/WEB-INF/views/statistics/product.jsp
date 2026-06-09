@@ -149,7 +149,6 @@
                 <c:otherwise>
                     <div class="surface-card p-4 doughnut-card">
                         <div class="doughnut-card__chart">
-                            <%-- circumference = 2 * PI * 40 ≈ 251.33 (service uses radius 40) --%>
                             <svg class="doughnut-svg" viewBox="-10 -10 120 120"
                                  preserveAspectRatio="xMidYMid meet"
                                  role="img" aria-label="${doughnutTitle}">
@@ -161,7 +160,7 @@
                                             fill="none"
                                             class="doughnut-slice <c:out value='${slice.cssClass}'/>"
                                             data-status="<c:out value='${sliceStatus}'/>"
-                                            stroke-dasharray="${slice.dashLength} ${251.33 - slice.dashLength}"
+                                            stroke-dasharray="${slice.dashLength} ${slice.dashGap}"
                                             stroke-dashoffset="${slice.dashOffset}">
                                         <%-- Per-slice accessible label for screen readers reading the SVG. --%>
                                         <title><c:out value="${sliceTitle}"/> — <c:out value="${slice.count}"/> (<fmt:formatNumber value="${slice.percent}" maxFractionDigits="0"/>%)</title>

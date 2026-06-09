@@ -7,7 +7,7 @@ import ar.edu.itba.paw.services.PickupSpotService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
-import ar.edu.itba.paw.webapp.util.PublicationFormOptionsHelper;
+import ar.edu.itba.paw.webapp.util.ProductFormOptionsHelper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
@@ -30,13 +30,13 @@ public class PublishProductController {
     private final ProductService productService;
     private final UserService userService;
     private final PickupSpotService pickupSpotService;
-    private final PublicationFormOptionsHelper formOptionsHelper;
+    private final ProductFormOptionsHelper formOptionsHelper;
 
     @Autowired
     public PublishProductController(final ProductService productService,
                                     final UserService userService,
                                     final PickupSpotService pickupSpotService,
-                                    final PublicationFormOptionsHelper formOptionsHelper) {
+                                    final ProductFormOptionsHelper formOptionsHelper) {
         this.productService = productService;
         this.userService = userService;
         this.pickupSpotService = pickupSpotService;

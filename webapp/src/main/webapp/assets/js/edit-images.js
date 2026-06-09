@@ -3,7 +3,7 @@
     var hiddenContainer = document.getElementById('existing-image-inputs');
     if (!gallery || !hiddenContainer) return;
 
-    var contextPath = gallery.dataset.contextPath || '';
+    var imagesBaseUrl = gallery.dataset.imagesBaseUrl || '';
     // Localized strings resolved server-side; shared with publish-form.js via the same config object.
     var i18n = (window.__publishFormConfig || {}).i18n || {};
     var order;
@@ -51,7 +51,7 @@
 
         var img = document.createElement('img');
         img.className = 'image-preview-card__thumb';
-        img.src = contextPath + '/images/' + imageId;
+        img.src = imagesBaseUrl + imageId;
         img.alt = i18n.photoAlt || '';
         thumbWrap.appendChild(img);
         card.appendChild(thumbWrap);

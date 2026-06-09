@@ -9,7 +9,7 @@ import ar.edu.itba.paw.webapp.form.InitiatePaymentForm;
 import ar.edu.itba.paw.webapp.form.RentResponseForm;
 import ar.edu.itba.paw.webapp.form.ReviewForm;
 import ar.edu.itba.paw.webapp.form.ReviewReplyForm;
-import ar.edu.itba.paw.webapp.util.PublicationFormOptionsHelper;
+import ar.edu.itba.paw.webapp.util.ProductFormOptionsHelper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -31,12 +31,12 @@ public class RentRequestController {
 
     private final RentService rentService;
     private final ReviewService reviewService;
-    private final PublicationFormOptionsHelper formOptionsHelper;
+    private final ProductFormOptionsHelper formOptionsHelper;
 
     @Autowired
     public RentRequestController(final RentService rentService,
                                  final ReviewService reviewService,
-                                 final PublicationFormOptionsHelper formOptionsHelper) {
+                                 final ProductFormOptionsHelper formOptionsHelper) {
         this.rentService = rentService;
         this.reviewService = reviewService;
         this.formOptionsHelper = formOptionsHelper;

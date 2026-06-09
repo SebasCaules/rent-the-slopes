@@ -8,7 +8,7 @@ import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.webapp.form.EditProductForm;
 import ar.edu.itba.paw.webapp.form.PublishProductForm;
 import ar.edu.itba.paw.webapp.form.UpdateProductStatusForm;
-import ar.edu.itba.paw.webapp.util.PublicationFormOptionsHelper;
+import ar.edu.itba.paw.webapp.util.ProductFormOptionsHelper;
 
 
 import javax.validation.Valid;
@@ -32,7 +32,7 @@ public class EditProductController extends BaseProductFormController {
     @Autowired
     public EditProductController(final ProductService productService,
                                  final PickupSpotService pickupSpotService,
-                                 final PublicationFormOptionsHelper formOptionsHelper) {
+                                 final ProductFormOptionsHelper formOptionsHelper) {
         super(productService, pickupSpotService, formOptionsHelper);
     }
 

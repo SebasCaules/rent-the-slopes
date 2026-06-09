@@ -54,7 +54,6 @@
                 <form:form modelAttribute="registerForm" action="${registerUrl}" method="post" cssClass="register-form" novalidate="novalidate">
 
                     <form:hidden path="identityChoice" />
-                    <form:hidden path="returnUrl" />
                     <form:hidden path="adminInviteToken" />
 
                     <div class="publish-grid publish-grid--two mb-1">

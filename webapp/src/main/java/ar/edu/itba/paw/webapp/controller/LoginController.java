@@ -60,7 +60,6 @@ public class LoginController {
     public ModelAndView registerForm(@ModelAttribute("registerForm") final RegisterForm form,
                                      @RequestParam(value = "email", required = false) final String emailParam,
                                      @RequestParam(value = "token", required = false) final String tokenParam,
-                                     final HttpServletRequest request,
                                      @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
         if (loggedUser != null) {
             return new ModelAndView("redirect:/");
@@ -73,7 +72,7 @@ public class LoginController {
         if (tokenParam != null && !tokenParam.isEmpty() && (form.getAdminInviteToken() == null || form.getAdminInviteToken().isEmpty())) {
             form.setAdminInviteToken(tokenParam);
         }
-        return showRegister(form, request);
+        return showRegister(form);
     }
 
     @PostMapping("/register")
@@ -83,7 +82,7 @@ public class LoginController {
                                  final HttpServletResponse response,
                                  final Locale locale) {
         if (errors.hasErrors()) {
-            return showRegister(form, request);
+            return showRegister(form);
         }
 
         final RegistrationOutcome outcome = userService.completeRegistration(
@@ -102,18 +101,10 @@ public class LoginController {
         return new ModelAndView("redirect:/");
     }
 
-    ModelAndView showRegister(final RegisterForm form, final HttpServletRequest request) {
-        if (form.getReturnUrl() == null || form.getReturnUrl().isEmpty()) {
-            form.setReturnUrl(safeRefererPath(request.getHeader("Referer"), request));
-        }
+    ModelAndView showRegister(final RegisterForm form) {
         final ModelAndView mav = new ModelAndView("auth/register");
         mav.addObject("identityChoiceExisting", IdentityChoice.EXISTING.getValue());
         mav.addObject("identityChoiceNew", IdentityChoice.NEW.getValue());
         return mav;
-    }
-
-    String safeRefererPath(final String referer, final HttpServletRequest request) {
-        final String safe = AuthSupport.sanitizeInternalUrl(referer, request);
-        return safe != null ? safe : request.getContextPath() + "/";
     }
 }

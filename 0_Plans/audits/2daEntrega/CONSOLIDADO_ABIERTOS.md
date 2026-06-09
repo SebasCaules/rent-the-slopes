@@ -89,20 +89,20 @@
 | H-47 | 🟡 | Accesibilidad | Animaciones sin cobertura `@media (prefers-reduced-motion: reduce)` | `css/buttons.css:598+` (carousel/dashboard) | envolver los `@keyframes` en `prefers-reduced-motion` | CSS M-03 | ☐ |
 | H-48 | ⚪ | Layering | `price-conflict-modal.js` deduplica/resuelve precios especiales en el cliente | `webapp/.../assets/js/price-conflict-modal.js:33-42,102-107` | resolver en el service | V6 L8 | ☐ |
 | H-49 | ⚪ | Vista | Campo hidden `_csrf` muerto (`name=""`) con CSRF deshabilitado | `webapp/.../views/auth/verify-email-sent.jsp:44` | borrarlo | V6 V6 | ☐ |
-| H-50 | ⚪ | Vista | `${pageContext.request.contextPath}` en `data-context-path` en vez de `<c:url>` | `webapp/.../views/edit/editProduct.jsp:59` | `<c:url>` | V6 V7 | ☐ |
+| H-50 | ⚪ | Vista | `${pageContext.request.contextPath}` en `data-context-path` en vez de `<c:url>` | `webapp/.../views/edit/editProduct.jsp:59` | `<c:url>` | V6 V7 | ☑ |
 | H-51 | ⚪ | Vista | `AdminController.bulkResolve` re-render de error resetea la paginación a página 1 | `webapp/.../controller/AdminController.java:434-437` | preservar la página actual | V6 V8 | ☐ |
-| H-52 | ⚪ | Vista | Magic number `251.33` hardcodeado duplica la circunferencia del doughnut que computa el modelo | `webapp/.../views/statistics/product.jsp:163` | usar el valor del modelo | V6 V9 | ☐ |
+| H-52 | ⚪ | Vista | Magic number `251.33` hardcodeado duplica la circunferencia del doughnut que computa el modelo | `webapp/.../views/statistics/product.jsp:163` | usar el valor del modelo | V6 V9 | ☑ |
 | H-53 | ⚪ | Vista | `renderProductDetail` (re-render de error de reserva) omite `pickupSpots`/`isFavorite` del modelo | `webapp/.../controller/ProductController.java:98-130` | agregarlos al re-render | V6 V10 | ☐ |
 | H-54 | ⚪ | Persistencia | Orden de la página de favoritos no determinístico (`findByIds` sin `ORDER BY`) | `persistence/.../FavoriteJpaDao.java:79-92` | `ORDER BY` estable | V6 P9 | ☐ |
 | H-55 | ⚪ | Performance | `ReactivatableAccountValidator` hace doble lookup por email | `webapp/.../validators/ReactivatableAccountValidator.java:38-39` | unificar en una sola búsqueda | V6 P7 | ☐ |
 | H-56 | ⚪ | Performance | `resolveLocationSlugs` hace N `findBySlug` en loop (N+1) | `webapp/.../controller/CatalogController.java:320-328` | `WHERE slug IN (...)` | V6 P8 | ☐ |
-| H-57 | ⚪ | Código | `RegisterForm.returnUrl` poblado y enviado como hidden pero nunca usado | `webapp/.../controller/LoginController.java:105-118` | borrarlo o usarlo | V6 C2 | ☐ |
+| H-57 | ⚪ | Código | `RegisterForm.returnUrl` poblado y enviado como hidden pero nunca usado | `webapp/.../controller/LoginController.java:105-118` | borrarlo o usarlo | V6 C2 | ☑ |
 | H-58 | ⚪ | Código | `getProductForForm` y `getProductDetail` con cuerpo idéntico; el Javadoc miente | `services/.../ProductServiceImpl.java:147-175` | unificar (o restaurar la diferencia) | V6 C3 | ☐ |
 | H-59 | ⚪ | Código | Cadena muerta `findEligibleRentForReview` (DAO + contrato + service, sin consumidores) | `services/.../ReviewServiceImpl.java:129-133` | borrar end-to-end | V6 C4 | ☐ |
 | H-60 | ⚪ | Código | Comentario de `DoughnutSlice` contradice la implementación (radio/circunferencia) | `models/.../DoughnutSlice.java:9-12` | corregir el comentario | V6 C5 | ☐ |
 | H-61 | ⚪ | Código | `DoughnutSlice.label` siempre `null` y `getLabel()` nunca se lee | `models/.../DoughnutSlice.java:17,34` | borrar campo/getter | V6 C6 | ☐ |
 | H-62 | ⚪ | Código | 15 enums declaran `getMessageCode()` sin `@Override` | `models/.../enums/Category.java:35` (+14 enums) | agregar `@Override` | V6 C7 | ☐ |
-| H-63 | ⚪ | Código | Constructor de `Block` sin `final` en sus parámetros | `models/.../Block.java:38` | agregar `final` | V6 C8 | ☐ |
+| H-63 | ⚪ | Código | Constructor de `Block` sin `final` en sus parámetros | `models/.../Block.java:38` | agregar `final` | V6 C8 | ☑ |
 | H-64 | ⚪ | i18n | `Currency.getSymbol()` devuelve símbolos hardcodeados en el modelo (no i18n) | `models/.../enums/Currency.java:33-35` | resolver el símbolo en la vista vía `MessageSource` | V6 I1 | ☐ |
 | H-65 | ⚪ | i18n | ~29 keys i18n huérfanas (definidas en es/en/fr, nunca referenciadas) | `webapp/.../i18n/messages.properties` (+ en/fr) | borrarlas | V6 I2 | ☐ |
 | H-66 | ⚪ | Build | `test.sql` committeado está stale y ningún test lo carga | `persistence/src/test/resources/test.sql` | borrarlo | V6 B1 | ☐ |
@@ -114,7 +114,7 @@
 | H-72 | ⚪ | Build | No existe `application.example.properties` (template de config) | `webapp/.../application.example.properties` (crear) + `.gitignore` | crear el template + whitelist en `.gitignore` | V6 F-39 | ☐ |
 | H-73 | ⚪ | Build | `<url>http://www.example.com</url>` + `<!-- FIXME -->` en los 6 poms de módulo | `models/pom.xml:15-16` (+5 módulos) | URL real o borrar el placeholder | V6 F-81 | ☐ |
 | H-74 | ⚪ | Build | Los poms hijos redeclaran `<version>1.0-SNAPSHOT</version>` propia (redundante con el parent) | `service-contracts/pom.xml:12` (+4 módulos) | quitar la `<version>` del hijo (el reactor la hereda) | AUD-23 | ☐ |
-| H-75 | ⚪ | Código | `PublicationFormOptionsHelper` conserva el prefijo viejo tras el rename `Publication`→`Product` | `webapp/.../util/PublicationFormOptionsHelper.java` | renombrar a `ProductFormOptionsHelper` | V6 F-80 | ☐ |
+| H-75 | ⚪ | Código | `PublicationFormOptionsHelper` conserva el prefijo viejo tras el rename `Publication`→`Product` | `webapp/.../util/PublicationFormOptionsHelper.java` | renombrar a `ProductFormOptionsHelper` | V6 F-80 | ☑ |
 | H-76 | ⚪ | Dominio | `expirePayment`/`expireRent` dead code + `PAYMENT_EXPIRED` estado huérfano (enum + schema CHECK) | `services/.../RentServiceImpl.java:343-351` ; `models/.../RentStatus.java` ; `db/migration/V28...sql` | borrar el dead code / quitar `PAYMENT_EXPIRED`, o documentar | V6 F-64 · RL U-06 · RL D-01 | ☐ |
 | H-77 | ⚪ | Código | TODO obsoleto ("once User is a Hibernate entity…") ya cumplido | `persistence/.../ImageJpaDao.java:96-98` | borrar el comentario | V6 F-79 | ☐ |
 | H-78 | ⚪ | Dominio | Cron: `expiredStateFor` con `default` que lanza `UnexpectedRentStateException` si se agrega un estado al set `nonFinal` *(hipotético)* | `services/.../RentServiceImpl.java:387-395,480-486` | refactor del cron a pasos explícitos por status | RL U-08 | ☐ |

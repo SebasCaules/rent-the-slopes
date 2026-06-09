@@ -911,8 +911,8 @@
                             <c:if test="${canReview and not view.viewerProvider}">
                                 <p class="rent-detail__snapshot-sub"><c:out value="${step6ReviewInvite}"/></p>
                                 <c:url var="step6ReviewUrl" value="/rents/${view.rentId}/review"/>
-                                <a href="${step6ReviewUrl}" class="btn btn-primary mt-3">
-                                    <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                <a href="${step6ReviewUrl}" class="rent-review__cta">
+                                    <i class="bi bi-pencil-square rent-review__cta-icon" aria-hidden="true"></i>
                                     <c:out value="${step4ReviewCta}"/>
                                 </a>
                             </c:if>

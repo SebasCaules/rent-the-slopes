@@ -73,12 +73,12 @@ public class ReportJpaDao implements ReportDao {
         }
         if (hasProductQuery) {
             where.append(" AND LOWER(r.product.title) LIKE ")
-                 .append(params.add(("%" + escapeLike(rawProductQuery.trim()) + "%").toLowerCase()))
+                 .append(params.add(LikeEscaper.containsPattern(rawProductQuery.trim()).toLowerCase()))
                  .append(" ESCAPE '\\'");
         }
         if (hasReporterQuery) {
             where.append(" AND LOWER(r.reporter.email) LIKE ")
-                 .append(params.add(("%" + escapeLike(rawReporterQuery.trim()) + "%").toLowerCase()))
+                 .append(params.add(LikeEscaper.containsPattern(rawReporterQuery.trim()).toLowerCase()))
                  .append(" ESCAPE '\\'");
         }
 
@@ -117,10 +117,6 @@ public class ReportJpaDao implements ReportDao {
                 .setParameter("ids", ids)
                 .getResultList();
         return new Page<>(content, clampedPage, pageSize, totalCount);
-    }
-
-    private static String escapeLike(final String raw) {
-        return raw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     @Override

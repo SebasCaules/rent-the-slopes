@@ -189,10 +189,7 @@ public class ProductJpaDao implements ProductDao {
         final boolean hasQuery = query != null && !query.isBlank();
         final String escapedQuery;
         if (hasQuery) {
-            escapedQuery = "%" + query.trim()
-                    .replace("\\", "\\\\")
-                    .replace("%", "\\%")
-                    .replace("_", "\\_") + "%";
+            escapedQuery = LikeEscaper.containsPattern(query.trim());
             where.append(" AND LOWER(p.title) LIKE LOWER(:title) ESCAPE '\\'");
         } else {
             escapedQuery = null;
@@ -246,13 +243,13 @@ public class ProductJpaDao implements ProductDao {
         }
         final boolean hasTitleQuery = criteria.getTitleQuery() != null && !criteria.getTitleQuery().isBlank();
         if (hasTitleQuery) {
-            final String escaped = "%" + escape(criteria.getTitleQuery().trim().toLowerCase()) + "%";
+            final String escaped = LikeEscaper.containsPattern(criteria.getTitleQuery().trim().toLowerCase());
             where.append(" AND LOWER(p.title) LIKE ").append(params.add(escaped)).append(" ESCAPE '\\'");
         }
         final boolean hasProviderQuery = criteria.getProviderQuery() != null && !criteria.getProviderQuery().isBlank();
         final String providerJoin = hasProviderQuery ? " LEFT JOIN users u ON p.provider_id = u.id" : "";
         if (hasProviderQuery) {
-            final String escaped = "%" + escape(criteria.getProviderQuery().trim().toLowerCase()) + "%";
+            final String escaped = LikeEscaper.containsPattern(criteria.getProviderQuery().trim().toLowerCase());
             where.append(" AND LOWER(u.email) LIKE ").append(params.add(escaped)).append(" ESCAPE '\\'");
         }
 
@@ -640,12 +637,8 @@ public class ProductJpaDao implements ProductDao {
         }
         appendCurrencyAndPriceClause(where, params, criteria.getCurrencies(), criteria.getPriceRanges());
         if (criteria.getQuery() != null && !criteria.getQuery().isBlank()) {
-            final String escaped = criteria.getQuery().trim()
-                    .replace("\\", "\\\\")
-                    .replace("%", "\\%")
-                    .replace("_", "\\_");
             where.append(" AND LOWER(p.title) LIKE LOWER(")
-                 .append(params.add("%" + escaped + "%"))
+                 .append(params.add(LikeEscaper.containsPattern(criteria.getQuery().trim())))
                  .append(") ESCAPE '\\'");
         }
         if (criteria.getDateFrom() != null && criteria.getDateTo() != null) {
@@ -729,10 +722,6 @@ public class ProductJpaDao implements ProductDao {
             }
         }
         where.append(")");
-    }
-
-    private static String escape(final String raw) {
-        return raw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
 }

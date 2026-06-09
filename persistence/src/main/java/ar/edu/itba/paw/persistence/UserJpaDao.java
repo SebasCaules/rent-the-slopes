@@ -155,9 +155,7 @@ public class UserJpaDao implements UserDao {
     public Page<User> searchPaginated(final String query, final int pageNumber, final int pageSize) {
         final String trimmed = query == null ? "" : query.trim();
         final boolean hasQuery = !trimmed.isEmpty();
-        // Escape LIKE wildcards (%, _) with backslash so user input is literal text.
-        final String escaped = trimmed.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-        final String pattern = "%" + escaped.toLowerCase() + "%";
+        final String pattern = LikeEscaper.containsPattern(trimmed).toLowerCase();
 
         // Total count via JPQL
         final Long total;

@@ -68,7 +68,7 @@ public class AdminActionJpaDao implements AdminActionDao {
         }
         if (hasActorQuery) {
             where.append(" AND LOWER(a.adminUser.email) LIKE ")
-                 .append(params.add(("%" + escapeLike(rawActorQuery.trim()) + "%").toLowerCase()))
+                 .append(params.add(LikeEscaper.containsPattern(rawActorQuery.trim()).toLowerCase()))
                  .append(" ESCAPE '\\'");
         }
 
@@ -103,10 +103,6 @@ public class AdminActionJpaDao implements AdminActionDao {
                 .setParameter("ids", ids)
                 .getResultList();
         return new Page<>(content, clampedPage, pageSize, totalCount);
-    }
-
-    private static String escapeLike(final String raw) {
-        return raw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     @Override

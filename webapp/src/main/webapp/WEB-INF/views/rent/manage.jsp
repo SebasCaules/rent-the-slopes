@@ -213,6 +213,7 @@
 <spring:message code="manage.step5.panel.return_late" var="step5ReturnLate"/>
 <spring:message code="manage.step6.panel.title"     var="step6PanelTitle"/>
 <spring:message code="manage.step6.panel.body"      var="step6PanelBody"/>
+<spring:message code="manage.step6.panel.reviewInvite" var="step6ReviewInvite"/>
 <spring:message code="manage.step1.panel.summary"   var="step1Summary" arguments="${view.dateFrom},${view.dateTo},${view.totalDays}"/>
 <spring:message code="manage.step2.panel.approved"  var="step2BadgeApproved"/>
 <c:set var="step2RejectedKey" value="${view.viewerProvider ? 'manage.step2.panel.rejected.provider' : 'manage.step2.panel.rejected.renter'}"/>
@@ -905,7 +906,10 @@
                             </span>
                             <p class="rent-detail__snapshot-text"><c:out value="${step6PanelTitle}"/></p>
                             <p class="rent-detail__snapshot-sub"><c:out value="${step6PanelBody}"/></p>
+                            <%-- Solo el inquilino puede reseñar: la invitación y el CTA viven dentro del
+                                 guard renter-only, así el proveedor nunca lee que "puede dejar una reseña". --%>
                             <c:if test="${canReview and not view.viewerProvider}">
+                                <p class="rent-detail__snapshot-sub"><c:out value="${step6ReviewInvite}"/></p>
                                 <c:url var="step6ReviewUrl" value="/rents/${view.rentId}/review"/>
                                 <a href="${step6ReviewUrl}" class="btn btn-primary mt-3">
                                     <i class="bi bi-pencil-square" aria-hidden="true"></i>

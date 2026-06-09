@@ -32,8 +32,12 @@
 <spring:message code="admin.reports.filter.dateRange.placeholder" var="filterDateRangePlaceholder"/>
 <spring:message code="admin.reports.filter.all"           var="filterAllLabel"/>
 <spring:message code="admin.reports.filter.apply"         var="filterApplyLabel"/>
-<spring:message code="admin.reports.filter.clear"         var="filterClearLabel"/>
-<spring:message code="admin.reports.filters.pending"      var="filterPendingLabel"/>
+<spring:message code="admin.reports.filter.clear"                    var="filterClearLabel"/>
+<spring:message code="admin.reports.filter.productQuery"             var="filterProductQueryLabel"/>
+<spring:message code="admin.reports.filter.productQuery.placeholder" var="filterProductQueryPlaceholder"/>
+<spring:message code="admin.reports.filter.reporterQuery"            var="filterReporterQueryLabel"/>
+<spring:message code="admin.reports.filter.reporterQuery.placeholder" var="filterReporterQueryPlaceholder"/>
+<spring:message code="admin.reports.filters.pending"                 var="filterPendingLabel"/>
 <spring:message code="admin.reports.tab.dashboard"        var="reportsTabDashboard"/>
 <spring:message code="admin.reports.tab.repeated"         var="reportsTabRepeated"/>
 <spring:message code="admin.reports.subTabs.aria"         var="reportsSubTabsAria"/>
@@ -79,9 +83,11 @@
         <c:set var="hasDateFilter" value="${filterFromDate != null or filterToDate != null}"/>
         <c:set var="isExactDate"   value="${filterFromDate != null and filterToDate != null and filterFromDate eq filterToDate}"/>
         <c:set var="activeFilterCount" value="0"/>
-        <c:if test="${not empty filterStatus}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
-        <c:if test="${not empty filterReason}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
-        <c:if test="${hasDateFilter}"><c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
+        <c:if test="${not empty filterStatus}">        <c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
+        <c:if test="${not empty filterReason}">        <c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
+        <c:if test="${hasDateFilter}">                 <c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
+        <c:if test="${not empty filterProductQuery}">  <c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
+        <c:if test="${not empty filterReporterQuery}"> <c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
 
         <section class="admin-panel" aria-labelledby="adminReportsFiltersTitle">
             <header class="admin-panel__header">
@@ -169,6 +175,26 @@
                     </div>
                 </div>
             </div>
+            <div class="row g-3 mt-1">
+                <div class="col-md-6">
+                    <label for="filterProductQuery" class="form-label small fw-semibold">
+                        <c:out value="${filterProductQueryLabel}"/>
+                    </label>
+                    <input type="text" id="filterProductQuery" name="productQuery"
+                           class="form-control form-control-sm"
+                           placeholder="<c:out value='${filterProductQueryPlaceholder}'/>"
+                           value="<c:out value='${filterProductQuery}'/>"/>
+                </div>
+                <div class="col-md-6">
+                    <label for="filterReporterQuery" class="form-label small fw-semibold">
+                        <c:out value="${filterReporterQueryLabel}"/>
+                    </label>
+                    <input type="text" id="filterReporterQuery" name="reporterQuery"
+                           class="form-control form-control-sm"
+                           placeholder="<c:out value='${filterReporterQueryPlaceholder}'/>"
+                           value="<c:out value='${filterReporterQuery}'/>"/>
+                </div>
+            </div>
 
             <c:if test="${activeFilterCount > 0}">
                 <div class="admin-filter-summary">
@@ -225,6 +251,24 @@
                             <i class="bi bi-calendar-event" aria-hidden="true"></i><c:out value="${chipDateLabel}"/>
                             <button type="button" class="admin-filter-chip__remove" data-clear-filter="date"
                                     aria-label="${chipDateRemove}" title="${chipDateRemove}"><i class="bi bi-x" aria-hidden="true"></i></button>
+                        </span>
+                    </c:if>
+                    <c:if test="${not empty filterProductQuery}">
+                        <spring:message code="admin.reports.filters.chip.productQuery" arguments="${filterProductQuery}" var="chipProductQuery"/>
+                        <spring:message code="admin.reports.filters.chip.remove" arguments="${chipProductQuery}" var="chipProductQueryRemove"/>
+                        <span class="admin-filter-chip" data-filter-chip>
+                            <i class="bi bi-box-seam" aria-hidden="true"></i><c:out value="${chipProductQuery}"/>
+                            <button type="button" class="admin-filter-chip__remove" data-clear-filter="productQuery"
+                                    aria-label="${chipProductQueryRemove}" title="${chipProductQueryRemove}"><i class="bi bi-x" aria-hidden="true"></i></button>
+                        </span>
+                    </c:if>
+                    <c:if test="${not empty filterReporterQuery}">
+                        <spring:message code="admin.reports.filters.chip.reporterQuery" arguments="${filterReporterQuery}" var="chipReporterQuery"/>
+                        <spring:message code="admin.reports.filters.chip.remove" arguments="${chipReporterQuery}" var="chipReporterQueryRemove"/>
+                        <span class="admin-filter-chip" data-filter-chip>
+                            <i class="bi bi-person" aria-hidden="true"></i><c:out value="${chipReporterQuery}"/>
+                            <button type="button" class="admin-filter-chip__remove" data-clear-filter="reporterQuery"
+                                    aria-label="${chipReporterQueryRemove}" title="${chipReporterQueryRemove}"><i class="bi bi-x" aria-hidden="true"></i></button>
                         </span>
                     </c:if>
                 </div>
@@ -371,10 +415,12 @@
 
         <c:if test="${not empty reportsPage.content and reportsPage.totalPages gt 1}">
             <c:url var="paginationBase" value="/admin/reports">
-                <c:if test="${not empty filterStatus}"><c:param name="status" value="${filterStatus}"/></c:if>
-                <c:if test="${not empty filterReason}"><c:param name="reason" value="${filterReason}"/></c:if>
-                <c:if test="${filterFromDate != null}"><c:param name="fromDate" value="${filterFromDate}"/></c:if>
-                <c:if test="${filterToDate != null}"><c:param name="toDate" value="${filterToDate}"/></c:if>
+                <c:if test="${not empty filterStatus}">        <c:param name="status"        value="${filterStatus}"/></c:if>
+                <c:if test="${not empty filterReason}">        <c:param name="reason"        value="${filterReason}"/></c:if>
+                <c:if test="${filterFromDate != null}">        <c:param name="fromDate"      value="${filterFromDate}"/></c:if>
+                <c:if test="${filterToDate != null}">          <c:param name="toDate"        value="${filterToDate}"/></c:if>
+                <c:if test="${not empty filterProductQuery}">  <c:param name="productQuery"  value="${filterProductQuery}"/></c:if>
+                <c:if test="${not empty filterReporterQuery}"> <c:param name="reporterQuery" value="${filterReporterQuery}"/></c:if>
             </c:url>
             <paw:pagination currentPage="${reportsPage.pageNumber}"
                             totalPages="${reportsPage.totalPages}"
@@ -425,6 +471,10 @@
             var r = document.getElementById("filterReason"); if (r) { r.value = ""; }
         } else if (which === "date") {
             clearDate();
+        } else if (which === "productQuery") {
+            var pq = document.getElementById("filterProductQuery"); if (pq) { pq.value = ""; }
+        } else if (which === "reporterQuery") {
+            var rq = document.getElementById("filterReporterQuery"); if (rq) { rq.value = ""; }
         }
         var chip = btn.closest("[data-filter-chip]");
         if (chip) {
@@ -434,9 +484,12 @@
         markPending();
     });
 
-    // Editing a dropdown is also a staged change → same hint to press "Aplicar".
+    // Editing a dropdown or text input is also a staged change → same hint to press "Aplicar".
     form.querySelectorAll("select").forEach(function (sel) {
         sel.addEventListener("change", markPending);
+    });
+    form.querySelectorAll('input[name="productQuery"], input[name="reporterQuery"]').forEach(function (inp) {
+        inp.addEventListener("input", markPending);
     });
 }());
 </script>

@@ -1,213 +1,472 @@
-# Plan — Filtros en `/admin/actions` (mismo estilo visual que `/admin/reports`)
+# Plan: `AdminActionCriteria` — objeto de filtro para `/admin/actions`
 
-**Tipo:** Feature
-**Tópico:** `moderation/`
-**Objetivo:** Agregar a `/admin/actions` un panel de filtros visualmente idéntico al de `/admin/reports` (panel `admin-panel` con ícono `bi-funnel`, dropdowns + rango de fechas, chips de filtro activo, paginación que preserva el estado).
+## Motivación
+
+`AdminActionDao.findAll` y `AdminActionService.findAllPaginated` reciben hoy un solo parámetro de
+paginación sin ningún filtro. Se quiere:
+
+1. Consolidar paginación y filtros en un objeto `AdminActionCriteria` (al estilo `ReportCriteria`
+   / `CatalogCriteria`) para consistencia y extensibilidad.
+2. Agregar cuatro criterios de búsqueda/filtrado:
+   - **Tipo de acción** (`actionType`) — dropdown enum.
+   - **Tipo de objetivo** (`targetType`) — dropdown enum.
+   - **Rango de fechas** (`fromDate`/`toDate`) — sobre `createdAt`.
+   - **Email del actor** (`actorQuery`) — matching parcial insensible a mayúsculas sobre el email
+     del admin que realizó la acción.
+
+Este plan **reemplaza** el anterior `plan_admin-actions-filters.md` que usaba parámetros sueltos.
+
+Capas tocadas: `models` → `persistence-contracts` → `persistence` → `service-contracts` →
+`services` → `webapp` (controller + JSP).
 
 ---
 
-## Decisión de scope — qué filtros
+## Paso 1 — `AdminActionCriteria` en `models`
 
-Reports filtra por **status (dropdown) + reason (dropdown) + rango de fechas**. El paralelo natural para actions, con la misma estructura visual (dos `<select>` + un `<paw:calendar>` de rango):
+Crear `ar.edu.itba.paw.models.AdminActionCriteria` con builder (patrón idéntico a `ReportCriteria`
+y `CatalogCriteria`).
 
-| Filtro reports | Filtro actions (nuevo) | Tipo | Query param |
+**Campos:**
+
+| Campo | Tipo | Significado |
+|---|---|---|
+| `actionType` | `AdminActionType` | Filtra por tipo de acción (null = todos) |
+| `targetType` | `AdminActionTargetType` | Filtra por tipo de objetivo (null = todos) |
+| `fromDate` | `LocalDate` | `createdAt >= fromDate` a las 00:00 (null = sin límite) |
+| `toDate` | `LocalDate` | `createdAt <= toDate` a las 23:59 (null = sin límite) |
+| `actorQuery` | `String` | Coincidencia parcial en `adminUser.email` (null/blank = sin filtro) |
+| `pageNumber` | `int` | Página solicitada (1-based) |
+| `pageSize` | `int` | Tamaño de página (lo fija el service como constante) |
+
+**Reglas:**
+- Clase inmutable; todos los campos se asignan solo en el constructor privado que recibe el builder.
+- El builder expone setter fluido por campo; `pageNumber` por defecto 1; `pageSize` sin default
+  (el service lo inyecta, igual que `ReportCriteria`).
+- No lleva lógica — es un DTO de query pura.
+- Solo importa `java.time.*` y los enums del módulo `models` → sin violación de capas.
+
+---
+
+## Paso 2 — `AdminActionDao` (interface, `persistence-contracts`)
+
+Reemplazar la firma:
+
+```
+Page<AdminAction> findAll(int pageNumber, int pageSize);
+```
+
+por:
+
+```
+Page<AdminAction> findByCriteria(AdminActionCriteria criteria);
+```
+
+El resto de métodos (`create`, `findById`, `findByTarget`, `findByTargets`) no se toca.
+
+---
+
+## Paso 3 — `AdminActionJpaDao.findByCriteria` (`persistence`)
+
+Adaptar la implementación actual de `findAll(int, int)` para que lea los campos de
+`AdminActionCriteria`.
+
+### Cambios en el JPQL dinámico
+
+**Query 1 — IDs paginados:**
+
+```
+SELECT a.id FROM AdminAction a
+[WHERE 1 = 1
+  [AND a.actionType = :actionType]
+  [AND a.targetType = :targetType]
+  [AND a.createdAt >= :fromDateTime]
+  [AND a.createdAt <= :toDateTime]
+  [AND LOWER(a.adminUser.email) LIKE :actorQuery]]
+ORDER BY a.createdAt DESC, a.id DESC
+```
+
+- `fromDate.atStartOfDay()` para `fromDateTime`.
+- `LocalDateTime.of(toDate, LocalTime.MAX)` para `toDateTime`.
+- Si `actorQuery` no es null ni blank:
+  `AND LOWER(a.adminUser.email) LIKE :actorQuery`
+  con el valor `"%" + escapedQuery + "%"` (escape de `%` y `_`, igual que el catálogo y los
+  reportes: `query.replace("%", "\\%").replace("_", "\\_")` + `ESCAPE '\\'`).
+- La navegación `a.adminUser.email` en JPQL genera un JOIN implícito — no hace falta `JOIN FETCH`
+  en la query de IDs. La hidratación viene en la query 2.
+
+**Query 2 — entidades rehidratadas:**
+
+```
+SELECT DISTINCT a FROM AdminAction a JOIN FETCH a.adminUser
+WHERE a.id IN :ids
+ORDER BY a.createdAt DESC, a.id DESC
+```
+
+Sin cambios respecto al `JOIN FETCH a.adminUser` ya existente (la vista renderiza
+`a.adminUser.email` por fila).
+
+**Lógica de clamp** (ya existente, sin cambios): `lastPage = totalCount == 0 ? 1 : ceil(total/pageSize)`.
+
+**Agregar helper privado `escape(String)`** para escapar `%` y `_`, igual que en
+`ReportJpaDao` / `ProductJpaDao`.
+
+### Fixtures del populator — agregar 2 filas
+
+El populator actual solo tiene 3 acciones, todas con el mismo `targetType` distinto (PRODUCT,
+REPORT, USER — una cada uno). Con `PAGE_SIZE = 2` no es posible cubrir la escena
+"segunda página filtrada con total > PAGE_SIZE" sin ≥ 3 matches de un mismo filtro.
+
+**Agregar al bloque `admin_actions` de `populator.sql`:**
+
+```sql
+(4, 1, 'PRODUCT_REACTIVATED', 'PRODUCT', 14, NULL, '2025-02-10 10:00:00'),
+(5, 1, 'PRODUCT_DELETED',     'PRODUCT', 14, NULL, '2025-04-20 10:00:00');
+```
+
+Esto da 3 acciones con `targetType = PRODUCT` (ids 1, 4, 5) y un total de 5 acciones.
+Mantener `ALTER TABLE admin_actions ALTER COLUMN id RESTART WITH 100;` ya presente.
+
+**Dataset resultante (5 acciones, orden newest-first por created_at DESC, id DESC):**
+
+| id | actionType | targetType | createdAt |
 |---|---|---|---|
-| `status` (`ReportStatus`) | **`targetType`** (`AdminActionTargetType`: USER/PRODUCT/REPORT) | enum dropdown | `targetType` |
-| `reason` (`ReportReason`) | **`actionType`** (`AdminActionType`: 12 valores) | enum dropdown | `actionType` |
-| `fromDate` / `toDate` (sobre `createdAt`) | **`fromDate` / `toDate`** (sobre `createdAt`) | rango de fechas | `fromDate` / `toDate` |
+| 3 | USER_DEMOTED | USER | 2025-06-01 |
+| 5 | PRODUCT_DELETED | PRODUCT | 2025-04-20 |
+| 2 | REPORT_RESOLVED | REPORT | 2025-03-02 |
+| 4 | PRODUCT_REACTIVATED | PRODUCT | 2025-02-10 |
+| 1 | PRODUCT_PAUSED | PRODUCT | 2025-01-15 |
 
-Las acciones siempre se registran en el pasado, así que el rango de fechas reusa **exactamente** el mismo patrón que reports: `@PastOrPresentDate` + `@ValidDateRange` en el form, y `allowFuture="${false}"` en el calendario. No se filtra por admin-actor (queda como posible extensión futura; lo dejamos fuera para no romper el paralelismo visual de dos dropdowns).
+Todos tienen `admin_user_id = 1` (email `provider1@populator.test`).
 
-Los enums ya existen (`AdminActionType`, `AdminActionTargetType`) e implementan `HasMessageCode`, y ya hay claves i18n para `admin.action.type.*` y `admin.actions.target.*`.
+### Tests (`AdminActionJpaDaoTest`)
 
----
+#### Constantes nuevas y actualizadas
 
-## Estrategia de incrementalidad
+```java
+// Actualizar de 3L a 5L
+private static final long TOTAL_ACTIONS = 5L;
 
-Cada paso **compila** y **pasa los tests** por separado. Para no romper la compilación entre capas, las firmas nuevas (con filtros) se agregan como **sobrecarga** bottom-up; las firmas viejas sin filtros se eliminan recién en el paso del controller (Paso 3), cuando quedan sin uso. Estado final: sin código muerto.
+// Nuevas constantes de IDs
+private static final Long POPULATOR_PRODUCT_REACTIVATED_ACTION_ID = 4L;
+private static final Long POPULATOR_PRODUCT_DELETED_ACTION_ID     = 5L;
 
-Orden: **persistencia → servicio → controller/form → vista/i18n**.
+// Filtros
+private static final long TOTAL_PRODUCT_ACTIONS = 3L;
+private static final String ACTOR_QUERY_PROVIDER1   = "PROVIDER1";  // uppercase, parcial
+private static final String ACTOR_QUERY_BLANK        = "   ";
+private static final String UNMATCHED_ACTOR_QUERY    = "[UNMATCHED_QUERY]";
+```
 
----
+#### Migración de los 3 tests `findAll` existentes
 
-## Paso 1 — Persistencia: `AdminActionDao.findAll` con filtros
+Renombrar la llamada `adminActionDao.findAll(pageNumber, PAGE_SIZE)` por
+`adminActionDao.findByCriteria(AdminActionCriteria.builder().pageNumber(pageNumber).pageSize(PAGE_SIZE).build())`.
+Actualizar los valores esperados para reflejar el nuevo dataset de 5 acciones:
 
-**Archivos:**
-- `persistence-contracts/.../AdminActionDao.java`
-- `persistence/.../AdminActionJpaDao.java`
-- `persistence/src/test/.../AdminActionJpaDaoTest.java`
-- (si hace falta) `persistence/src/test/resources/populator.sql`
+1. **`testFindByCriteriaWhenFirstPageNoFilterReturnsContent`**
+   pageNumber=1 → expectedIds=`[3, 5]`, totalCount=5.
 
-**Qué hacer:**
+2. **`testFindByCriteriaWhenSecondPageNoFilterReturnsContent`**
+   pageNumber=2 → expectedIds=`[2, 4]`, totalCount=5.
 
-1. Agregar al **interface** una sobrecarga (espeja `ReportDao.findAll`):
-   ```java
-   /** Paginado con filtros opcionales (null = sin filtrar), newest first. */
-   Page<AdminAction> findAll(int pageNumber, int pageSize,
-                             AdminActionType actionType, AdminActionTargetType targetType,
-                             LocalDate fromDate, LocalDate toDate);
-   ```
-   Mantener temporalmente la firma vieja `findAll(int, int)`.
+3. **`testFindByCriteriaWhenOutOfRangePageClampsToLastPage`**
+   pageNumber=10 → clamps a la última página (ceil(5/2)=3) → expectedIds=`[1]`, totalCount=5.
 
-2. En **`AdminActionJpaDao`**, implementar la nueva con el patrón 1+1 ya usado, copiando la construcción dinámica del `WHERE` de `ReportJpaDao.findAll`:
-   - `WHERE 1 = 1` + `AND a.actionType = :actionType` / `AND a.targetType = :targetType` / `AND a.createdAt >= :fromDateTime` / `AND a.createdAt <= :toDateTime` (solo si el filtro no es null).
-   - `fromDate.atStartOfDay()` y `LocalDateTime.of(toDate, LocalTime.MAX)` para el rango inclusivo.
-   - Query 1: `SELECT a.id ... ORDER BY a.createdAt DESC, a.id DESC` paginada.
-   - Query 2: `SELECT DISTINCT a FROM AdminAction a JOIN FETCH a.adminUser WHERE a.id IN :ids ORDER BY ...` (mantiene el `JOIN FETCH a.adminUser` que ya tiene la vista para `a.adminUser.email`).
-   - Hacer que la **firma vieja delegue**: `return findAll(pageNumber, pageSize, null, null, null, null);` (sin código duplicado).
+#### Tests nuevos para filtros de enum y fecha
 
-3. **Populator:** los 3 rows actuales (`PRODUCT_PAUSED`/PRODUCT/14, `REPORT_RESOLVED`/REPORT/3, `USER_DEMOTED`/USER/4 en 2025-01-15, 2025-03-02, 2025-06-01) ya cubren 3 `actionType` distintos, 3 `targetType` distintos y 3 fechas separadas. Es suficiente para las 8 escenas de paginación con filtros **si** `PAGE_SIZE = 2`. Si una escena "segundo página filtrada con total > PAGE_SIZE" necesita ≥3 matches de un mismo filtro, **agregar 1–2 rows** de un mismo `targetType` (ej. dos `PRODUCT` más, fechas distintas) para tener un filtro con >2 matches. Mantener IDs incrementales y `RESTART WITH 100`.
+4. **`testFindByCriteriaWhenTargetTypeFilterFirstPageReturnsContent`**
+   `targetType=PRODUCT` → 3 matches (ids 5, 4, 1 ordered DESC).
+   pageNumber=1 → expectedIds=`[5, 4]`, totalCount=3.
 
-4. **Tests** (`AdminActionJpaDaoTest`), siguiendo `docs/testing.md` — las **8 escenas de paginación** sobre la firma nueva, con `PAGE_SIZE = 2`, asserts de metadata (`pageNumber`, `pageSize`, `totalCount`) + IDs ordenados exactos:
-   1. primera página, sin filtros, sin matches (usar dataset vacío → no aplica; usar filtro imposible o documentar) — en la práctica para "sin filtros, sin matches" se cubre con la suite ya existente; las escenas **con filtros** son las nuevas:
-   - filtro `actionType` con matches (1ª página), sin matches (valor sin filas → empty).
-   - filtro `targetType` con matches / sin matches.
-   - filtro rango de fechas: dentro del rango, fuera del rango (empty).
-   - filtro combinado (`targetType` + rango) con/ sin matches.
-   - 2ª página filtrada con total > PAGE_SIZE (requiere el row extra del punto 3) y con total ≤ PAGE_SIZE (empty).
-   - Declarar los IDs esperados como constantes y comparar `result.getContent()` exacto.
+5. **`testFindByCriteriaWhenTargetTypeFilterSecondPageReturnsContent`**
+   `targetType=PRODUCT`, pageNumber=2 → expectedIds=`[1]`, totalCount=3.
 
-   Reusar el `private static final int PAGE_SIZE = 2;` ya presente y el helper `sqlString(...)` si se arman condiciones SQL (acá no hace falta porque son reads con `JdbcTestUtils` indirectos — en realidad son reads puros, solo asserts sobre el `Page`).
+6. **`testFindByCriteriaWhenTargetTypeFilterOutOfRangePageClampsToLastPage`**
+   `targetType=PRODUCT`, pageNumber=10 → clamps a página 2 → expectedIds=`[1]`, totalCount=3.
 
-**Verificación:** `mvn test -pl persistence -Dtest=AdminActionJpaDaoTest`. Compila todo (`mvn -q -pl persistence -am test-compile`).
+7. **`testFindByCriteriaWhenActionTypeFilterNoMatchReturnsEmptyPage`**
+   `actionType=USER_REACTIVATED` (ningún row tiene ese tipo) → totalCount=0, contenido vacío.
 
----
+8. **`testFindByCriteriaWhenDateRangeFilterMatchesReturnsContent`**
+   `fromDate=2025-03-01, toDate=2025-06-30` → matches: id=3 (2025-06-01), id=5 (2025-04-20),
+   id=2 (2025-03-02) → totalCount=3, page 1 expectedIds=`[3, 5]`.
 
-## Paso 2 — Servicio: `AdminActionService.findAllPaginated` con filtros
+9. **`testFindByCriteriaWhenDateRangeFilterNoMatchReturnsEmptyPage`**
+   `fromDate=2024-01-01, toDate=2024-12-31` → ninguna acción en 2024 → totalCount=0, vacío.
 
-**Archivos:**
-- `service-contracts/.../AdminActionService.java`
-- `services/.../AdminActionServiceImpl.java`
-- `services/src/test/.../AdminActionServiceImplTest.java`
+10. **`testFindByCriteriaWhenCombinedFilterMatchesReturnsIntersection`**
+    `targetType=PRODUCT` + `fromDate=2025-03-01, toDate=2025-06-30`
+    → intersección: solo id=5 (PRODUCT, 2025-04-20) → totalCount=1, expectedIds=`[5]`.
 
-**Qué hacer:**
+#### Tests nuevos para `actorQuery`
 
-1. Agregar al **interface** la sobrecarga (espeja `ReportService.findAllPaginated`):
-   ```java
-   Page<AdminAction> findAllPaginated(int pageNumber, AdminActionType actionType,
-                                      AdminActionTargetType targetType,
-                                      LocalDate fromDate, LocalDate toDate);
-   ```
-   Mantener temporalmente `findAllPaginated(int)`.
+Nota: todos los rows del populator comparten `admin_user_id=1` (email `provider1@populator.test`),
+por lo que el test positivo devuelve todos los registros (valida que la cláusula LIKE funciona)
+mientras el negativo confirma que el escape y la no-coincidencia se comportan correctamente.
 
-2. En **`AdminActionServiceImpl`**, implementar con la **misma lógica de negocio que `ReportServiceImpl.findAllPaginated`**:
-   - `normalizedPage = pageNumber < 1 ? 1 : pageNumber`.
-   - Rango invertido (`fromDate`/`toDate` con `toDate.isBefore(fromDate)`) → ignorar **ambos** (no 500). Esa normalización es la lógica de negocio que justifica el test.
-   - `@Transactional(readOnly = true)`.
-   - Llamar `adminActionDao.findAll(normalizedPage, PAGE_SIZE, actionType, targetType, fromN, toN)`.
-   - Hacer que `findAllPaginated(int)` viejo delegue a `findAllPaginated(page, null, null, null, null)`.
+11. **`testFindByCriteriaWhenActorQueryMatchesReturnsMatchingActions`**
+    `actorQuery="PROVIDER1"` (uppercase, parcial) → coincide con `provider1@populator.test` →
+    totalCount=5, page 1 expectedIds=`[3, 5]`.
 
-3. **Tests** (`AdminActionServiceImplTest`, Mockito, sin `verify`): el método tiene lógica propia (normalización de página + rango invertido), así que se testea:
-   - happy path: con filtros, devuelve el `Page` del DAO mockeado (assert sobre el retorno).
-   - rango invertido: `from > to` → el service llama al DAO con ambos null. Como no usamos `verify`, mockear `dao.findAll(anyInt, anyInt, any, any, isNull, isNull)` para que devuelva un `Page` "marcador" y assertar que ese es el retorno (o usar `ArgumentMatchers` y assertar el resultado observable). Alternativa válida: mockear el DAO para devolver distinto `Page` según args y assertar cuál vuelve.
-   - page < 1 normaliza a 1 (assert sobre el retorno del mock condicionado).
+12. **`testFindByCriteriaWhenActorQueryNoMatchReturnsEmptyPage`**
+    `actorQuery="[UNMATCHED_QUERY]"` → totalCount=0, vacío.
 
-   > Nota: si la única forma observable de validar la normalización del rango fuera `verify`, está prohibido. Se valida condicionando el stub del DAO a los args normalizados y asertando el `Page` devuelto, igual que el patrón de `ReportServiceImplTest`.
+13. **`testFindByCriteriaWhenActorQueryIsBlankIsTreatedAsNoFilter`**
+    `actorQuery="   "` → sin filtro → totalCount=5.
 
-**Verificación:** `mvn test -pl services -Dtest=AdminActionServiceImplTest`.
+14. **`testFindByCriteriaWhenActorQueryIsPercentReturnsEmptyPage`**
+    `actorQuery="%"` → escapado como literal → ningún email contiene `%` → totalCount=0, vacío.
+
+15. **`testFindByCriteriaWhenActorQueryIsUnderscoreReturnsEmptyPage`**
+    `actorQuery="_"` → escapado → ningún email contiene `_` → totalCount=0, vacío.
 
 ---
 
-## Paso 3 — Controller + form + validación
+## Paso 4 — `AdminActionService` (interface, `service-contracts`)
 
-**Archivos:**
-- `webapp/.../form/AdminActionFilterDateRangeForm.java` (nuevo)
-- `webapp/.../controller/AdminController.java` (`listActions`)
-- Limpieza: borrar las firmas viejas sin filtros en `AdminActionService` / `AdminActionServiceImpl` / `AdminActionDao` / `AdminActionJpaDao` si quedaron sin uso (ahora el único caller pasa a la firma con filtros).
+Reemplazar la firma:
 
-**Qué hacer:**
+```
+Page<AdminAction> findAllPaginated(int pageNumber);
+```
 
-1. **Form de rango de fechas** (espeja `ReportFilterDateRangeForm`), implementando el contrato `DateRange`:
-   ```java
-   @ValidDateRange
-   public class AdminActionFilterDateRangeForm implements DateRange {
-       @PastOrPresentDate @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-       private LocalDate fromDate;
-       @PastOrPresentDate @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-       private LocalDate toDate;
-       // getters/setters + getRangeFrom/getRangeTo + getRangeErrorField()="toDate" + allowsSameDay()=true
-   }
-   ```
-   No necesita validador nuevo: reusa `@ValidDateRange` + `@PastOrPresentDate`, ya testeados genéricamente.
+por:
 
-2. **`listActions`** pasa a recibir y procesar filtros, copiando el patrón exacto de `listReports`:
-   ```java
-   @GetMapping("/actions")
-   public ModelAndView listActions(
-           @RequestParam(value = "page", required = false, defaultValue = "1") final int page,
-           @RequestParam(value = "actionType", required = false) final String actionTypeParam,
-           @RequestParam(value = "targetType", required = false) final String targetTypeParam,
-           @Valid @ModelAttribute("adminActionFilterDateRangeForm") final AdminActionFilterDateRangeForm dateRangeForm,
-           final BindingResult dateRangeBindingResult) {
-       final AdminActionType actionType = parseEnumOrNull(AdminActionType.class, actionTypeParam);
-       final AdminActionTargetType targetType = parseEnumOrNull(AdminActionTargetType.class, targetTypeParam);
-       // misma lógica de drop de fecha inválida que listReports (LOGGER.warn, no 500)
-       ...
-       final Page<AdminAction> actionsPage = adminActionService.findAllPaginated(page, actionType, targetType, fromDate, toDate);
-       mav.addObject("actionsPage", actionsPage);
-       mav.addObject("filterActionType", actionType != null ? actionType.name() : null);
-       mav.addObject("filterTargetType", targetType != null ? targetType.name() : null);
-       mav.addObject("filterFromDate", fromDate);
-       mav.addObject("filterToDate", toDate);
-       mav.addObject("hasDateRangeError", dateRangeBindingResult.hasErrors());
-       mav.addObject("actionTypeOptions", AdminActionType.values());
-       mav.addObject("targetTypeOptions", AdminActionTargetType.values());
-       return mav;
-   }
-   ```
-   Reusa el helper privado `parseEnumOrNull` ya existente. Igual que en reports, se exponen los **nombres de enum validados** (o null), nunca el query param crudo, para no romper la resolución de message codes.
+```
+Page<AdminAction> findByCriteria(AdminActionCriteria criteria);
+```
 
-3. **Limpieza** de las firmas sin filtros (Paso 1/2) ahora que `listActions` es el único consumidor.
-
-**Verificación:** `mvn -q -pl webapp -am test-compile`. La vista todavía no usa los nuevos atributos → la página renderiza igual que antes, sin filtros visibles, sin errores. `mvn test` global verde.
+El resto de métodos (`log`, `findByTarget`, `findByTargets`, `findReportTimeline`) no se toca.
 
 ---
 
-## Paso 4 — Vista (`actions.jsp`) + i18n
+## Paso 5 — `AdminActionServiceImpl` (`services`)
 
-**Archivos:**
-- `webapp/src/main/webapp/WEB-INF/views/admin/actions.jsp`
-- `webapp/src/main/resources/i18n/messages.properties` (+ `_en`, `_es`, `_fr`)
+- `PAGE_SIZE = 20` ya está declarado — sin cambios.
+- `findByCriteria(AdminActionCriteria criteria)`: normaliza `pageNumber < 1 → 1` y completa el
+  `pageSize` antes de delegar al DAO. El controller construye el criteria **sin** `pageSize`; el
+  service lo inyecta aquí con su constante. Patrón idéntico a `ReportServiceImpl`.
+- Eliminar el método `findAllPaginated(int)` que queda sin uso.
 
-**Qué hacer:**
-
-1. **Panel de filtros** en `actions.jsp`, copiando la estructura de `reports.jsp` (líneas ~73–237): `section.admin-panel` con `bi-funnel`, `form action="/admin/actions" method="get"`, `<input type="hidden" name="page" value="1"/>`, dos `<select>` (`targetType`, `actionType`) con `<option value="">` "Todos" + `<c:forEach>` sobre `targetTypeOptions`/`actionTypeOptions` usando `<spring:message code="${o.messageCode}">` (o `admin.action.type.${o}` / `admin.actions.target-type.${o}`), el `<paw:calendar>` de rango con `allowFuture="${false}"` + `allowPast="${true}"` + `allowSameDay="${true}"`, los `<spring:bind path="adminActionFilterDateRangeForm.fromDate/toDate">` para errores, y los botones Aplicar/Limpiar (`<paw:button>`).
-2. **Chips de filtro activo** + contador `activeFilterCount` (replicando el bloque de reports, adaptando params a `actionType`/`targetType`/`fromDate`/`toDate`).
-3. **Empty state filtrado vs no-filtrado** (replicar el `<c:choose>` de reports: si hay filtros activos y 0 resultados → empty "ajustá los filtros" con CTA "Limpiar"; si no → el empty actual).
-4. **Paginación**: agregar al `<c:url var="paginationBase">` los `<c:param>` de los 4 filtros (hoy `/admin/actions` sin params), para preservar el estado al paginar.
-5. **i18n**: agregar claves nuevas en los 4 archivos (heredan del default; `messages_es.properties` puede quedar vacío para estas claves). Reusar donde se pueda las genéricas de reports (`admin.reports.filter.all/apply/clear`, `admin.reports.filters.chip.remove`) o crear el set paralelo `admin.actions.filter.*` / `admin.actions.filters.*`. Faltantes a crear (ejemplos):
-   - `admin.actions.filters.panel.title` / `.subtitle`
-   - `admin.actions.filter.actionType` / `admin.actions.filter.targetType` / `.dateRange` / `.dateRange.placeholder` / `.all` / `.apply` / `.clear`
-   - `admin.actions.filters.activeOne` / `.activeMany` / `.chip.actionType` / `.chip.targetType` / `.chip.fromDate` / `.chip.toDate` / `.chip.remove`
-   - `admin.actions.empty.filtered.title` / `.description` / `.cta`
-   - Falta `admin.action.target-type.*` (el enum `AdminActionTargetType.getMessageCode()` apunta a `admin.action.target-type.USER/PRODUCT/REPORT`, pero la vista actual usa `admin.actions.target.user/product/report`). Verificar cuál existe; para el dropdown usar el messageCode del enum y **agregar** `admin.action.target-type.*` si no está, o usar las `admin.actions.target.*` existentes sin el `#{0}` (esas llevan `Usuario #{0}`, no sirven para el label del filtro). → crear `admin.actions.filter.targetType.USER` etc. o `admin.action.target-type.*` limpias.
-
-**Reglas a respetar** (`docs/views-and-jsp.md`): todo texto con `<spring:message>`, todo valor de usuario/BD con `<c:out>`, URLs con `<c:url>`, nada de lógica de negocio en el JSP (el filtrado y la normalización ya ocurren en service/controller). Sin `<style>` inline; reusar las clases `admin-*` de `admin.css` (ya existen, las usa reports).
-
-**Verificación:** levantar `cd webapp && mvn jetty:run`, ir a `/admin/actions`, probar cada filtro, combinación, rango inválido (`fromDate>toDate` → se ignora, no 500), `page=-1` (clamp), chips de quitar filtro, paginación preservando estado.
+**Tests (`AdminActionServiceImplTest`):**
+- `findByCriteria` es un passthrough al DAO (la única lógica propia es la normalización de
+  `pageNumber`). Según la regla de la cátedra "si no hay lógica propia en el service, no se
+  testea", no se agregan tests nuevos de negocio.
+- Actualizar los mocks y llamadas existentes para pasar `AdminActionCriteria`.
 
 ---
 
-## Checklist anti-findings (cátedra)
+## Paso 6 — `AdminController.listActions` (`webapp`)
 
-- [ ] Filtrado en SQL/JPQL, no en Java (sin traer todo y filtrar en memoria) — patrón 1+1 con `JOIN FETCH a.adminUser`.
-- [ ] `@RequestParam("name")` con nombre explícito; enums parseados con `parseEnumOrNull` (valor inválido → se ignora, no 500).
-- [ ] `page=-1` / fuera de rango → clamp (lo hace el service + `Page`).
-- [ ] Rango de fechas inválido → drop silencioso (no 500), mensaje vía `<spring:bind>` desde el `BindingResult` (GET form), nunca formateado en el controller.
-- [ ] Tests de persistencia: 8 escenas de paginación, asserts de metadata + content exacto, `PAGE_SIZE = 2`, sin mutar tablas en Arrange de reads.
-- [ ] Test de servicio solo por la lógica propia (normalización), sin `Mockito.verify`/`spy`.
-- [ ] Sin código muerto al final (firmas viejas eliminadas en Paso 3).
-- [ ] i18n completa (default + en + es vacío + fr); sin texto hardcodeado; `aria-label`/`title` de los chips con `<spring:message>`.
-- [ ] `<c:out>` en todo dato variable; `<c:url>` en links; sin `<style>` en JSP.
-- [ ] `@Transactional(readOnly = true)` en el read del service.
+Agregar nuevos `@RequestParam`:
+
+```java
+@RequestParam(value = "actionType",  required = false) final String actionTypeParam,
+@RequestParam(value = "targetType",  required = false) final String targetTypeParam,
+@RequestParam(value = "actorQuery",  required = false) final String actorQuery,
+```
+
+Y el form de rango de fechas (replicando `listReports`):
+
+```java
+@Valid @ModelAttribute("adminActionFilterDateRangeForm")
+        final AdminActionFilterDateRangeForm dateRangeForm,
+final BindingResult dateRangeBindingResult,
+```
+
+Construir `AdminActionCriteria` con builder:
+
+```java
+final AdminActionType actionType = parseEnumOrNull(AdminActionType.class, actionTypeParam);
+final AdminActionTargetType targetType = parseEnumOrNull(AdminActionTargetType.class, targetTypeParam);
+// mismo patrón que listReports: si dateRangeBindingResult tiene errores → drop ambas fechas
+final LocalDate fromDate = dateRangeBindingResult.hasErrors() ? null : dateRangeForm.getFromDate();
+final LocalDate toDate   = dateRangeBindingResult.hasErrors() ? null : dateRangeForm.getToDate();
+
+final AdminActionCriteria criteria = AdminActionCriteria.builder()
+        .actionType(actionType)
+        .targetType(targetType)
+        .fromDate(fromDate)
+        .toDate(toDate)
+        .actorQuery(actorQuery)
+        .pageNumber(page)
+        .build();  // pageSize lo completa el service
+
+final Page<AdminAction> actionsPage = adminActionService.findByCriteria(criteria);
+```
+
+Pasar al modelo los valores para que la vista re-exponga los filtros:
+
+```java
+mav.addObject("filterActionType",  actionType  != null ? actionType.name()  : null);
+mav.addObject("filterTargetType",  targetType  != null ? targetType.name()  : null);
+mav.addObject("filterActorQuery",  actorQuery);
+mav.addObject("filterFromDate",    fromDate);
+mav.addObject("filterToDate",      toDate);
+mav.addObject("hasDateRangeError", dateRangeBindingResult.hasErrors());
+mav.addObject("actionTypeOptions", AdminActionType.values());
+mav.addObject("targetTypeOptions", AdminActionTargetType.values());
+```
+
+El clamping de `page` (ya existente en el servicio) no cambia.
+
+**Form `AdminActionFilterDateRangeForm`** — crear en `webapp/form/`, espejando
+`ReportFilterDateRangeForm`:
+
+```java
+@ValidDateRange
+public class AdminActionFilterDateRangeForm implements DateRange {
+    @PastOrPresentDate
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate fromDate;
+
+    @PastOrPresentDate
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate toDate;
+
+    // getters + setters + getRangeFrom/getRangeTo + getRangeErrorField()="toDate" + allowsSameDay()=true
+}
+```
+
+No necesita validator nuevo — reusa `@ValidDateRange` y `@PastOrPresentDate` ya existentes.
 
 ---
 
-## Orden de ejecución y verificación por paso
+## Paso 7 — `admin/actions.jsp`
 
-| Paso | Módulo | Compila | Test |
-|---|---|---|---|
-| 1 | persistence | `mvn -q -pl persistence -am test-compile` | `mvn test -pl persistence -Dtest=AdminActionJpaDaoTest` |
-| 2 | services | `mvn -q -pl services -am test-compile` | `mvn test -pl services -Dtest=AdminActionServiceImplTest` |
-| 3 | webapp | `mvn -q -pl webapp -am test-compile` | `mvn test` (global) |
-| 4 | webapp (JSP/i18n) | — | manual `jetty:run` sobre `/admin/actions` |
+**Panel de filtros** — agregar antes del panel de listado existente, copiando la estructura
+visual de `reports.jsp` (`section.admin-panel` con `bi-funnel`, form GET, dos `<select>`, un
+`<paw:calendar>` de rango, campo `actorQuery`, botones Aplicar/Limpiar):
+
+```jsp
+<form action="<c:url value='/admin/actions'/>" method="get">
+    <input type="hidden" name="page" value="1"/>
+
+    <%-- dropdown actionType --%>
+    <select name="actionType">
+        <option value=""><spring:message code="admin.actions.filter.all"/></option>
+        <c:forEach var="o" items="${actionTypeOptions}">
+            <option value="${o.name()}"
+                <c:if test="${o.name() == filterActionType}">selected</c:if>>
+                <spring:message code="${o.messageCode}"/>
+            </option>
+        </c:forEach>
+    </select>
+
+    <%-- dropdown targetType --%>
+    <select name="targetType">
+        <option value=""><spring:message code="admin.actions.filter.all"/></option>
+        <c:forEach var="o" items="${targetTypeOptions}">
+            <option value="${o.name()}"
+                <c:if test="${o.name() == filterTargetType}">selected</c:if>>
+                <spring:message code="${o.messageCode}"/>
+            </option>
+        </c:forEach>
+    </select>
+
+    <%-- campo actorQuery --%>
+    <input type="text" name="actorQuery"
+           value="<c:out value='${filterActorQuery}'/>"
+           placeholder="<spring:message code='admin.actions.filter.actorQuery.placeholder'/>"/>
+
+    <%-- rango de fechas con paw:calendar —mismas props que reports --%>
+    <paw:calendar name="adminActionFilterDateRangeForm"
+                  fromField="fromDate" toField="toDate"
+                  fromValue="${filterFromDate}" toValue="${filterToDate}"
+                  allowFuture="false" allowPast="true" allowSameDay="true"/>
+
+    <%-- errores de rango (GET form, misma mecánica que reports) --%>
+    <c:if test="${hasDateRangeError}">
+        <spring:bind path="adminActionFilterDateRangeForm.toDate">
+            <p class="field-error"><c:out value="${status.errorMessage}"/></p>
+        </spring:bind>
+    </c:if>
+
+    <paw:button type="submit" label="admin.actions.filter.apply" .../>
+    <c:url var="clearUrl" value="/admin/actions"/>
+    <a href="${clearUrl}"><spring:message code="admin.actions.filter.clear"/></a>
+</form>
+```
+
+**Chips de filtro activo** — replicar el bloque de `reports.jsp` adaptando los nombres de param
+(`actionType`, `targetType`, `actorQuery`, `fromDate`, `toDate`). Cada chip incluye un link que
+quita ese filtro conservando los demás.
+
+**Empty state filtrado vs no-filtrado** — `<c:choose>`:
+- Si hay filtros activos y 0 resultados: "Ajustá los filtros" con CTA "Limpiar filtros".
+- Si no hay filtros y 0 resultados: el empty state actual.
+
+**Paginación** — agregar `<c:param>` para los 5 filtros en `<c:url var="paginationBase">`:
+
+```jsp
+<c:url var="paginationBase" value="/admin/actions">
+    <c:param name="actionType"  value="${filterActionType}"/>
+    <c:param name="targetType"  value="${filterTargetType}"/>
+    <c:param name="actorQuery"  value="${filterActorQuery}"/>
+    <c:param name="fromDate"    value="${filterFromDate}"/>
+    <c:param name="toDate"      value="${filterToDate}"/>
+</c:url>
+```
+
+**i18n** — agregar en los cuatro archivos (`messages.properties`, `_en`, `_es`, `_fr`).
+Claves nuevas mínimas:
+
+```properties
+admin.actions.filter.panel.title=Filtrar acciones
+admin.actions.filter.panel.subtitle=Aplicá uno o más criterios de búsqueda
+admin.actions.filter.all=Todas
+admin.actions.filter.apply=Aplicar filtros
+admin.actions.filter.clear=Limpiar filtros
+admin.actions.filter.actionType=Tipo de acción
+admin.actions.filter.targetType=Tipo de objetivo
+admin.actions.filter.actorQuery=Admin
+admin.actions.filter.actorQuery.placeholder=Email del admin…
+admin.actions.filter.dateRange=Período
+admin.actions.filters.active.one={0} filtro activo
+admin.actions.filters.active.many={0} filtros activos
+admin.actions.filters.chip.actionType=Tipo de acción: {0}
+admin.actions.filters.chip.targetType=Tipo de objetivo: {0}
+admin.actions.filters.chip.actorQuery=Admin: {0}
+admin.actions.filters.chip.fromDate=Desde: {0}
+admin.actions.filters.chip.toDate=Hasta: {0}
+admin.actions.filters.chip.remove=Quitar filtro
+admin.actions.empty.filtered.title=Sin resultados
+admin.actions.empty.filtered.description=No hay acciones que coincidan con los filtros aplicados.
+admin.actions.empty.filtered.cta=Limpiar filtros
+```
+
+Verificar que `AdminActionType.getMessageCode()` y `AdminActionTargetType.getMessageCode()`
+apuntan a claves ya existentes en `messages.properties` — si no, agregarlas.
+
+**Reglas JSP** (`docs/views-and-jsp.md`): todo valor de usuario/BD con `<c:out>`, URLs con
+`<c:url>`, textos con `<spring:message>`, sin `<style>` inline, reusar clases `admin-*` de
+`admin.css`.
+
+---
+
+## Impacto en otros callers de `findAllPaginated` / `findAll`
+
+Solo hay un caller de cada uno:
+- `AdminController.listActions` → `adminActionService.findAllPaginated(page)`.
+- `AdminActionServiceImpl.findAllPaginated` → `adminActionDao.findAll(normalizedPage, PAGE_SIZE)`.
+
+Confirmar con grep antes de eliminar las firmas antiguas:
+
+```bash
+grep -rn "findAllPaginated\|adminActionDao\.findAll" --include="*.java" .
+```
+
+---
+
+## Orden de implementación
+
+1. `AdminActionCriteria` en `models` (sin dependencias).
+2. `AdminActionDao` interface — reemplazar firma.
+3. `AdminActionJpaDao` + fixtures de populator + tests de persistencia.
+4. `AdminActionService` interface — reemplazar firma.
+5. `AdminActionServiceImpl` + adaptar tests de servicio existentes.
+6. `AdminActionFilterDateRangeForm` + `AdminController.listActions`.
+7. `admin/actions.jsp` + i18n.
+
+Compilar y correr tests de persistencia (`mvn test -pl persistence -Dtest=AdminActionJpaDaoTest`)
+después del paso 3, y tests completos (`mvn test`) después del paso 5, antes de tocar `webapp`.

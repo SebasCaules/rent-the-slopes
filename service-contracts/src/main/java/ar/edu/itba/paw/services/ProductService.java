@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.AdminProductCriteria;
 import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.PickupSpot;
@@ -108,7 +109,11 @@ public interface ProductService {
      */
     List<ProductStatus> parseProviderStatusFilters(List<String> slugs);
 
-    /** Admin moderation listing — paginated across ALL products and statuses, newest first. */
+    /** Admin moderation listing — paginated, filtered, newest first. DELETED always excluded. */
+    Page<Product> findByCriteria(AdminProductCriteria criteria);
+
+    /** @deprecated Use {@link #findByCriteria(AdminProductCriteria)} instead. */
+    @Deprecated
     Page<Product> getAllProductsPaginated(int pageNumber);
 
     Product createProduct(Long userId, String title, String description,

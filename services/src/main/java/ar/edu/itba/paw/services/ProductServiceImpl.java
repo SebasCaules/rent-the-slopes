@@ -522,12 +522,11 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    public void updateStatus(final Long productId, final ProductStatus status) {
-        // Load the lightweight shell only to read provider + current status for the guard/log.
-        // We deliberately do NOT call getProductById (which also fetches images, effective prices and
-        // delivery spots) nor reload afterwards: the only caller (EditProductController) redirects to
-        // /my-listings and discards any return value, so a second hydrated load would just re-fire the
-        // rating subqueries for nothing.
+    public Product updateStatus(final Long productId, final ProductStatus status) {
+        // Load the lightweight shell only to read provider + current status for the guard/log. We do NOT
+        // call getProductById (which also fetches images, effective prices and delivery spots): the DAO
+        // mutates this same managed shell and returns it, so the method exposes a testable, non-void
+        // result without a second hydrated load.
         final Product product = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
         final Long providerId = product.getProviderId();
@@ -545,7 +544,7 @@ public class ProductServiceImpl implements ProductService {
             throw new MissingPickupSpotException(
                     "Product " + productId + " has no pickup spot and cannot be reactivated");
         }
-        productDao.updateStatus(productId, status);
+        final Product updated = productDao.updateStatus(productId, status);
         LOGGER.info("Product status updated id={} providerId={} status={}", productId, providerId, status);
         if (status == ProductStatus.DELETED) {
             // The provider deleted their own product: any pending report on it is now moot. Conclude
@@ -553,6 +552,7 @@ public class ProductServiceImpl implements ProductService {
             reportService.concludeReportsOnProductDeletion(providerId, productId,
                     ReportResolution.PROVIDER_DELETED_PRODUCT);
         }
+        return updated;
     }
 
     @Override

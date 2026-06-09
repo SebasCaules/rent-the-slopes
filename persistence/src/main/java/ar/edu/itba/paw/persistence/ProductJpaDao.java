@@ -309,11 +309,16 @@ public class ProductJpaDao implements ProductDao {
 
 
     @Override
-    public void updateStatus(final Long productId, final ProductStatus status) {
-        em.createQuery("UPDATE Product p SET p.status = :status WHERE p.id = :id")
-                .setParameter("status", status)
-                .setParameter("id", productId)
-                .executeUpdate();
+    public Product updateStatus(final Long productId, final ProductStatus status) {
+        // H-43: mutate the managed entity (reusing the one the service already loaded for its guards, so
+        // no extra query) and return it. Dirty-checking flushes the single UPDATE at commit. Returning
+        // the entity lets the service expose a non-void method that the test can assert on.
+        final Product product = em.find(Product.class, productId);
+        if (product == null) {
+            return null;
+        }
+        product.setStatus(status);
+        return product;
     }
 
     @Override

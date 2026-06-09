@@ -238,6 +238,12 @@ public class Product {
         this.ratingCount = ratingCount;
     }
 
+    // Mutates the persisted status. Used by ProductJpaDao.updateStatus to transition a managed entity
+    // (dirty-checked → flushed at commit), so the service can return the updated product instead of void.
+    public void setStatus(final ProductStatus status) {
+        this.status = status;
+    }
+
     public LocalDateTime getCreatedAt() { return createdAt; }
 
     // Used only by the service layer (ProductServiceImpl.rebuild) to carry the DB-set createdAt

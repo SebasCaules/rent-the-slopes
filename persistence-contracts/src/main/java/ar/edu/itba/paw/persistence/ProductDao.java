@@ -68,7 +68,8 @@ public interface ProductDao { // Azu
                                     String brand, Gender gender, Category category,
                                     PaymentPreference paymentPreference, ProductStatus status);
 
-    void updateStatus(Long productId, ProductStatus status);
+    /** Transitions the product's status and returns the updated entity (null if it does not exist). */
+    Product updateStatus(Long productId, ProductStatus status);
 
     /** Reactivates (sets to {@code ACTIVE}) every product of the given provider currently in
      *  {@code PAUSED_NO_PICKUP_SPOT}. Leaves {@code PAUSED} (manual pause) untouched. Returns the number

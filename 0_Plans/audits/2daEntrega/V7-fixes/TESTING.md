@@ -4,7 +4,7 @@
 > Cada fix lista **cómo probarlo** (manual y/o automático). Comandos siempre desde la raíz del repo.
 > Análisis frontend siempre contra `localhost:8080` (nunca pawserver).
 
-**Bloques cubiertos hasta ahora:** B · E · C · H · G · I · J · K
+**Bloques cubiertos hasta ahora:** B · E · C · H · G · I · J · K · L
 
 ---
 
@@ -321,3 +321,40 @@ mvn test    # build completo: 911 tests, 0 fallos
 2. **H-38** — Forzar un fallo de lectura de imagen al publicar/reseñar (difícil de reproducir a mano; el handler garantiza `error/500` i18n en vez de stack trace).
 3. **H-37** — Con locale `fr`, abrir el modal de reserva (label "Point de retrait *") y enviar sin elegir punto de retiro (error "Sélectionnez un point de retrait.").
 4. **H-65** — Smoke general de las pantallas tocadas; ninguna debe mostrar `??key??` (todas las borradas estaban sin uso).
+
+---
+
+## Bloque L — `Fix: H-41 H-42 H-43 H-68 H-71` (cobertura + `updateStatus` no-void)
+
+### Qué cambió
+
+- **H-41** — `ProductServiceImpl.buildCategorySizeFilters` no tenía test. Agregados **6 tests** AAA (lógica pura, sin stubs): categorías null → mapa vacío; categorías sin selección de talles → sets vacíos; talles válidos → se agregan; slug de categoría desconocido → ignorado; talle inválido para la categoría (`eu-42` en `JACKET`) → salteado; categoría sin talle (`HELMET`) → ignora los talles provistos. Cada uno comparte el mapa esperado completo y lo compara exacto.
+- **H-43** — `ProductService.updateStatus` era `void` → ahora devuelve `Product` (regla cátedra: no pelear con `void`, devolver un valor asertable). Como `Product` no tiene `setStatus` y el DAO hacía un `UPDATE` masivo (bypassa la persistence context → la entidad cargada para los guards quedaba stale), se cambió `ProductJpaDao.updateStatus` a **mutación de entidad**: `em.find` (reusa la entidad que el service ya cargó, sin query extra) + `setStatus` (dirty-checking → un UPDATE al flush) + `return`. Se agregó `Product.setStatus` (consistente con los setters existentes). Contratos `ProductDao`/`ProductService` `void`→`Product`. Los 4 callers que ignoran el retorno (`EditProductController`, pause/resume/delete en el service) compilan sin cambios. El test `testUpdateStatusWhenResumeWithPickupSpotSucceeds` pasó de `assertDoesNotThrow` a assertar el retorno (`status == ACTIVE`).
+- **H-42** — `ProductJpaDaoTest`: `em.flush()` antes de los `JdbcTestUtils.countRowsInTableWhere` en los 5 tests de escritura (`updateProduct`, `updateStatus`, `updateStatusForLocation` ×3). Para `updateStatus` (ahora mutación de entidad) el flush es **necesario** (sin él, el cambio queda en el first-level cache y el assert leería stale); para los bulk (`updateProduct`/`updateStatusForLocation`) es la convención cátedra (no-op inofensivo). Esto hace que H-42 sea sustantivo, no ceremonial.
+- **H-68** — `ProductJpaDaoTest` tenía **2 tests con doble Exercise** (`testFindByCriteriaOrdersByPrice{Asc,Desc}WithMixedCurrencies` llamaban `findByCriteria` dos veces — primera y última página). Partidos en **4 tests** de un solo Exercise (first-page / last-page por dirección). No era refutado (la exploración inicial del plan lo había dejado como "a verificar").
+- **H-71** — El test `testFindByCriteriaWhenOutOfRangePageClampsToLastPage` ya assertaba la lista ordenada exacta (`NON_DELETED_PRODUCT_IDS_NEWEST_FIRST`); los `contains`/`!contains` (PAUSED presente, DELETED ausente) eran redundantes. Eliminados (la comparación exacta ya los cubre).
+- **H-69** — Sin código: descartado (falso positivo), documentado en la tabla de refutados arriba.
+
+### Archivos tocados
+
+- `models/.../Product.java` (+`setStatus`)
+- `persistence-contracts/.../ProductDao.java` · `persistence/.../ProductJpaDao.java` (`updateStatus` → `Product`, mutación de entidad)
+- `service-contracts/.../ProductService.java` · `services/.../ProductServiceImpl.java` (`updateStatus` → `Product`)
+- `persistence/src/test/.../ProductJpaDaoTest.java` (H-42 flush ×5 · H-71 ·  H-68 split)
+- `services/src/test/.../ProductServiceImplTest.java` (H-43 test · H-41 ×6)
+
+> `EditProductController` **no** se tocó: `productService.updateStatus(id, status);` ignora el nuevo retorno y compila igual.
+
+### Tests automáticos
+
+```bash
+mvn test    # build completo (contratos + models cambiados): 919 tests, 0 fallos
+```
+
+- Total **919** (+8: 6 de `buildCategorySizeFilters` + 2 del split de H-68). `ProductJpaDaoTest` 112 (+2), `ProductServiceImplTest` 91 (+6).
+- El cambio de comportamiento de H-43 (bulk → mutación de entidad en `updateStatus`) está validado por la suite completa: el test del DAO (con `em.flush`), el del service (asserta el retorno ACTIVE) y todos los tests que ejercitan los otros 3 callers (`markDeleted`/pause/resume) siguen verdes.
+
+### Prueba manual (localhost)
+
+1. **H-43** — Como provider, pausar / reactivar / eliminar una publicación desde `/my-listings`: las transiciones funcionan igual que antes (el controller redirige; el retorno nuevo no cambia el flujo). Reactivar una publicación sin punto de retiro sigue fallando (guard `MissingPickupSpotException`).
+2. **H-41/H-42/H-68/H-71** — Sin impacto en runtime (solo tests). El catálogo con filtros de talle por categoría sigue comportándose igual (la lógica de `buildCategorySizeFilters` no cambió, solo se cubrió con tests).

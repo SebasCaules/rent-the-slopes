@@ -137,7 +137,8 @@ public interface ProductService {
      * re-fire the rating subqueries. Throws {@code ConflictException} if the product is currently
      * under administrative review, {@code ResourceNotFoundException} if it does not exist.
      */
-    void updateStatus(Long productId, ProductStatus status);
+    /** Transitions a product's status (with the provider-side guards) and returns the updated product. */
+    Product updateStatus(Long productId, ProductStatus status);
 
     /**
      * Activates every product currently in {@code PENDING_LOCATION} whose location matches the

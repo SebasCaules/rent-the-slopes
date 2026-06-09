@@ -1736,15 +1736,20 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testUpdateStatusWhenResumeWithPickupSpotSucceeds() {
+    public void testUpdateStatusWhenResumeWithPickupSpotSucceedsReturnsActiveProduct() {
         // 1. Arrange — same resume but the product now offers a spot → the guard lets it through.
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID, ProductStatus.PAUSED_NO_PICKUP_SPOT);
+        final Product activated = buildShell(PRODUCT_ID, PROVIDER_ID, ProductStatus.ACTIVE);
         Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
         Mockito.when(productPickupSpotService.findOfferedByProductId(PRODUCT_ID))
                 .thenReturn(List.of(Mockito.mock(PickupSpot.class)));
+        Mockito.when(productDao.updateStatus(PRODUCT_ID, ProductStatus.ACTIVE)).thenReturn(activated);
 
-        // 2. Exercise & 3. Assert — reactivation is allowed (no exception).
-        Assertions.assertDoesNotThrow(() -> productService.updateStatus(PRODUCT_ID, ProductStatus.ACTIVE));
+        // 2. Exercise
+        final Product result = productService.updateStatus(PRODUCT_ID, ProductStatus.ACTIVE);
+
+        // 3. Assert — the updated product is returned with the new status.
+        Assertions.assertEquals(ProductStatus.ACTIVE, result.getStatus());
     }
 
     @Test
@@ -1783,5 +1788,83 @@ public class ProductServiceImplTest {
 
         // 3. Assert
         Assertions.assertTrue(result.isEmpty());
+    }
+
+    // --- buildCategorySizeFilters (H-41): pure logic, no stubs ---
+
+    @Test
+    public void testBuildCategorySizeFiltersWhenCategoriesNullReturnsEmptyMap() {
+        // 1. Arrange — null selected categories means "no size filters at all".
+        final Map<String, List<String>> sizeSlugs = Map.of("jacket", List.of("m"));
+
+        // 2. Exercise
+        final Map<Category, Set<Size>> result = productService.buildCategorySizeFilters(null, sizeSlugs);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testBuildCategorySizeFiltersWhenSizeMapNullReturnsCategoriesWithEmptySets() {
+        // 1. Arrange — selected categories but no size selections.
+        final List<Category> categories = List.of(Category.JACKET, Category.HELMET);
+
+        // 2. Exercise
+        final Map<Category, Set<Size>> result = productService.buildCategorySizeFilters(categories, null);
+
+        // 3. Assert
+        Assertions.assertEquals(Map.of(Category.JACKET, Set.of(), Category.HELMET, Set.of()), result);
+    }
+
+    @Test
+    public void testBuildCategorySizeFiltersWhenValidSizesAddsThem() {
+        // 1. Arrange — JACKET is a clothing category; M and L are valid clothing sizes.
+        final List<Category> categories = List.of(Category.JACKET);
+        final Map<String, List<String>> sizeSlugs = Map.of("jacket", List.of("m", "l"));
+
+        // 2. Exercise
+        final Map<Category, Set<Size>> result = productService.buildCategorySizeFilters(categories, sizeSlugs);
+
+        // 3. Assert
+        Assertions.assertEquals(Map.of(Category.JACKET, Set.of(Size.M, Size.L)), result);
+    }
+
+    @Test
+    public void testBuildCategorySizeFiltersWhenUnknownCategorySlugIgnoresIt() {
+        // 1. Arrange — the size map references a slug that is not a real category.
+        final List<Category> categories = List.of(Category.JACKET);
+        final Map<String, List<String>> sizeSlugs = Map.of("not-a-category", List.of("m"));
+
+        // 2. Exercise
+        final Map<Category, Set<Size>> result = productService.buildCategorySizeFilters(categories, sizeSlugs);
+
+        // 3. Assert — JACKET stays with no sizes; the bogus slug is dropped.
+        Assertions.assertEquals(Map.of(Category.JACKET, Set.of()), result);
+    }
+
+    @Test
+    public void testBuildCategorySizeFiltersWhenSizeInvalidForCategorySkipsIt() {
+        // 1. Arrange — eu-42 is a FOOTWEAR size, invalid for the CLOTHING category JACKET; m is valid.
+        final List<Category> categories = List.of(Category.JACKET);
+        final Map<String, List<String>> sizeSlugs = Map.of("jacket", List.of("m", "eu-42"));
+
+        // 2. Exercise
+        final Map<Category, Set<Size>> result = productService.buildCategorySizeFilters(categories, sizeSlugs);
+
+        // 3. Assert — only the valid clothing size survives.
+        Assertions.assertEquals(Map.of(Category.JACKET, Set.of(Size.M)), result);
+    }
+
+    @Test
+    public void testBuildCategorySizeFiltersWhenCategoryHasNoSizeIgnoresProvidedSizes() {
+        // 1. Arrange — HELMET (accessories) does not use size, so provided sizes are ignored.
+        final List<Category> categories = List.of(Category.HELMET);
+        final Map<String, List<String>> sizeSlugs = Map.of("helmet", List.of("m"));
+
+        // 2. Exercise
+        final Map<Category, Set<Size>> result = productService.buildCategorySizeFilters(categories, sizeSlugs);
+
+        // 3. Assert
+        Assertions.assertEquals(Map.of(Category.HELMET, Set.of()), result);
     }
 }

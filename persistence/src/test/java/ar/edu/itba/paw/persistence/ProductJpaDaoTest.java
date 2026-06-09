@@ -783,9 +783,9 @@ public class ProductJpaDaoTest {
         // 3. Assert
         final List<Long> resultIds = result.getContent().stream().map(Product::getId).collect(Collectors.toList());
         Assertions.assertEquals(TOTAL_NON_DELETED_PRODUCTS, result.getTotalCount());
+        // H-71: the exact ordered-id comparison already proves the PAUSED product is present and the
+        // DELETED one is absent — no weaker contains/!contains checks needed.
         Assertions.assertEquals(NON_DELETED_PRODUCT_IDS_NEWEST_FIRST, resultIds);
-        Assertions.assertTrue(resultIds.contains(POPULATOR_PAUSED_PRODUCT_ID));
-        Assertions.assertFalse(resultIds.contains(POPULATOR_DELETED_PRODUCT_ID));
     }
 
     @Test
@@ -1152,6 +1152,7 @@ public class ProductJpaDaoTest {
         final Optional<Product> result = productDao.updateProduct(
                 productId, TEST_UPDATED_TITLE, TEST_UPDATED_DESCRIPTION,
                 locationId, condition, size, TEST_BRAND_2, gender, category, paymentPreference, status);
+        em.flush();
 
         // 3. Assert
         Assertions.assertTrue(result.isPresent());
@@ -1187,6 +1188,7 @@ public class ProductJpaDaoTest {
 
         // 2. Exercise
         productDao.updateStatus(productId, status);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCTS_TABLE,
@@ -1207,6 +1209,7 @@ public class ProductJpaDaoTest {
 
         // 2. Exercise
         final int result = productDao.updateStatusForLocation(locationId, from, to);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(expectedUpdated, result);
@@ -1227,6 +1230,7 @@ public class ProductJpaDaoTest {
 
         // 2. Exercise
         final int result = productDao.updateStatusForLocation(locationId, from, to);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(expectedUpdated, result);
@@ -1247,6 +1251,7 @@ public class ProductJpaDaoTest {
 
         // 2. Exercise
         final int result = productDao.updateStatusForLocation(locationId, from, to);
+        em.flush();
 
         // 3. Assert
         Assertions.assertEquals(expectedUpdated, result);
@@ -2006,10 +2011,22 @@ public class ProductJpaDaoTest {
     }
 
     @Test
-    public void testFindByCriteriaOrdersByPriceAscWithMixedCurrenciesReturnsOrderedProducts() {
-        // 1. Arrange
+    public void testFindByCriteriaOrdersByPriceAscFirstPageReturnsCheapestFirst() {
+        // 1. Arrange — H-68: one Exercise per test. ASC sort puts the cheapest product on page 1.
         final CatalogCriteria firstPage = criteriaWithOrder(CatalogOrderBy.PRICE, OrderDirection.ASC);
-        final CatalogCriteria secondPage = CatalogCriteria.builder()
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(firstPage);
+
+        // 3. Assert
+        Assertions.assertEquals(TOTAL_ACTIVE_PRODUCTS, result.getTotalCount());
+        Assertions.assertEquals(CHEAPEST_OVERALL_ID, result.getContent().get(0).getId());
+    }
+
+    @Test
+    public void testFindByCriteriaOrdersByPriceAscLastPageReturnsMostExpensive() {
+        // 1. Arrange — page 7 (last) holds the most expensive product when sorting by price ASC.
+        final CatalogCriteria lastPage = CatalogCriteria.builder()
                 .pageNumber(7)
                 .pageSize(PAGE_SIZE)
                 .orderBy(CatalogOrderBy.PRICE)
@@ -2017,20 +2034,29 @@ public class ProductJpaDaoTest {
                 .build();
 
         // 2. Exercise
-        final Page<Product> result = productDao.findByCriteria(firstPage);
-        final Page<Product> secondPageResult = productDao.findByCriteria(secondPage);
+        final Page<Product> result = productDao.findByCriteria(lastPage);
 
         // 3. Assert
-        Assertions.assertEquals(TOTAL_ACTIVE_PRODUCTS, result.getTotalCount());
-        Assertions.assertEquals(CHEAPEST_OVERALL_ID, result.getContent().get(0).getId());
-        Assertions.assertEquals(MOST_EXPENSIVE_OVERALL_ID, secondPageResult.getContent().get(0).getId());
+        Assertions.assertEquals(MOST_EXPENSIVE_OVERALL_ID, result.getContent().get(0).getId());
     }
 
     @Test
-    public void testFindByCriteriaOrdersByPriceDescWithMixedCurrenciesReturnsOrderedProducts() {
-        // 1. Arrange
+    public void testFindByCriteriaOrdersByPriceDescFirstPageReturnsMostExpensiveFirst() {
+        // 1. Arrange — DESC sort puts the most expensive product on page 1.
         final CatalogCriteria firstPage = criteriaWithOrder(CatalogOrderBy.PRICE, OrderDirection.DESC);
-        final CatalogCriteria secondPage = CatalogCriteria.builder()
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(firstPage);
+
+        // 3. Assert
+        Assertions.assertEquals(TOTAL_ACTIVE_PRODUCTS, result.getTotalCount());
+        Assertions.assertEquals(MOST_EXPENSIVE_OVERALL_ID, result.getContent().get(0).getId());
+    }
+
+    @Test
+    public void testFindByCriteriaOrdersByPriceDescLastPageReturnsCheapest() {
+        // 1. Arrange — page 7 (last) holds the cheapest product when sorting by price DESC.
+        final CatalogCriteria lastPage = CatalogCriteria.builder()
                 .pageNumber(7)
                 .pageSize(PAGE_SIZE)
                 .orderBy(CatalogOrderBy.PRICE)
@@ -2038,13 +2064,10 @@ public class ProductJpaDaoTest {
                 .build();
 
         // 2. Exercise
-        final Page<Product> result = productDao.findByCriteria(firstPage);
-        final Page<Product> secondPageResult = productDao.findByCriteria(secondPage);
+        final Page<Product> result = productDao.findByCriteria(lastPage);
 
         // 3. Assert
-        Assertions.assertEquals(TOTAL_ACTIVE_PRODUCTS, result.getTotalCount());
-        Assertions.assertEquals(MOST_EXPENSIVE_OVERALL_ID, result.getContent().get(0).getId());
-        Assertions.assertEquals(CHEAPEST_OVERALL_ID, secondPageResult.getContent().get(0).getId());
+        Assertions.assertEquals(CHEAPEST_OVERALL_ID, result.getContent().get(0).getId());
     }
 
     @Test

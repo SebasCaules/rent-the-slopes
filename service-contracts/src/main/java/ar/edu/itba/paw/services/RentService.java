@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.services;
 
+import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
@@ -134,6 +135,14 @@ public interface RentService {
     /** Non-terminal rents for a product projected as [from, to] date ranges. Used by the
      *  pauses-management calendar to overlay already-booked spans. */
     List<ar.edu.itba.paw.models.BlockedDateRange> findActiveRentedRangesByProduct(Long productId);
+
+    /** Blocks of this product tied to a rent in one of the given statuses. Exposed so BlockService
+     *  can answer "which blocks are rented" without its DAO reading the rents table. */
+    List<Block> findBlocksByProductAndStatuses(Long productId, Set<RentStatus> statuses);
+
+    /** Distinct IDs of every block with at least one rent for the product (any status). Used by
+     *  BlockService to build the "blocks with no rent" exclusion list. */
+    List<Long> findRentedBlockIdsByProduct(Long productId);
 
     /**
      * Returns the subset of {@code productIds} that have NOT had any non-cancelled rent activity

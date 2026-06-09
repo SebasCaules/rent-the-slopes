@@ -2,12 +2,12 @@ package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Product;
-import ar.edu.itba.paw.models.enums.RentStatus;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -33,41 +33,42 @@ public class BlockJpaDao implements BlockDao {
         return Optional.ofNullable(em.find(Block.class, id));
     }
 
-    @Override
-    public List<Block> findPauseBlocksByProduct(final Long productId) {
-        return em.createQuery(
-                "SELECT b FROM Block b " +
-                "WHERE b.product.id = :productId " +
-                "AND NOT EXISTS (SELECT r FROM Rent r WHERE r.block = b) " +
-                "ORDER BY b.blockFrom ASC",
-                Block.class)
-                .setParameter("productId", productId)
-                .getResultList();
-    }
+    // Both exclusion-list methods below take the rented block IDs as a parameter instead of
+    // subquerying the rents table: rents are owned by RentDao (one table = one DAO), so the
+    // caller (BlockService) fetches the IDs through RentService and passes them here.
 
     @Override
-    public List<Block> getBlocksByProduct(final Long productId) {
-        return em.createQuery(
-                "SELECT r.block FROM Rent r " +
-                "WHERE r.block.product.id = :productId " +
-                "AND r.status IN :statuses",
-                Block.class)
-                .setParameter("productId", productId)
-                .setParameter("statuses", List.of(
-                        RentStatus.PENDING,
-                        RentStatus.APPROVED,
-                        RentStatus.PAYMENT_PENDING,
-                        RentStatus.PAYMENT_ACCEPTED))
-                .getResultList();
-    }
-
-    @Override
-    public List<Block> findManualByProduct(final Long productId) {
+    public List<Block> findPauseBlocksByProduct(final Long productId, final Collection<Long> rentedBlockIds) {
+        if (rentedBlockIds == null || rentedBlockIds.isEmpty()) {
+            return em.createQuery(
+                    "SELECT b FROM Block b WHERE b.product.id = :productId ORDER BY b.blockFrom ASC",
+                    Block.class)
+                    .setParameter("productId", productId)
+                    .getResultList();
+        }
         return em.createQuery(
                 "SELECT b FROM Block b WHERE b.product.id = :productId " +
-                "AND b.id NOT IN (SELECT r.block.id FROM Rent r)",
+                "AND b.id NOT IN :rentedBlockIds ORDER BY b.blockFrom ASC",
                 Block.class)
                 .setParameter("productId", productId)
+                .setParameter("rentedBlockIds", rentedBlockIds)
+                .getResultList();
+    }
+
+    @Override
+    public List<Block> findManualByProduct(final Long productId, final Collection<Long> rentedBlockIds) {
+        if (rentedBlockIds == null || rentedBlockIds.isEmpty()) {
+            return em.createQuery(
+                    "SELECT b FROM Block b WHERE b.product.id = :productId",
+                    Block.class)
+                    .setParameter("productId", productId)
+                    .getResultList();
+        }
+        return em.createQuery(
+                "SELECT b FROM Block b WHERE b.product.id = :productId AND b.id NOT IN :rentedBlockIds",
+                Block.class)
+                .setParameter("productId", productId)
+                .setParameter("rentedBlockIds", rentedBlockIds)
                 .getResultList();
     }
 

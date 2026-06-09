@@ -942,6 +942,18 @@ public class RentServiceImpl implements RentService{
 
     @Override
     @Transactional(readOnly = true)
+    public List<Block> findBlocksByProductAndStatuses(final Long productId, final Set<RentStatus> statuses) {
+        return rentDao.findBlocksByProductAndStatuses(productId, statuses);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> findRentedBlockIdsByProduct(final Long productId) {
+        return rentDao.findRentedBlockIdsByProduct(productId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Map<RentStatus, Long> countByStatusForProduct(final Long productId) {
         return rentDao.countByStatusForProduct(productId);
     }

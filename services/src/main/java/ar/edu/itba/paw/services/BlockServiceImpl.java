@@ -2,6 +2,7 @@ package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.BlockedDateRange;
+import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.BlockDao;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.InvalidBlockDateException;
@@ -14,8 +15,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -24,11 +28,16 @@ public class BlockServiceImpl implements BlockService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BlockServiceImpl.class);
 
+    /** Rent statuses that actually occupy a block (the calendar must show them as taken). */
+    private static final Set<RentStatus> ACTIVE_RENT_STATUSES = Collections.unmodifiableSet(
+            EnumSet.of(RentStatus.PENDING, RentStatus.APPROVED,
+                       RentStatus.PAYMENT_PENDING, RentStatus.PAYMENT_ACCEPTED));
+
     private final BlockDao blockDao;
     // @Lazy breaks the RentService <-> BlockService bean cycle (RentServiceImpl injects BlockService).
-    // Used only to ask the rent-owning service whether a date range overlaps an existing rent, so the
-    // overlap query stays in RentService/RentDao (one table = one DAO) instead of cross-aggregating
-    // rents from BlockDao.
+    // Every question about the rents table (overlaps, rented blocks, rented block IDs) goes through
+    // the rent-owning service, so the rents queries stay in RentService/RentDao (one table = one DAO)
+    // instead of cross-aggregating rents from BlockDao.
     private final RentService rentService;
 
     @Autowired
@@ -55,21 +64,23 @@ public class BlockServiceImpl implements BlockService {
     @Override
     @Transactional(readOnly = true)
     public List<Block> getBlocksByProduct(final Long productId) {
-        return blockDao.getBlocksByProduct(productId);
+        return rentService.findBlocksByProductAndStatuses(productId, ACTIVE_RENT_STATUSES);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Block> findPauseBlocksByProduct(final Long productId) {
-        return blockDao.findPauseBlocksByProduct(productId);
+        final List<Long> rentedBlockIds = rentService.findRentedBlockIdsByProduct(productId);
+        return blockDao.findPauseBlocksByProduct(productId, rentedBlockIds);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<BlockedDateRange> getBlockedDateRanges(final Long productId) {
+        final List<Long> rentedBlockIds = rentService.findRentedBlockIdsByProduct(productId);
         return Stream.concat(
-                blockDao.getBlocksByProduct(productId).stream(),
-                blockDao.findManualByProduct(productId).stream()
+                rentService.findBlocksByProductAndStatuses(productId, ACTIVE_RENT_STATUSES).stream(),
+                blockDao.findManualByProduct(productId, rentedBlockIds).stream()
         ).map(b -> new BlockedDateRange(b.getBlockFrom(), b.getBlockTo()))
                 .collect(Collectors.toUnmodifiableList());
     }
@@ -107,7 +118,7 @@ public class BlockServiceImpl implements BlockService {
 
     private boolean overlapsExistingManualBlock(final Long productId, final LocalDate blockFrom,
                                                 final LocalDate blockTo) {
-        return blockDao.findManualByProduct(productId).stream()
+        return findManualByProduct(productId).stream()
                 .anyMatch(existing -> !existing.getBlockFrom().isAfter(blockTo)
                         && !existing.getBlockTo().isBefore(blockFrom));
     }
@@ -128,13 +139,14 @@ public class BlockServiceImpl implements BlockService {
     @Override
     @Transactional(readOnly = true)
     public List<Block> findManualByProduct(final Long productId) {
-        return blockDao.findManualByProduct(productId);
+        final List<Long> rentedBlockIds = rentService.findRentedBlockIdsByProduct(productId);
+        return blockDao.findManualByProduct(productId, rentedBlockIds);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ar.edu.itba.paw.models.BlockedDateRange> findManualBlockedRangesByProduct(final Long productId) {
-        return blockDao.findManualByProduct(productId).stream()
+        return findManualByProduct(productId).stream()
                 .map(b -> new ar.edu.itba.paw.models.BlockedDateRange(b.getBlockFrom(), b.getBlockTo()))
                 .collect(java.util.stream.Collectors.toList());
     }

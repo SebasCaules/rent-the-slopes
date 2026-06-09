@@ -17,6 +17,7 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -42,19 +43,9 @@ public class BlockJpaDaoTest {
     private static final Long POPULATOR_PRODUCT_ID = 1L;
     private static final Long POPULATOR_BLOCK_ID = 1L;
     private static final Long POPULATOR_PRODUCT_BLOCK_WITHOUT_RENT_ID = 23L;
-    private static final Long POPULATOR_PRODUCT_PAYMENT_PENDING_BLOCK_ID = 24L;
-    private static final Long POPULATOR_PRODUCT_PAYMENT_ACCEPTED_BLOCK_ID = 25L;
-    private static final Long POPULATOR_PRODUCT_CANCELLED_BLOCK_ID = 26L;
-    private static final Long POPULATOR_PRODUCT_REJECTED_BLOCK_ID = 29L;
-    private static final Long POPULATOR_PRODUCT_PAYMENT_REJECTED_BLOCK_ID = 30L;
-    private static final Long POPULATOR_PRODUCT_PAYMENT_EXPIRED_BLOCK_ID = 31L;
-    private static final Long POPULATOR_PRODUCT_EXPIRED_BLOCK_ID = 32L;
-    private static final Long POPULATOR_PRODUCT_PAYMENT_ACCEPTANCE_EXPIRED_BLOCK_ID = 33L;
-    private static final Long POPULATOR_PRODUCT_APPROVED_BLOCK_ID = 34L;
     private static final Long POPULATOR_BLOCK_WITHOUT_RENT_ID = 4L;
-    private static final Long POPULATOR_PAYMENT_PENDING_BLOCK_ID = 5L;
-    private static final Long POPULATOR_PAYMENT_ACCEPTED_BLOCK_ID = 6L;
-    private static final Long POPULATOR_APPROVED_BLOCK_ID = 15L;
+    // Product 1 owns blocks 1 (PENDING rent) and 16/17/18 (CANCELLED rents) — every block has a rent.
+    private static final List<Long> POPULATOR_PRODUCT_RENTED_BLOCK_IDS = List.of(1L, 16L, 17L, 18L);
     private static final LocalDate POPULATOR_BLOCK_FROM = LocalDate.of(2025, 1, 1);
     private static final LocalDate POPULATOR_BLOCK_TO = LocalDate.of(2025, 1, 31);
 
@@ -118,151 +109,14 @@ public class BlockJpaDaoTest {
     }
 
     @Test
-    public void testGetBlocksByProductIdWhenNoActiveRentReturnsEmpty() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_BLOCK_WITHOUT_RENT_ID;
-
-        // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProduct(productId);
-
-        // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertTrue(result.isEmpty());
-    }
-
-    @Test
-    public void testGetBlocksByProductIdWhenBlockHasPendingRentReturnsBlock() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_ID;
-        final List<Long> expectedBlockIds = List.of(POPULATOR_BLOCK_ID);
-
-        // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProduct(productId);
-
-        // 3. Assert
-        Assertions.assertEquals(expectedBlockIds, result.stream().map(Block::getId).toList());
-    }
-
-    @Test
-    public void testGetBlocksByProductIdWhenBlockHasPaymentPendingRentReturnsBlock() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_PAYMENT_PENDING_BLOCK_ID;
-        final List<Long> expectedBlockIds = List.of(POPULATOR_PAYMENT_PENDING_BLOCK_ID);
-
-        // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProduct(productId);
-
-        // 3. Assert
-        Assertions.assertEquals(expectedBlockIds, result.stream().map(Block::getId).toList());
-    }
-
-    @Test
-    public void testGetBlocksByProductIdWhenBlockHasPaymentAcceptedRentReturnsBlock() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_PAYMENT_ACCEPTED_BLOCK_ID;
-        final List<Long> expectedBlockIds = List.of(POPULATOR_PAYMENT_ACCEPTED_BLOCK_ID);
-
-        // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProduct(productId);
-
-        // 3. Assert
-        Assertions.assertEquals(expectedBlockIds, result.stream().map(Block::getId).toList());
-    }
-
-    @Test
-    public void testGetBlocksByProductIdWhenBlockHasRejectedRentReturnsEmpty() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_REJECTED_BLOCK_ID;
-
-        // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProduct(productId);
-
-        // 3. Assert
-        Assertions.assertEquals(List.of(), result);
-    }
-
-    @Test
-    public void testGetBlocksByProductIdWhenBlockHasPaymentRejectedRentReturnsEmpty() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_PAYMENT_REJECTED_BLOCK_ID;
-
-        // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProduct(productId);
-
-        // 3. Assert
-        Assertions.assertEquals(List.of(), result);
-    }
-
-    @Test
-    public void testGetBlocksByProductIdWhenBlockHasPaymentExpiredRentReturnsEmpty() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_PAYMENT_EXPIRED_BLOCK_ID;
-
-        // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProduct(productId);
-
-        // 3. Assert
-        Assertions.assertEquals(List.of(), result);
-    }
-
-    @Test
-    public void testGetBlocksByProductIdWhenBlockHasExpiredRentReturnsEmpty() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_EXPIRED_BLOCK_ID;
-
-        // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProduct(productId);
-
-        // 3. Assert
-        Assertions.assertEquals(List.of(), result);
-    }
-
-    @Test
-    public void testGetBlocksByProductIdWhenBlockHasPaymentAcceptanceExpiredRentReturnsEmpty() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_PAYMENT_ACCEPTANCE_EXPIRED_BLOCK_ID;
-
-        // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProduct(productId);
-
-        // 3. Assert
-        Assertions.assertEquals(List.of(), result);
-    }
-
-    @Test
-    public void testGetBlocksByProductIdWhenBlockHasApprovedRentReturnsBlock() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_APPROVED_BLOCK_ID;
-        final List<Long> expectedBlockIds = List.of(POPULATOR_APPROVED_BLOCK_ID);
-
-        // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProduct(productId);
-
-        // 3. Assert
-        Assertions.assertEquals(expectedBlockIds, result.stream().map(Block::getId).toList());
-    }
-
-    @Test
-    public void testGetBlocksByProductIdWhenBlockHasCancelledRentReturnsEmpty() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PRODUCT_CANCELLED_BLOCK_ID;
-
-        // 2. Exercise
-        final List<Block> result = blockDao.getBlocksByProduct(productId);
-
-        // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertTrue(result.isEmpty());
-    }
-
-    @Test
     public void testFindPauseBlocksByProductWhenPauseBlocksExistReturnsThem() {
-        // 1. Arrange — product 23 has block 4 with no associated rent
+        // 1. Arrange — product 23 has block 4 with no associated rent (empty exclusion list)
         final Long productId = POPULATOR_PRODUCT_BLOCK_WITHOUT_RENT_ID;
+        final List<Long> rentedBlockIds = Collections.emptyList();
         final List<Long> expectedIds = List.of(POPULATOR_BLOCK_WITHOUT_RENT_ID);
 
         // 2. Exercise
-        final List<Block> result = blockDao.findPauseBlocksByProduct(productId);
+        final List<Block> result = blockDao.findPauseBlocksByProduct(productId, rentedBlockIds);
 
         // 3. Assert
         Assertions.assertEquals(expectedIds, result.stream().map(Block::getId).toList());
@@ -270,11 +124,12 @@ public class BlockJpaDaoTest {
 
     @Test
     public void testFindPauseBlocksByProductWhenOnlyRentBlocksExistReturnsEmpty() {
-        // 1. Arrange — product 1 has blocks 1, 16, 17, 18, all with associated rents
+        // 1. Arrange — product 1: blocks 1, 16, 17, 18 all have rents → all excluded
         final Long productId = POPULATOR_PRODUCT_ID;
+        final List<Long> rentedBlockIds = POPULATOR_PRODUCT_RENTED_BLOCK_IDS;
 
         // 2. Exercise
-        final List<Block> result = blockDao.findPauseBlocksByProduct(productId);
+        final List<Block> result = blockDao.findPauseBlocksByProduct(productId, rentedBlockIds);
 
         // 3. Assert
         Assertions.assertTrue(result.isEmpty());
@@ -284,10 +139,11 @@ public class BlockJpaDaoTest {
     public void testFindManualByProductWhenManualBlockExistsReturnsIt() {
         // 1. Arrange — product 23 has block 4 with no associated rent (manual pause block)
         final Long productId = POPULATOR_PRODUCT_BLOCK_WITHOUT_RENT_ID;
+        final List<Long> rentedBlockIds = Collections.emptyList();
         final List<Long> expectedIds = List.of(POPULATOR_BLOCK_WITHOUT_RENT_ID);
 
         // 2. Exercise
-        final List<Block> result = blockDao.findManualByProduct(productId);
+        final List<Block> result = blockDao.findManualByProduct(productId, rentedBlockIds);
 
         // 3. Assert
         Assertions.assertEquals(expectedIds, result.stream().map(Block::getId).toList());
@@ -295,11 +151,12 @@ public class BlockJpaDaoTest {
 
     @Test
     public void testFindManualByProductWhenAllBlocksHaveRentsReturnsEmpty() {
-        // 1. Arrange — product 1 has blocks 1, 16, 17, 18, all linked to rents
+        // 1. Arrange — product 1: blocks 1, 16, 17, 18 all linked to rents → all excluded
         final Long productId = POPULATOR_PRODUCT_ID;
+        final List<Long> rentedBlockIds = POPULATOR_PRODUCT_RENTED_BLOCK_IDS;
 
         // 2. Exercise
-        final List<Block> result = blockDao.findManualByProduct(productId);
+        final List<Block> result = blockDao.findManualByProduct(productId, rentedBlockIds);
 
         // 3. Assert
         Assertions.assertEquals(List.of(), result);

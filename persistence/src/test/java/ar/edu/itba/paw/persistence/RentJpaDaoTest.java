@@ -83,6 +83,20 @@ public class RentJpaDaoTest {
     private static final Long POPULATOR_CANCELLED_RENT_PRODUCT_ID = 26L;
     private static final Long POPULATOR_PAYMENT_CANCELLED_RENT_PRODUCT_ID = 27L;
     private static final Long POPULATOR_NO_RENT_PRODUCT_ID = 23L;
+    // findBlocksByProductAndStatuses fixtures (each product has a single rent in the named status)
+    private static final Set<RentStatus> BLOCKING_RENT_STATUSES = Set.of(
+            RentStatus.PENDING, RentStatus.APPROVED,
+            RentStatus.PAYMENT_PENDING, RentStatus.PAYMENT_ACCEPTED);
+    private static final Long PAYMENT_ACCEPTED_RENT_PRODUCT_ID = 25L;
+    private static final Long REJECTED_RENT_PRODUCT_ID = 29L;
+    private static final Long PAYMENT_CANCELLED_RENT_PRODUCT_2_ID = 30L;
+    private static final Long PAYMENT_EXPIRED_RENT_PRODUCT_ID = 31L;
+    private static final Long EXPIRED_RENT_PRODUCT_ID = 32L;
+    private static final Long PAYMENT_ACCEPTANCE_EXPIRED_RENT_PRODUCT_ID = 33L;
+    private static final Long APPROVED_RENT_PRODUCT_ID = 34L;
+    private static final Long PAYMENT_PENDING_BLOCK_ID = 5L;
+    private static final Long PAYMENT_ACCEPTED_BLOCK_ID = 6L;
+    private static final Long APPROVED_BLOCK_ID = 15L;
     // product 16: rents PENDING×2, APPROVED×1, PAYMENT_ACCEPTED×3 (block 3: 2025-04-01→2025-04-07).
     // Three PAYMENT_ACCEPTED rents are all from renter 3 (POPULATOR_RENTER_B_ID) → product 16 has 1 repeat renter.
     private static final Long STATS_PRODUCT_ID = 16L;
@@ -1115,6 +1129,172 @@ public class RentJpaDaoTest {
 
         // 2. Exercise
         final List<Rent> result = rentDao.findByProduct(productId, statuses);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    // --- findBlocksByProductAndStatuses (moved from BlockJpaDaoTest: the query reads the rents
+    // --- table, so it lives in RentDao — one table = one DAO) ---
+
+    @Test
+    public void testFindBlocksByProductAndStatusesWhenNoActiveRentReturnsEmpty() {
+        // 1. Arrange — product 23's only block (4) has no rent at all
+        final Long productId = POPULATOR_NO_RENT_PRODUCT_ID;
+
+        // 2. Exercise
+        final List<Block> result = rentDao.findBlocksByProductAndStatuses(productId, BLOCKING_RENT_STATUSES);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindBlocksByProductAndStatusesWhenBlockHasPendingRentReturnsBlock() {
+        // 1. Arrange — product 1: block 1 has a PENDING rent; blocks 16/17/18 only CANCELLED ones
+        final Long productId = POPULATOR_PRODUCT_ID;
+        final List<Long> expectedBlockIds = List.of(POPULATOR_BLOCK_ID);
+
+        // 2. Exercise
+        final List<Block> result = rentDao.findBlocksByProductAndStatuses(productId, BLOCKING_RENT_STATUSES);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedBlockIds, result.stream().map(Block::getId).toList());
+    }
+
+    @Test
+    public void testFindBlocksByProductAndStatusesWhenBlockHasPaymentPendingRentReturnsBlock() {
+        // 1. Arrange — product 24: block 5 has a PAYMENT_PENDING rent
+        final Long productId = POPULATOR_ACTIVE_RENT_PRODUCT_ID;
+        final List<Long> expectedBlockIds = List.of(PAYMENT_PENDING_BLOCK_ID);
+
+        // 2. Exercise
+        final List<Block> result = rentDao.findBlocksByProductAndStatuses(productId, BLOCKING_RENT_STATUSES);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedBlockIds, result.stream().map(Block::getId).toList());
+    }
+
+    @Test
+    public void testFindBlocksByProductAndStatusesWhenBlockHasPaymentAcceptedRentReturnsBlock() {
+        // 1. Arrange — product 25: block 6 has a PAYMENT_ACCEPTED rent
+        final Long productId = PAYMENT_ACCEPTED_RENT_PRODUCT_ID;
+        final List<Long> expectedBlockIds = List.of(PAYMENT_ACCEPTED_BLOCK_ID);
+
+        // 2. Exercise
+        final List<Block> result = rentDao.findBlocksByProductAndStatuses(productId, BLOCKING_RENT_STATUSES);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedBlockIds, result.stream().map(Block::getId).toList());
+    }
+
+    @Test
+    public void testFindBlocksByProductAndStatusesWhenBlockHasApprovedRentReturnsBlock() {
+        // 1. Arrange — product 34: block 15 has an APPROVED rent
+        final Long productId = APPROVED_RENT_PRODUCT_ID;
+        final List<Long> expectedBlockIds = List.of(APPROVED_BLOCK_ID);
+
+        // 2. Exercise
+        final List<Block> result = rentDao.findBlocksByProductAndStatuses(productId, BLOCKING_RENT_STATUSES);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedBlockIds, result.stream().map(Block::getId).toList());
+    }
+
+    @Test
+    public void testFindBlocksByProductAndStatusesWhenBlockHasRejectedRentReturnsEmpty() {
+        // 1. Arrange — product 29's only rent is REJECTED
+        final Long productId = REJECTED_RENT_PRODUCT_ID;
+
+        // 2. Exercise
+        final List<Block> result = rentDao.findBlocksByProductAndStatuses(productId, BLOCKING_RENT_STATUSES);
+
+        // 3. Assert
+        Assertions.assertEquals(List.of(), result);
+    }
+
+    @Test
+    public void testFindBlocksByProductAndStatusesWhenBlockHasPaymentCancelledRentReturnsEmpty() {
+        // 1. Arrange — product 30's only rent is PAYMENT_CANCELLED
+        final Long productId = PAYMENT_CANCELLED_RENT_PRODUCT_2_ID;
+
+        // 2. Exercise
+        final List<Block> result = rentDao.findBlocksByProductAndStatuses(productId, BLOCKING_RENT_STATUSES);
+
+        // 3. Assert
+        Assertions.assertEquals(List.of(), result);
+    }
+
+    @Test
+    public void testFindBlocksByProductAndStatusesWhenBlockHasPaymentExpiredRentReturnsEmpty() {
+        // 1. Arrange — product 31's only rent is PAYMENT_EXPIRED
+        final Long productId = PAYMENT_EXPIRED_RENT_PRODUCT_ID;
+
+        // 2. Exercise
+        final List<Block> result = rentDao.findBlocksByProductAndStatuses(productId, BLOCKING_RENT_STATUSES);
+
+        // 3. Assert
+        Assertions.assertEquals(List.of(), result);
+    }
+
+    @Test
+    public void testFindBlocksByProductAndStatusesWhenBlockHasExpiredRentReturnsEmpty() {
+        // 1. Arrange — product 32's only rent is EXPIRED
+        final Long productId = EXPIRED_RENT_PRODUCT_ID;
+
+        // 2. Exercise
+        final List<Block> result = rentDao.findBlocksByProductAndStatuses(productId, BLOCKING_RENT_STATUSES);
+
+        // 3. Assert
+        Assertions.assertEquals(List.of(), result);
+    }
+
+    @Test
+    public void testFindBlocksByProductAndStatusesWhenBlockHasPaymentAcceptanceExpiredRentReturnsEmpty() {
+        // 1. Arrange — product 33's only rent is PAYMENT_ACCEPTANCE_EXPIRED
+        final Long productId = PAYMENT_ACCEPTANCE_EXPIRED_RENT_PRODUCT_ID;
+
+        // 2. Exercise
+        final List<Block> result = rentDao.findBlocksByProductAndStatuses(productId, BLOCKING_RENT_STATUSES);
+
+        // 3. Assert
+        Assertions.assertEquals(List.of(), result);
+    }
+
+    @Test
+    public void testFindBlocksByProductAndStatusesWhenBlockHasCancelledRentReturnsEmpty() {
+        // 1. Arrange — product 26's only rent is CANCELLED
+        final Long productId = POPULATOR_CANCELLED_RENT_PRODUCT_ID;
+
+        // 2. Exercise
+        final List<Block> result = rentDao.findBlocksByProductAndStatuses(productId, BLOCKING_RENT_STATUSES);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    // --- findRentedBlockIdsByProduct ---
+
+    @Test
+    public void testFindRentedBlockIdsByProductWhenRentsExistReturnsIds() {
+        // 1. Arrange — product 1: blocks 1 (PENDING) and 16/17/18 (CANCELLED) all appear in rents
+        final Long productId = POPULATOR_PRODUCT_ID;
+        final List<Long> expectedBlockIds = List.of(1L, 16L, 17L, 18L);
+
+        // 2. Exercise
+        final List<Long> result = rentDao.findRentedBlockIdsByProduct(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedBlockIds, result);
+    }
+
+    @Test
+    public void testFindRentedBlockIdsByProductWhenNoRentsReturnsEmpty() {
+        // 1. Arrange — product 23 has a block (4) but no rent rows
+        final Long productId = POPULATOR_NO_RENT_PRODUCT_ID;
+
+        // 2. Exercise
+        final List<Long> result = rentDao.findRentedBlockIdsByProduct(productId);
 
         // 3. Assert
         Assertions.assertTrue(result.isEmpty());

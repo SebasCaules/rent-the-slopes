@@ -94,7 +94,17 @@ Crear `ar.edu.itba.paw.models.AdminProductCriteria` con builder (patrón idénti
 
 ---
 
-## Paso 2 — `ProductDao` (interface, `persistence-contracts`)
+## Estrategia global: deprecar al final
+
+**Regla de oro:** nunca se elimina una función al mismo tiempo que se agrega su reemplazo. El nuevo
+método se agrega primero; el viejo se marca `@Deprecated` y delega al nuevo. El paso 8 (al final)
+elimina todos los símbolos deprecados de una vez, cuando ya no hay ningún caller activo.
+
+Esto garantiza que cada paso intermedio compila y los tests pasan sin cambios en capas aún no tocadas.
+
+---
+
+## Paso 2 — `ProductDao` (interface, `persistence-contracts`) ✅
 
 Agregar el método sobrecargado (convive con el existente `findByCriteria(CatalogCriteria)`):
 
@@ -102,27 +112,33 @@ Agregar el método sobrecargado (convive con el existente `findByCriteria(Catalo
 Page<Product> findByCriteria(AdminProductCriteria criteria);
 ```
 
-Eliminar:
+Marcar `findAllPaginated` como `@Deprecated` (se eliminará en el paso 8):
 
 ```java
+/** @deprecated Use {@link #findByCriteria(AdminProductCriteria)} instead. */
+@Deprecated
 Page<Product> findAllPaginated(int pageNumber, int pageSize);
-```
-
-Confirmar antes con grep que el único caller es `ProductServiceImpl`:
-
-```bash
-grep -rn "findAllPaginated" --include="*.java" .
 ```
 
 ---
 
-## Paso 3 — `ProductJpaDao.findByCriteria(AdminProductCriteria)` (`persistence`)
+## Paso 3 — `ProductJpaDao.findByCriteria(AdminProductCriteria)` (`persistence`) ✅
 
 ### Implementación
 
 `ProductJpaDao` ya tiene `findByCriteria(CatalogCriteria)` — el nuevo método es una sobrecarga
 independiente con otro tipo de criteria. Se implementa con el mismo helper `ParamMap` ya presente
 en la clase (private static inner class en línea ~713).
+
+Mantener `findAllPaginated` como `@Deprecated` delegando al nuevo método (se eliminará en el paso 8):
+
+```java
+@Deprecated
+@Override
+public Page<Product> findAllPaginated(final int pageNumber, final int pageSize) {
+    return findByCriteria(AdminProductCriteria.builder().pageNumber(pageNumber).pageSize(pageSize).build());
+}
+```
 
 #### Helper `escape(String)`
 
@@ -313,13 +329,15 @@ Agregar el método sobrecargado (convive con `findByCriteria(CatalogCriteria)` e
 Page<Product> findByCriteria(AdminProductCriteria criteria);
 ```
 
-Eliminar:
+Marcar `getAllProductsPaginated` como `@Deprecated` (se eliminará en el paso 8):
 
 ```java
+/** @deprecated Use {@link #findByCriteria(AdminProductCriteria)} instead. */
+@Deprecated
 Page<Product> getAllProductsPaginated(int pageNumber);
 ```
 
-Confirmar con grep que el único caller es `AdminController.listProducts`:
+Verificar que el único caller es `AdminController.listProducts`:
 
 ```bash
 grep -rn "getAllProductsPaginated" --include="*.java" .
@@ -364,14 +382,28 @@ public Page<Product> findByCriteria(final AdminProductCriteria criteria) {
 }
 ```
 
-Eliminar `getAllProductsPaginated(int)`.
+Mantener `getAllProductsPaginated` como `@Deprecated` delegando al nuevo método (se eliminará en el
+paso 8):
+
+```java
+@Deprecated
+@Override
+@Transactional(readOnly = true)
+public Page<Product> getAllProductsPaginated(final int pageNumber) {
+    return findByCriteria(AdminProductCriteria.builder().pageNumber(pageNumber).build());
+}
+```
 
 ### Tests (`ProductServiceImplTest`)
 
-Adaptar los 3 tests existentes de `getAllProductsPaginated` a `findByCriteria(AdminProductCriteria)`.
-Los mocks cambian de `productDao.findAllPaginated(1, 12)` a
-`productDao.findByCriteria(Mockito.any(AdminProductCriteria.class))`. El comportamiento observable
-(retorno) no cambia.
+Adaptar los 3 tests existentes: cambiar el mock de `productDao.findAllPaginated(1, 12)` a
+`productDao.findByCriteria(Mockito.any(AdminProductCriteria.class))` y la llamada de
+`productService.getAllProductsPaginated(1)` a
+`productService.findByCriteria(AdminProductCriteria.builder().pageNumber(1).build())`.
+
+Motivo: una vez que `getAllProductsPaginated` delega a `findByCriteria`, el mock de
+`productDao.findAllPaginated` nunca se usa → `UnnecessaryStubbingException` en modo strict.
+El comportamiento observable (retorno) no cambia.
 
 ```java
 // Antes:
@@ -556,6 +588,34 @@ ya existentes en `messages.properties`.
 
 ---
 
+## Paso 8 — Eliminar código deprecado (cleanup final)
+
+Una vez que el paso 6 reemplaza la última llamada a `getAllProductsPaginated` en `AdminController`,
+ya no hay ningún caller activo de los métodos deprecados. Este paso los elimina todos de una vez.
+
+Confirmar con grep antes de borrar:
+
+```bash
+grep -rn "findAllPaginated\|getAllProductsPaginated" --include="*.java" .
+```
+
+El único resultado esperado debe ser las propias declaraciones `@Deprecated`.
+
+**Cambios:**
+
+1. `persistence-contracts/ProductDao.java` — eliminar `findAllPaginated(int, int)`.
+2. `persistence/ProductJpaDao.java` — eliminar `findAllPaginated(int, int)`.
+3. `service-contracts/ProductService.java` — eliminar `getAllProductsPaginated(int)`.
+4. `services/ProductServiceImpl.java` — eliminar `getAllProductsPaginated(int)`.
+
+Compilar y correr tests completos para confirmar que nada rompió:
+
+```bash
+mvn clean test
+```
+
+---
+
 ## Diferencias clave respecto a `AdminActionCriteria` / `ReportCriteria`
 
 | Aspecto | Admin Actions / Reports | Admin Products |
@@ -570,25 +630,18 @@ ya existentes en `messages.properties`.
 
 ---
 
-## Impacto en otros callers
-
-Solo hay un caller de cada uno. Confirmar con grep antes de eliminar:
-
-```bash
-grep -rn "findAllPaginated\|getAllProductsPaginated" --include="*.java" .
-```
-
----
-
 ## Orden de implementación
 
-1. `AdminProductCriteria` en `models` (sin dependencias).
-2. `ProductDao` interface — agregar sobrecarga, eliminar `findAllPaginated`.
-3. `ProductJpaDao` + helper `escape` + tests de persistencia.
-4. `ProductService` interface — agregar sobrecarga, eliminar `getAllProductsPaginated`.
-5. `ProductServiceImpl` + adaptar tests de servicio existentes.
-6. `AdminController.listProducts`.
+1. ✅ `AdminProductCriteria` en `models` (sin dependencias).
+2. ✅ `ProductDao` interface — agregar sobrecarga; marcar `findAllPaginated` como `@Deprecated`.
+3. ✅ `ProductJpaDao` + helper `escape` + delegate `@Deprecated` para `findAllPaginated` + tests de persistencia.
+4. `ProductService` interface — agregar sobrecarga; marcar `getAllProductsPaginated` como `@Deprecated`.
+5. `ProductServiceImpl` + delegate `@Deprecated` para `getAllProductsPaginated` + adaptar tests de servicio.
+6. `AdminController.listProducts` — reemplazar llamada a `getAllProductsPaginated` por `findByCriteria`.
 7. `admin/products.jsp` + i18n.
+8. Eliminar todo el código `@Deprecated` (`findAllPaginated` de DAO interface e implementación, `getAllProductsPaginated` de service interface e implementación); confirmar con grep + `mvn clean test`.
 
-Compilar y correr tests de persistencia (`mvn test -pl persistence -Dtest=ProductJpaDaoTest`)
-después del paso 3, y tests completos (`mvn test`) después del paso 5, antes de tocar `webapp`.
+Puntos de control:
+- Después del paso 3: `mvn test -pl persistence -Dtest=ProductJpaDaoTest` (110 tests en verde).
+- Después del paso 5: `mvn test -pl services` (tests de service en verde).
+- Después del paso 8: `mvn clean test` (todo el proyecto en verde, sin `@Deprecated` residuales).

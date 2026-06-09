@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.models.AdminProductCriteria;
 import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.Page;
@@ -232,31 +233,57 @@ public class ProductJpaDao implements ProductDao {
     }
 
     @Override
-    public Page<Product> findAllPaginated(final int pageNumber, final int pageSize) {
-        // The admin product panel hides DELETED products (same visibility invariant as findByProvider):
-        // soft-deleted rows must not occupy pages nor inflate totalCount.
-        final Long total = em.createQuery(
-                "SELECT COUNT(p) FROM Product p WHERE p.status != :deleted", Long.class)
-                .setParameter("deleted", ProductStatus.DELETED)
-                .getSingleResult();
-        final long totalCount = total != null ? total : 0L;
+    public Page<Product> findByCriteria(final AdminProductCriteria criteria) {
+        final ParamMap params = new ParamMap();
+        final StringBuilder where = new StringBuilder(" WHERE p.status != ");
+        where.append(params.add(ProductStatus.DELETED.name()));
 
-        // Clamp an out-of-range page to the last available page (matches the catalog's findByCriteria):
-        // the count is already known, so an out-of-range page renders the last page with results instead
-        // of an empty state. The lower bound (page >= 1) is already normalized by the service.
-        final int lastPage = totalCount == 0L ? 1 : (int) Math.ceil((double) totalCount / pageSize);
-        final int clampedPage = Math.min(pageNumber, lastPage);
+        if (criteria.getStatus() != null) {
+            where.append(" AND p.status = ").append(params.add(criteria.getStatus().name()));
+        }
+        if (criteria.getCategory() != null) {
+            where.append(" AND p.category = ").append(params.add(criteria.getCategory().name()));
+        }
+        final boolean hasTitleQuery = criteria.getTitleQuery() != null && !criteria.getTitleQuery().isBlank();
+        if (hasTitleQuery) {
+            final String escaped = "%" + escape(criteria.getTitleQuery().trim().toLowerCase()) + "%";
+            where.append(" AND LOWER(p.title) LIKE ").append(params.add(escaped)).append(" ESCAPE '\\'");
+        }
+        final boolean hasProviderQuery = criteria.getProviderQuery() != null && !criteria.getProviderQuery().isBlank();
+        final String providerJoin = hasProviderQuery ? " LEFT JOIN users u ON p.provider_id = u.id" : "";
+        if (hasProviderQuery) {
+            final String escaped = "%" + escape(criteria.getProviderQuery().trim().toLowerCase()) + "%";
+            where.append(" AND LOWER(u.email) LIKE ").append(params.add(escaped)).append(" ESCAPE '\\'");
+        }
+
+        final String whereStr = where.toString();
+        final String joinStr = EFFECTIVE_PRICE_JOIN + providerJoin;
+
+        final Query countQuery = em.createNativeQuery(
+                "SELECT COUNT(*) FROM products p" + joinStr + whereStr);
+        params.bind(countQuery);
+        final long total = ((Number) countQuery.getSingleResult()).longValue();
+
+        final int pageSize = criteria.getPageSize();
+        final int lastPage = total == 0L ? 1 : (int) Math.ceil((double) total / pageSize);
+        final int clampedPage = Math.min(criteria.getPageNumber(), lastPage);
+
+        final Query idsQuery = em.createNativeQuery(
+                "SELECT p.id FROM products p" + joinStr + whereStr + " ORDER BY p.id DESC");
+        params.bind(idsQuery);
+        idsQuery.setFirstResult((clampedPage - 1) * pageSize);
+        idsQuery.setMaxResults(pageSize);
 
         @SuppressWarnings("unchecked")
-        final List<Number> ids = em.createNativeQuery(
-                "SELECT p.id FROM products p" + EFFECTIVE_PRICE_JOIN +
-                " WHERE p.status != :deleted ORDER BY p.id DESC")
-                .setParameter("deleted", ProductStatus.DELETED.name())
-                .setFirstResult((clampedPage - 1) * pageSize)
-                .setMaxResults(pageSize)
-                .getResultList();
+        final List<Number> rawIds = idsQuery.getResultList();
 
-        return new Page<>(findByIdsOrdered(toIds(ids)), clampedPage, pageSize, totalCount);
+        return new Page<>(findByIdsOrdered(toIds(rawIds)), clampedPage, pageSize, total);
+    }
+
+    @Deprecated
+    @Override
+    public Page<Product> findAllPaginated(final int pageNumber, final int pageSize) {
+        return findByCriteria(AdminProductCriteria.builder().pageNumber(pageNumber).pageSize(pageSize).build());
     }
 
     @Override
@@ -708,6 +735,10 @@ public class ProductJpaDao implements ProductDao {
             }
         }
         where.append(")");
+    }
+
+    private static String escape(final String raw) {
+        return raw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     private static final class ParamMap {

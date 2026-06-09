@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.models.AdminProductCriteria;
 import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
@@ -59,7 +60,11 @@ public interface ProductDao { // Azu
                                  List<Category> categories, String query,
                                  int pageNumber, int pageSize);
 
-    /** Admin moderation listing — paginated across ALL products and statuses, newest first. */
+    /** Admin moderation listing — paginated, filtered, newest first. DELETED always excluded. */
+    Page<Product> findByCriteria(AdminProductCriteria criteria);
+
+    /** @deprecated Use {@link #findByCriteria(AdminProductCriteria)} instead. */
+    @Deprecated
     Page<Product> findAllPaginated(int pageNumber, int pageSize);
 
     Optional<Product> updateProduct(Long productId, String title, String description,

@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.models.AdminProductCriteria;
 import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.PriceRange;
@@ -67,7 +68,7 @@ public class ProductJpaDaoTest {
     private static final Long POPULATOR_DELETED_PRODUCT_ID = 17L;
     private static final String POPULATOR_ACTIVE_PRODUCT_TITLE = "Campera Rossignol Hero";
 
-    // The admin product panel (findAllPaginated) hides DELETED products: populator has 35 rows total,
+    // The admin product panel hides DELETED products: populator has 35 rows total,
     // products 17..34 (18 rows) are DELETED, so the admin sees 17 non-deleted products (1..16 + 35).
     private static final Long TOTAL_NON_DELETED_PRODUCTS = 17L;
     private static final Long TOTAL_ACTIVE_PRODUCTS = 13L;
@@ -133,14 +134,43 @@ public class ProductJpaDaoTest {
     // model no longer exposes it as a constant. The date-range filter tests below assert the full
     // (unpaginated) result set, so they set a page big enough to hold every matching product.
     private static final int CATALOG_PAGE_SIZE = 12;
-    // Large page used when the test needs all rows on a single page (e.g. checking that PAUSED
-    // products are kept but DELETED products are filtered out by findAllPaginated).
+    // Large page used when the test needs all rows on a single page (e.g. PAUSED included, DELETED excluded).
     private static final int LARGE_PAGE_SIZE = 50;
-    // The 17 non-DELETED populator products ordered newest-first (created_at DESC, id DESC), i.e. exactly
-    // what the admin panel shows. Product 35 has created_at=2099 so it comes first; the rest share
-    // 2020-01-01 and sort by id DESC. DELETED products (17..34) are excluded by findAllPaginated.
+    // The 17 non-DELETED populator products ordered by id DESC, i.e. exactly what the admin panel shows.
+    // Product 35 has id=35 so it comes first; DELETED products (17..34) are excluded.
     private static final List<Long> NON_DELETED_PRODUCT_IDS_NEWEST_FIRST = List.of(
             35L, 16L, 15L, 14L, 13L, 12L, 11L, 10L, 9L, 8L, 7L, 6L, 5L, 4L, 3L, 2L, 1L);
+
+    // Admin panel subsets for findByCriteria(AdminProductCriteria) filter tests.
+    // Unlike the catalog, the admin panel does NOT hide products from disabled providers (no enabled=TRUE guard).
+    private static final long ADMIN_ACTIVE_PRODUCTS      = 14L;  // IDs 1..13 + 35
+    private static final long ADMIN_PAUSED_PRODUCTS      = 3L;   // IDs 14, 15, 16
+    private static final long ADMIN_JACKET_PRODUCTS      = 6L;   // IDs 1, 2, 3, 10, 14, 16
+
+    // Ordered by id DESC for pagination assertions (PAGE_SIZE=2)
+    private static final List<Long> PAUSED_IDS_PAGE1     = List.of(16L, 15L);
+    private static final List<Long> PAUSED_IDS_PAGE2     = List.of(14L);
+    private static final List<Long> JACKET_IDS_PAGE1     = List.of(16L, 14L);
+    private static final List<Long> JACKET_IDS_PAGE2     = List.of(10L, 3L);
+    private static final List<Long> ACTIVE_IDS_PAGE1     = List.of(35L, 13L);
+
+    // titleQuery — uppercase tests case-insensitivity; lowercase tests partial match
+    private static final String TITLE_QUERY_ROSSIGNOL    = "ROSSIGNOL";  // matches ID 1 only
+    private static final String TITLE_QUERY_PROVEEDOR    = "proveedor";  // matches IDs 15, 16
+    private static final long   TITLE_PROVEEDOR_COUNT    = 2L;
+    private static final List<Long> PROVEEDOR_TITLE_IDS  = List.of(16L, 15L);
+    private static final String TITLE_QUERY_BLANK        = "   ";
+
+    // providerQuery — uppercase tests case-insensitivity; lowercase tests partial match
+    private static final String PROVIDER_QUERY_PROVIDER1 = "PROVIDER1";  // matches provider1@populator.test
+    private static final String PROVIDER_QUERY_PROVIDER2 = "provider2";  // matches provider2@populator.test
+    private static final long   PROVIDER_2_ADMIN_PRODUCTS = 1L;          // ID 16
+    private static final List<Long> PROVIDER1_ADMIN_IDS_PAGE1 = List.of(14L, 13L);
+    private static final String PROVIDER_QUERY_BLANK     = "   ";
+
+    // Combined filters
+    private static final long   PAUSED_JACKET_COUNT      = 2L;   // IDs 14, 16
+    private static final List<Long> PAUSED_JACKET_IDS    = List.of(16L, 14L);
 
     // Review-summary fixtures used by the catalog rating sort/filter tests (in-SQL subquery).
     // populator: reviews 1,2,3 -> rents 1,2,3 -> product 1, ratings 3/5/4 -> avg 4.0. Product 2 has
@@ -708,14 +738,15 @@ public class ProductJpaDaoTest {
     }
 
     @Test
-    public void testFindAllPaginatedReturnsNewestFirstExcludingDeleted() {
-        // 1. Arrange — admin panel hides DELETED (ids 17..34); the 17 non-deleted products are
-        //              1..16 (ACTIVE/PAUSED) + 35 (ACTIVE). Newest-first means ids 35, 16 on page 1.
+    public void testFindByCriteriaWhenFirstPageNoFilterReturnsContent() {
+        // 1. Arrange — admin panel hides DELETED (ids 17..34); 17 non-deleted products (1..16 + 35).
+        //              Ordered by id DESC: ids 35, 16 on page 1.
         final int pageNumber = 1;
         final List<Long> expectedProductIds = List.of(35L, 16L);
 
         // 2. Exercise
-        final Page<Product> result = productDao.findAllPaginated(pageNumber, PAGE_SIZE);
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder().pageNumber(pageNumber).pageSize(PAGE_SIZE).build());
 
         // 3. Assert
         Assertions.assertEquals(TOTAL_NON_DELETED_PRODUCTS, result.getTotalCount());
@@ -725,13 +756,14 @@ public class ProductJpaDaoTest {
     }
 
     @Test
-    public void testFindAllPaginatedSecondPageReturnsRemaining() {
-        // 1. Arrange — second page of the non-deleted set ordered newest-first (35, 16, 15, 14, ...).
+    public void testFindByCriteriaWhenSecondPageNoFilterReturnsContent() {
+        // 1. Arrange — second page of the non-deleted set ordered by id DESC (35, 16, 15, 14, ...).
         final int pageNumber = 2;
         final List<Long> expectedProductIds = List.of(15L, 14L);
 
         // 2. Exercise
-        final Page<Product> result = productDao.findAllPaginated(pageNumber, PAGE_SIZE);
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder().pageNumber(pageNumber).pageSize(PAGE_SIZE).build());
 
         // 3. Assert
         Assertions.assertEquals(TOTAL_NON_DELETED_PRODUCTS, result.getTotalCount());
@@ -739,13 +771,14 @@ public class ProductJpaDaoTest {
     }
 
     @Test
-    public void testFindAllPaginatedIncludesPausedButExcludesDeleted() {
+    public void testFindByCriteriaWhenOutOfRangePageClampsToLastPage() {
         // 1. Arrange — id 14 is PAUSED (must appear), id 17 is DELETED (must NOT appear). A single large
         //              page holds the full non-deleted result set so the exact ordered IDs can be asserted.
         final int pageNumber = 1;
 
         // 2. Exercise
-        final Page<Product> result = productDao.findAllPaginated(pageNumber, LARGE_PAGE_SIZE);
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder().pageNumber(pageNumber).pageSize(LARGE_PAGE_SIZE).build());
 
         // 3. Assert
         final List<Long> resultIds = result.getContent().stream().map(Product::getId).collect(Collectors.toList());
@@ -753,6 +786,354 @@ public class ProductJpaDaoTest {
         Assertions.assertEquals(NON_DELETED_PRODUCT_IDS_NEWEST_FIRST, resultIds);
         Assertions.assertTrue(resultIds.contains(POPULATOR_PAUSED_PRODUCT_ID));
         Assertions.assertFalse(resultIds.contains(POPULATOR_DELETED_PRODUCT_ID));
+    }
+
+    @Test
+    public void testFindByCriteriaWhenStatusActiveFirstPageReturnsContent() {
+        // 1. Arrange — admin includes product 35 (ACTIVE, disabled provider) unlike the catalog.
+        final List<Long> expectedIds = ACTIVE_IDS_PAGE1;
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder()
+                        .status(ProductStatus.ACTIVE)
+                        .pageNumber(1)
+                        .pageSize(PAGE_SIZE)
+                        .build());
+
+        // 3. Assert
+        Assertions.assertEquals(ADMIN_ACTIVE_PRODUCTS, result.getTotalCount());
+        Assertions.assertEquals(expectedIds, result.getContent().stream().map(Product::getId).toList());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenStatusPausedFirstPageReturnsContent() {
+        // 1. Arrange
+        final List<Long> expectedIds = PAUSED_IDS_PAGE1;
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder()
+                        .status(ProductStatus.PAUSED)
+                        .pageNumber(1)
+                        .pageSize(PAGE_SIZE)
+                        .build());
+
+        // 3. Assert
+        Assertions.assertEquals(ADMIN_PAUSED_PRODUCTS, result.getTotalCount());
+        Assertions.assertEquals(expectedIds, result.getContent().stream().map(Product::getId).toList());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenStatusPausedSecondPageReturnsContent() {
+        // 1. Arrange
+        final List<Long> expectedIds = PAUSED_IDS_PAGE2;
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder()
+                        .status(ProductStatus.PAUSED)
+                        .pageNumber(2)
+                        .pageSize(PAGE_SIZE)
+                        .build());
+
+        // 3. Assert
+        Assertions.assertEquals(ADMIN_PAUSED_PRODUCTS, result.getTotalCount());
+        Assertions.assertEquals(expectedIds, result.getContent().stream().map(Product::getId).toList());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenStatusFilterNoMatchReturnsEmptyPage() {
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder()
+                        .status(ProductStatus.UNDER_REVIEW)
+                        .pageNumber(1)
+                        .pageSize(PAGE_SIZE)
+                        .build());
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenCategoryJacketFirstPageReturnsContent() {
+        // 1. Arrange
+        final List<Long> expectedIds = JACKET_IDS_PAGE1;
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder()
+                        .category(Category.JACKET)
+                        .pageNumber(1)
+                        .pageSize(PAGE_SIZE)
+                        .build());
+
+        // 3. Assert
+        Assertions.assertEquals(ADMIN_JACKET_PRODUCTS, result.getTotalCount());
+        Assertions.assertEquals(expectedIds, result.getContent().stream().map(Product::getId).toList());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenCategoryJacketSecondPageReturnsContent() {
+        // 1. Arrange
+        final List<Long> expectedIds = JACKET_IDS_PAGE2;
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder()
+                        .category(Category.JACKET)
+                        .pageNumber(2)
+                        .pageSize(PAGE_SIZE)
+                        .build());
+
+        // 3. Assert
+        Assertions.assertEquals(ADMIN_JACKET_PRODUCTS, result.getTotalCount());
+        Assertions.assertEquals(expectedIds, result.getContent().stream().map(Product::getId).toList());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenCategoryFilterNoMatchReturnsEmptyPage() {
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder()
+                        .category(Category.SNOWBOARD)
+                        .pageNumber(1)
+                        .pageSize(PAGE_SIZE)
+                        .build());
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenTitleQueryMatchesReturnsContent() {
+        // 1. Arrange — uppercase input tests case-insensitivity
+        final List<Long> expectedIds = List.of(ROSSIGNOL_PRODUCT_ID);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder()
+                        .titleQuery(TITLE_QUERY_ROSSIGNOL)
+                        .pageNumber(1)
+                        .pageSize(PAGE_SIZE)
+                        .build());
+
+        // 3. Assert
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(expectedIds, result.getContent().stream().map(Product::getId).toList());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenTitleQueryMatchesMultipleReturnsContent() {
+        // 1. Arrange — lowercase input tests partial matching
+        final List<Long> expectedIds = PROVEEDOR_TITLE_IDS;
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder()
+                        .titleQuery(TITLE_QUERY_PROVEEDOR)
+                        .pageNumber(1)
+                        .pageSize(PAGE_SIZE)
+                        .build());
+
+        // 3. Assert
+        Assertions.assertEquals(TITLE_PROVEEDOR_COUNT, result.getTotalCount());
+        Assertions.assertEquals(expectedIds, result.getContent().stream().map(Product::getId).toList());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenTitleQueryNoMatchReturnsEmptyPage() {
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder()
+                        .titleQuery(TEST_UNMATCHED_QUERY)
+                        .pageNumber(1)
+                        .pageSize(PAGE_SIZE)
+                        .build());
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenTitleQueryIsBlankIsTreatedAsNoFilter() {
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder()
+                        .titleQuery(TITLE_QUERY_BLANK)
+                        .pageNumber(1)
+                        .pageSize(PAGE_SIZE)
+                        .build());
+
+        // 3. Assert
+        Assertions.assertEquals(TOTAL_NON_DELETED_PRODUCTS, result.getTotalCount());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenTitleQueryIsPercentReturnsEmptyPage() {
+        // 2. Exercise — "%" is escaped to "\%" so no title matches it as a literal
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder()
+                        .titleQuery("%")
+                        .pageNumber(1)
+                        .pageSize(PAGE_SIZE)
+                        .build());
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenTitleQueryIsUnderscoreReturnsEmptyPage() {
+        // 2. Exercise — "_" is escaped to "\_" so no title matches it as a literal
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder()
+                        .titleQuery("_")
+                        .pageNumber(1)
+                        .pageSize(PAGE_SIZE)
+                        .build());
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenProviderQueryMatchesReturnsContent() {
+        // 1. Arrange — uppercase input tests case-insensitivity; matches provider1@populator.test (14 products)
+        final List<Long> expectedIds = PROVIDER1_ADMIN_IDS_PAGE1;
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder()
+                        .providerQuery(PROVIDER_QUERY_PROVIDER1)
+                        .pageNumber(1)
+                        .pageSize(PAGE_SIZE)
+                        .build());
+
+        // 3. Assert
+        Assertions.assertEquals(PROVIDER_1_NON_DELETED_PRODUCTS, result.getTotalCount());
+        Assertions.assertEquals(expectedIds, result.getContent().stream().map(Product::getId).toList());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenProviderQueryMatchesSubsetReturnsContent() {
+        // 1. Arrange — lowercase input tests partial matching; matches provider2@populator.test (product 16)
+        final List<Long> expectedIds = List.of(16L);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder()
+                        .providerQuery(PROVIDER_QUERY_PROVIDER2)
+                        .pageNumber(1)
+                        .pageSize(PAGE_SIZE)
+                        .build());
+
+        // 3. Assert
+        Assertions.assertEquals(PROVIDER_2_ADMIN_PRODUCTS, result.getTotalCount());
+        Assertions.assertEquals(expectedIds, result.getContent().stream().map(Product::getId).toList());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenProviderQueryNoMatchReturnsEmptyPage() {
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder()
+                        .providerQuery(TEST_UNMATCHED_QUERY)
+                        .pageNumber(1)
+                        .pageSize(PAGE_SIZE)
+                        .build());
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenProviderQueryIsBlankIsTreatedAsNoFilter() {
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder()
+                        .providerQuery(PROVIDER_QUERY_BLANK)
+                        .pageNumber(1)
+                        .pageSize(PAGE_SIZE)
+                        .build());
+
+        // 3. Assert
+        Assertions.assertEquals(TOTAL_NON_DELETED_PRODUCTS, result.getTotalCount());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenProviderQueryIsPercentReturnsEmptyPage() {
+        // 2. Exercise — "%" is escaped so no email matches it as a literal
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder()
+                        .providerQuery("%")
+                        .pageNumber(1)
+                        .pageSize(PAGE_SIZE)
+                        .build());
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenProviderQueryIsUnderscoreReturnsEmptyPage() {
+        // 2. Exercise — "_" is escaped so no email matches it as a literal
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder()
+                        .providerQuery("_")
+                        .pageNumber(1)
+                        .pageSize(PAGE_SIZE)
+                        .build());
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenStatusAndCategoryBothMatchReturnsIntersection() {
+        // 1. Arrange — PAUSED ∩ JACKET = IDs 14, 16 (ordered by id DESC)
+        final List<Long> expectedIds = PAUSED_JACKET_IDS;
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder()
+                        .status(ProductStatus.PAUSED)
+                        .category(Category.JACKET)
+                        .pageNumber(1)
+                        .pageSize(PAGE_SIZE)
+                        .build());
+
+        // 3. Assert
+        Assertions.assertEquals(PAUSED_JACKET_COUNT, result.getTotalCount());
+        Assertions.assertEquals(expectedIds, result.getContent().stream().map(Product::getId).toList());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenTitleQueryAndProviderQueryBothMatchReturnsIntersection() {
+        // 1. Arrange — "Campera Rossignol Hero" (ID 1) belongs to provider1 → intersection = [1]
+        final List<Long> expectedIds = List.of(ROSSIGNOL_PRODUCT_ID);
+
+        // 2. Exercise
+        final Page<Product> result = productDao.findByCriteria(
+                AdminProductCriteria.builder()
+                        .titleQuery(TITLE_QUERY_ROSSIGNOL)
+                        .providerQuery(PROVIDER_QUERY_PROVIDER1)
+                        .pageNumber(1)
+                        .pageSize(PAGE_SIZE)
+                        .build());
+
+        // 3. Assert
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(expectedIds, result.getContent().stream().map(Product::getId).toList());
     }
 
     @Test

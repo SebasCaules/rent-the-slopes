@@ -42,7 +42,7 @@
             <c:otherwise>
                 <div class="row g-4">
                     <c:forEach var="view" items="${views}">
-                        <div class="col-12 col-sm-6 col-xl-4">
+                        <div class="col-12 col-sm-6 col-xl-3">
                             <paw:product-card
                                     publication="${view.product}"
                                     price="${currentPrices[view.product.id]}" />

@@ -5,7 +5,6 @@
 
 <spring:message code="admin.products.title"          var="pageTitle"/>
 <spring:message code="admin.products.subtitle"       var="pageSubtitle"/>
-<spring:message code="admin.products.empty"             var="emptyLabel"/>
 <spring:message code="admin.products.empty.title"       var="emptyTitle"/>
 <spring:message code="admin.products.empty.description" var="emptyDescription"/>
 <spring:message code="admin.products.action.pause"   var="pauseLabel"/>
@@ -27,13 +26,30 @@
 <spring:message code="admin.products.column.thumb.aria"      var="adminProductsColThumbAria"/>
 <spring:message code="admin.products.column.actions"         var="adminProductsColActions"/>
 <spring:message code="admin.products.action.view"            var="adminProductsViewLabel"/>
+<spring:message code="admin.products.filters.panel.title"    var="filtersPanelTitle"/>
+<spring:message code="admin.products.filters.panel.subtitle" var="filtersPanelSubtitle"/>
+<spring:message code="admin.products.filter.status"                  var="filterStatusLabel"/>
+<spring:message code="admin.products.filter.category"                var="filterCategoryLabel"/>
+<spring:message code="admin.products.filter.titleQuery"              var="filterTitleQueryLabel"/>
+<spring:message code="admin.products.filter.titleQuery.placeholder"  var="filterTitleQueryPlaceholder"/>
+<spring:message code="admin.products.filter.providerQuery"           var="filterProviderQueryLabel"/>
+<spring:message code="admin.products.filter.providerQuery.placeholder" var="filterProviderQueryPlaceholder"/>
+<spring:message code="admin.products.filter.all"   var="filterAllLabel"/>
+<spring:message code="admin.products.filter.apply" var="filterApplyLabel"/>
+<spring:message code="admin.products.filter.clear" var="filterClearLabel"/>
+<spring:message code="admin.products.filters.pending"              var="filterPendingLabel"/>
+<spring:message code="admin.products.empty.filtered.title"         var="emptyFilteredTitle"/>
+<spring:message code="admin.products.empty.filtered.description"   var="emptyFilteredDescription"/>
+<spring:message code="admin.products.empty.filtered.cta"           var="emptyFilteredCta"/>
 
 <!DOCTYPE html>
 <html lang="${pageContext.response.locale}">
 <head>
     <%@ include file="/WEB-INF/views/layout/head.jsp" %>
-    <c:url var="adminCssUrl" value="/css/admin.css" />
-    <link rel="stylesheet" href="${adminCssUrl}" />
+    <c:url var="adminCssUrl"       value="/css/admin.css"/>
+    <c:url var="adminFiltersJsUrl" value="/assets/js/admin-filters.js"/>
+    <link rel="stylesheet" href="${adminCssUrl}"/>
+    <script src="${adminFiltersJsUrl}"></script>
     <title><c:out value="${pageTitle}"/> — Rent The Slopes</title>
 </head>
 <body class="page-bg">
@@ -66,6 +82,170 @@
 
         <paw:admin-tabs active="products"/>
 
+        <c:url var="filterAction" value="/admin/products"/>
+
+        <%-- Active-filter count --%>
+        <c:set var="activeFilterCount" value="0"/>
+        <c:if test="${not empty filterStatus}">        <c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
+        <c:if test="${not empty filterCategory}">      <c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
+        <c:if test="${not empty filterTitleQuery}">    <c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
+        <c:if test="${not empty filterProviderQuery}"> <c:set var="activeFilterCount" value="${activeFilterCount + 1}"/></c:if>
+
+        <section class="admin-panel" aria-labelledby="adminProductsFiltersTitle">
+            <header class="admin-panel__header">
+                <div class="admin-panel__heading">
+                    <span class="admin-panel__icon" aria-hidden="true">
+                        <i class="bi bi-funnel"></i>
+                    </span>
+                    <div class="admin-panel__title-wrap">
+                        <h2 id="adminProductsFiltersTitle" class="admin-panel__title">
+                            <c:out value="${filtersPanelTitle}"/>
+                        </h2>
+                        <p class="admin-panel__subtitle"><c:out value="${filtersPanelSubtitle}"/></p>
+                    </div>
+                </div>
+                <c:if test="${activeFilterCount > 0}">
+                    <span class="admin-panel__count admin-panel__count--accent" aria-label="${panelCountAria}">
+                        <c:out value="${activeFilterCount}"/>
+                    </span>
+                </c:if>
+            </header>
+            <div class="admin-panel__body admin-panel__body--padded">
+        <form action="${filterAction}" method="get" class="admin-filters">
+            <input type="hidden" name="page" value="1"/>
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label for="filterStatus" class="form-label small fw-semibold">
+                        <c:out value="${filterStatusLabel}"/>
+                    </label>
+                    <select id="filterStatus" name="status" class="form-select form-select-sm">
+                        <option value=""><c:out value="${filterAllLabel}"/></option>
+                        <c:forEach var="sOpt" items="${statusOptions}">
+                            <spring:message code="enum.status.${sOpt.slug}" var="sOptLabel"/>
+                            <option value="<c:out value='${sOpt}'/>"
+                                <c:if test="${filterStatus == sOpt.toString()}">selected</c:if>>
+                                <c:out value="${sOptLabel}"/>
+                            </option>
+                        </c:forEach>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="filterCategory" class="form-label small fw-semibold">
+                        <c:out value="${filterCategoryLabel}"/>
+                    </label>
+                    <select id="filterCategory" name="category" class="form-select form-select-sm">
+                        <option value=""><c:out value="${filterAllLabel}"/></option>
+                        <c:forEach var="cOpt" items="${categoryOptions}">
+                            <spring:message code="enum.category.${cOpt.slug}" var="cOptLabel"/>
+                            <option value="<c:out value='${cOpt}'/>"
+                                <c:if test="${filterCategory == cOpt.toString()}">selected</c:if>>
+                                <c:out value="${cOptLabel}"/>
+                            </option>
+                        </c:forEach>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="filterTitleQuery" class="form-label small fw-semibold">
+                        <c:out value="${filterTitleQueryLabel}"/>
+                    </label>
+                    <input type="text" id="filterTitleQuery" name="titleQuery"
+                           class="form-control form-control-sm"
+                           placeholder="<c:out value='${filterTitleQueryPlaceholder}'/>"
+                           value="<c:out value='${filterTitleQuery}'/>"/>
+                </div>
+                <div class="col-md-2">
+                    <span class="form-label small fw-semibold admin-filters__label-spacer" aria-hidden="true">&nbsp;</span>
+                    <div class="admin-filters__actions">
+                        <paw:button text="${filterApplyLabel}" variant="primary" size="sm" type="submit" iconClass="bi-funnel-fill"/>
+                        <paw:button text="${filterClearLabel}" variant="secondary" size="sm" href="${filterAction}"/>
+                    </div>
+                </div>
+            </div>
+            <div class="row g-3 mt-1">
+                <div class="col-md-12">
+                    <label for="filterProviderQuery" class="form-label small fw-semibold">
+                        <c:out value="${filterProviderQueryLabel}"/>
+                    </label>
+                    <input type="text" id="filterProviderQuery" name="providerQuery"
+                           class="form-control form-control-sm"
+                           placeholder="<c:out value='${filterProviderQueryPlaceholder}'/>"
+                           value="<c:out value='${filterProviderQuery}'/>"/>
+                </div>
+            </div>
+
+            <c:if test="${activeFilterCount > 0}">
+                <div class="admin-filter-summary">
+                    <span class="admin-filter-summary__label">
+                        <c:choose>
+                            <c:when test="${activeFilterCount == 1}">
+                                <spring:message code="admin.products.filters.activeOne"/>
+                            </c:when>
+                            <c:otherwise>
+                                <spring:message code="admin.products.filters.activeMany" arguments="${activeFilterCount}"/>
+                            </c:otherwise>
+                        </c:choose>
+                    </span>
+                    <c:if test="${not empty filterStatus}">
+                        <%-- Resolve slug from the statusOptions array to reuse enum.status.* keys --%>
+                        <c:forEach var="sOpt" items="${statusOptions}">
+                            <c:if test="${sOpt.toString() == filterStatus}">
+                                <c:set var="filterStatusSlug" value="${sOpt.slug}"/>
+                            </c:if>
+                        </c:forEach>
+                        <spring:message code="enum.status.${filterStatusSlug}" var="chipStatusVal"/>
+                        <spring:message code="admin.products.filters.chip.status" arguments="${chipStatusVal}" var="chipStatus"/>
+                        <spring:message code="admin.products.filters.chip.remove" arguments="${chipStatus}" var="chipStatusRemove"/>
+                        <span class="admin-filter-chip" data-filter-chip>
+                            <i class="bi bi-circle-fill" aria-hidden="true"></i><c:out value="${chipStatus}"/>
+                            <button type="button" class="admin-filter-chip__remove" data-clear-filter="status"
+                                    aria-label="${chipStatusRemove}" title="${chipStatusRemove}"><i class="bi bi-x" aria-hidden="true"></i></button>
+                        </span>
+                    </c:if>
+                    <c:if test="${not empty filterCategory}">
+                        <%-- Resolve slug from the categoryOptions array to reuse enum.category.* keys --%>
+                        <c:forEach var="cOpt" items="${categoryOptions}">
+                            <c:if test="${cOpt.toString() == filterCategory}">
+                                <c:set var="filterCategorySlug" value="${cOpt.slug}"/>
+                            </c:if>
+                        </c:forEach>
+                        <spring:message code="enum.category.${filterCategorySlug}" var="chipCategoryVal"/>
+                        <spring:message code="admin.products.filters.chip.category" arguments="${chipCategoryVal}" var="chipCategory"/>
+                        <spring:message code="admin.products.filters.chip.remove" arguments="${chipCategory}" var="chipCategoryRemove"/>
+                        <span class="admin-filter-chip" data-filter-chip>
+                            <i class="bi bi-tag" aria-hidden="true"></i><c:out value="${chipCategory}"/>
+                            <button type="button" class="admin-filter-chip__remove" data-clear-filter="category"
+                                    aria-label="${chipCategoryRemove}" title="${chipCategoryRemove}"><i class="bi bi-x" aria-hidden="true"></i></button>
+                        </span>
+                    </c:if>
+                    <c:if test="${not empty filterTitleQuery}">
+                        <spring:message code="admin.products.filters.chip.titleQuery" arguments="${filterTitleQuery}" var="chipTitleQuery"/>
+                        <spring:message code="admin.products.filters.chip.remove" arguments="${chipTitleQuery}" var="chipTitleQueryRemove"/>
+                        <span class="admin-filter-chip" data-filter-chip>
+                            <i class="bi bi-search" aria-hidden="true"></i><c:out value="${chipTitleQuery}"/>
+                            <button type="button" class="admin-filter-chip__remove" data-clear-filter="titleQuery"
+                                    aria-label="${chipTitleQueryRemove}" title="${chipTitleQueryRemove}"><i class="bi bi-x" aria-hidden="true"></i></button>
+                        </span>
+                    </c:if>
+                    <c:if test="${not empty filterProviderQuery}">
+                        <spring:message code="admin.products.filters.chip.providerQuery" arguments="${filterProviderQuery}" var="chipProviderQuery"/>
+                        <spring:message code="admin.products.filters.chip.remove" arguments="${chipProviderQuery}" var="chipProviderQueryRemove"/>
+                        <span class="admin-filter-chip" data-filter-chip>
+                            <i class="bi bi-person-badge" aria-hidden="true"></i><c:out value="${chipProviderQuery}"/>
+                            <button type="button" class="admin-filter-chip__remove" data-clear-filter="providerQuery"
+                                    aria-label="${chipProviderQueryRemove}" title="${chipProviderQueryRemove}"><i class="bi bi-x" aria-hidden="true"></i></button>
+                        </span>
+                    </c:if>
+                </div>
+            </c:if>
+
+            <p id="admin-products-filters-pending" class="admin-filters__pending" hidden>
+                <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                <c:out value="${filterPendingLabel}"/>
+            </p>
+        </form>
+            </div>
+        </section>
+
         <section class="admin-panel" aria-labelledby="adminProductsListTitle">
             <header class="admin-panel__header">
                 <div class="admin-panel__heading">
@@ -86,10 +266,22 @@
             <div class="admin-panel__body">
         <c:choose>
             <c:when test="${empty productsPage.content}">
-                <paw:empty-state icon="bi-box-seam"
-                                 title="${emptyTitle}"
-                                 description="${emptyDescription}"
-                                 compact="true"/>
+                <c:choose>
+                    <c:when test="${activeFilterCount > 0}">
+                        <paw:empty-state icon="bi-funnel"
+                                         title="${emptyFilteredTitle}"
+                                         description="${emptyFilteredDescription}"
+                                         ctaText="${emptyFilteredCta}"
+                                         ctaHref="${filterAction}"
+                                         compact="true"/>
+                    </c:when>
+                    <c:otherwise>
+                        <paw:empty-state icon="bi-box-seam"
+                                         title="${emptyTitle}"
+                                         description="${emptyDescription}"
+                                         compact="true"/>
+                    </c:otherwise>
+                </c:choose>
             </c:when>
             <c:otherwise>
                 <div class="admin-table-wrap">
@@ -238,10 +430,15 @@
         </section>
 
         <c:if test="${not empty productsPage.content and productsPage.totalPages gt 1}">
-            <c:url var="adminProductsUrl" value="/admin/products"/>
+            <c:url var="paginationBase" value="/admin/products">
+                <c:if test="${not empty filterStatus}">        <c:param name="status"        value="${filterStatus}"/></c:if>
+                <c:if test="${not empty filterCategory}">      <c:param name="category"      value="${filterCategory}"/></c:if>
+                <c:if test="${not empty filterTitleQuery}">    <c:param name="titleQuery"    value="${filterTitleQuery}"/></c:if>
+                <c:if test="${not empty filterProviderQuery}"> <c:param name="providerQuery" value="${filterProviderQuery}"/></c:if>
+            </c:url>
             <paw:pagination currentPage="${productsPage.pageNumber}"
                             totalPages="${productsPage.totalPages}"
-                            baseUrl="${adminProductsUrl}"/>
+                            baseUrl="${paginationBase}"/>
         </c:if>
 
     </div>
@@ -325,6 +522,19 @@
         });
     });
 }());
+</script>
+
+<script>
+window.initAdminFilters({
+    pendingId:   "admin-products-filters-pending",
+    clearMap: {
+        status:        "filterStatus",
+        category:      "filterCategory",
+        titleQuery:    "filterTitleQuery",
+        providerQuery: "filterProviderQuery"
+    },
+    watchInputs: ["titleQuery", "providerQuery"]
+});
 </script>
 
 <paw:footer></paw:footer>

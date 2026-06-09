@@ -8,7 +8,7 @@
 1. Nada en el root de `0_Plans/` salvo este `CATALOG.md`; cada plan va en una carpeta de tópico.
 2. Si ningún tópico encaja, crear carpeta nueva (lowercase, kebab-case) + su sección acá.
 3. Naming: `plan_<slug>.md` (feature/refactor) · `fix-<slug>.md` (bug fix) · `prompt_<slug>.md` (prompt) · `<NOMBRE>.md` (doc).
-4. Carpetas: `auth/`, `prices/`, `products/`, `rents/`, `reviews/`, `users/`, `ui-ux/`, `locations/`, `moderation/`, `tests/persistence/`, `tests/services/`, `persistence/`, `cross-cutting/`, `sprint-6/`, `audits/`.
+4. Carpetas: `auth/`, `prices/`, `products/`, `rents/`, `reviews/`, `users/`, `ui-ux/`, `locations/`, `moderation/`, `tests/persistence/`, `tests/services/`, `persistence/`, `cross-cutting/`, `sprint-6/`, `demo-prep/`, `audits/`.
 5. Tras crear el plan, registrarlo acá con tipo y una línea de descripción.
 
 > Citada en `CLAUDE.md` (`docs/guidelines.md`, "Implementation Plans").
@@ -27,6 +27,14 @@
 | [E-provider-product-management.md](sprint-6/E-provider-product-management.md) | Feature | PAW20-222/218: contadores de caracteres, alerta 30 días sin reservas |
 | [F-reviews-and-reputation.md](sprint-6/F-reviews-and-reputation.md) | Feature | PAW20-213/214/216/215: avg rating, breakdown, reply, foto. Define contrato de reputación. Schema ⚠️ |
 | [G-user-account-management.md](sprint-6/G-user-account-management.md) | Feature | PAW20-219: soft delete recuperable de cuenta. Reusa V24; necesita V39 |
+
+---
+
+## `demo-prep/` — Preparación de demo + meta-auditoría
+
+| Archivo | Tipo | Descripción |
+|---|---|---|
+| [plan_fable5-demo-review-and-meta-audit.md](demo-prep/plan_fable5-demo-review-and-meta-audit.md) | Doc/Orquestación | Repaso feature-por-feature de todo el proyecto para la demo (énfasis Hibernate/JPA + Q&A anticipada del profe) → `DEMO_DOSSIER.md`, **y** meta-auditoría de cruce (re-verifica los 13 abiertos de `ESTADO.md` + los 47 de V6 con veredicto TP/FP/sesgo/stale, y caza net-new por trampa TP2) → DICTAMEN V7. Pensado para correr con **Fable 5**. No toca código |
 
 ---
 

@@ -286,36 +286,133 @@ issue.setAuthor(author);
 
 ## 6. Paginación — Patrón 1+1 Queries (OBLIGATORIO)
 
-### El problema con `setFirstResult` / `setMaxResults` en JQL con joins:
+> **Regla de la cátedra:** todo método DAO que devuelve una `Page<T>` con entidades Hibernate **debe** usar el patrón 1+1. No existen excepciones, incluso cuando la entidad solo tiene relaciones `@ManyToOne`. La consistencia es obligatoria.
 
-Cuando una entidad tiene relaciones OneToMany y el fetch no es estrictamente LAZY en runtime, JPA no puede hacer `LIMIT/OFFSET` a nivel SQL porque `1 row ≠ 1 entidad`. Hibernate termina trayendo **toda la tabla a memoria** y paginando en Java → catastrófico en performance.
+### Por qué el `JOIN FETCH` directo con `LIMIT/OFFSET` es un error
 
-### Solución obligatoria: modelo 1+1 queries
+Cuando se mezcla `JOIN FETCH` con `setFirstResult`/`setMaxResults` en una sola query JPQL, Hibernate **no puede trasladar el `LIMIT/OFFSET` a SQL** porque un `JOIN` puede producir más filas que entidades (una entidad con 3 hijos produce 3 filas). Para paginar correctamente, Hibernate:
 
-**Query 1 — SQL nativo para obtener los IDs paginados:**
+1. Emite la query **sin `LIMIT`** — trae toda la tabla a memoria.
+2. Pagina en Java aplicando `firstResult` y `maxResults` sobre la colección en heap.
+
+En producción, con miles de filas, esto es catastrófico. Hibernate también emite la advertencia:
+
+```
+HHH90003004: firstResult/maxResults specified with collection fetch; applying in memory!
+```
+
+Aunque la entidad solo tenga relaciones `@ManyToOne` (que no multiplican filas), **el patrón 1+1 es obligatorio por consistencia** — si en el futuro se agrega una relación `@OneToMany`, el bug aparece en silencio.
+
+### El patrón 1+1 — estructura canónica
+
 ```java
-List<Number> ids = em.createNativeQuery(
-    "SELECT id FROM issues WHERE ... ORDER BY created_at DESC"
-)
-.setFirstResult(page * pageSize)
+@Override
+public Page<MyEntity> findByCriteria(final MyCriteria criteria) {
+    // --- Query de conteo ---
+    final Long total = em.createQuery(
+            "SELECT COUNT(e) FROM MyEntity e WHERE ...", Long.class)
+            .setParameter(...)
+            .getSingleResult();
+
+    if (total == null || total == 0L) {
+        return new Page<>(Collections.emptyList(), pageNumber, pageSize, 0L);
+    }
+
+    // --- Query 1: IDs paginados (LIMIT/OFFSET a nivel SQL) ---
+    final List<Long> ids = em.createQuery(
+            "SELECT e.id FROM MyEntity e WHERE ... ORDER BY e.createdAt DESC, e.id DESC",
+            Long.class)
+            .setParameter(...)
+            .setFirstResult((pageNumber - 1) * pageSize)
+            .setMaxResults(pageSize)
+            .getResultList();
+
+    if (ids.isEmpty()) {
+        return new Page<>(Collections.emptyList(), pageNumber, pageSize, total);
+    }
+
+    // --- Query 2: hidratación por IDs (JOIN FETCH; sin LIMIT) ---
+    final List<MyEntity> content = em.createQuery(
+            "SELECT e FROM MyEntity e " +
+            "JOIN FETCH e.relation1 " +
+            "JOIN FETCH e.relation2 " +
+            "WHERE e.id IN :ids " +
+            "ORDER BY e.createdAt DESC, e.id DESC",
+            MyEntity.class)
+            .setParameter("ids", ids)
+            .getResultList();
+
+    return new Page<>(content, pageNumber, pageSize, total);
+}
+```
+
+### Reglas de aplicación
+
+| Regla | Detalle |
+|---|---|
+| El `ORDER BY` se repite en ambas queries | La query de IDs define la ventana de página; la de hidratación restaura el orden en memoria. |
+| La query de IDs usa `setFirstResult` / `setMaxResults` | La de hidratación **nunca** los usa — trabaja sobre un conjunto ya acotado. |
+| Guard antes de la query de hidratación | Si `ids.isEmpty()`, devolver `Page` vacía sin ejecutar la segunda query. |
+| Guard antes de la query de IDs | Si `total == 0`, devolver `Page` vacía sin ejecutar ninguna query de datos. |
+| La segunda query puede usar `JOIN FETCH` libremente | Ahora opera sobre un `IN (:ids)` acotado; no hay riesgo de traer toda la tabla. |
+| SQL nativo vs JPQL para la primera query | La query de IDs puede ser JPQL o SQL nativo. Usar SQL nativo solo si la query requiere funciones de BD específicas o CTEs; en los demás casos JPQL es preferible. |
+
+### Cuándo usar JPQL vs SQL nativo en la query de IDs
+
+**Usar JPQL** (más legible, tipado, portátil con HSQLDB en tests):
+```java
+// JPQL navega relaciones con punto — no necesita JOIN explícito
+em.createQuery(
+    "SELECT r.id FROM Rent r WHERE r.renter.id = :uid AND r.status IN :statuses ORDER BY r.id DESC",
+    Long.class)
+```
+
+**Usar SQL nativo** cuando JPQL no puede expresar la query (CTEs, `ILIKE`, `generate_series`, funciones de ventana):
+```java
+em.createNativeQuery(
+    "SELECT p.id FROM products p " +
+    "JOIN prices pr ON pr.product_id = p.id AND pr.price_from <= CURRENT_DATE ..." +
+    "ORDER BY p.id DESC")
+// SQL nativo devuelve Number/Object — convertir con ((Number) id).longValue()
+```
+
+### Caso especial: `findProductIdsByUser` en FavoriteJpaDao
+
+`findProductIdsByUser` devuelve directamente `Page<Long>` (IDs de productos, no entidades). No hay segunda query de hidratación — los IDs ya son el resultado final. Aun así usa `setFirstResult`/`setMaxResults` sobre la query nativa, lo que es correcto: no hay `JOIN FETCH` de por medio, por lo que Hibernate traduce el `LIMIT/OFFSET` a SQL directamente.
+
+### Anti-patrón — lo que NUNCA debe aparecer
+
+```java
+// MAL: JOIN FETCH con setFirstResult/setMaxResults en la misma query
+em.createQuery(
+    "SELECT e FROM MyEntity e JOIN FETCH e.relation WHERE ...",
+    MyEntity.class)
+.setFirstResult(offset)   // ← Hibernate pagina en memoria; puede traer toda la tabla
 .setMaxResults(pageSize)
 .getResultList();
-
-if (ids.isEmpty()) return Collections.emptyList();
 ```
 
-**Query 2 — JQL para traer las entidades por esos IDs (repetir el ORDER BY):**
-```java
-return em.createQuery(
-    "FROM Issue i WHERE i.id IN :ids ORDER BY i.createdAt DESC", Issue.class
-)
-.setParameter("ids", ids.stream().map(Number::longValue).collect(toList()))
-.getResultList();
-```
+### Inventario de métodos que cumplen el patrón (estado actual)
 
-> - Siempre chequear si `ids` está vacío antes de ejecutar la segunda query para evitar queries vacías.
-> - Repetir el `ORDER BY` en ambas queries con el mismo criterio.
-> - Si la query nativa devuelve `Long` directamente falla; mapear con `List<Number>` y convertir con `.longValue()`.
+| DAO | Método | Query 1 | Query 2 |
+|---|---|---|---|
+| `ProductJpaDao` | `findByProvider(Long, int, int)` | Native SQL | `findByIdsOrdered` JPQL |
+| `ProductJpaDao` | `findByProvider(Long, List, List, String, int, int)` | JPQL | `findByIdsOrdered` JPQL |
+| `ProductJpaDao` | `findByCriteria(AdminProductCriteria)` | Native SQL | `findByIdsOrdered` JPQL |
+| `ProductJpaDao` | `findByCriteria(CatalogCriteria)` | Native SQL | `findByIdsOrdered` JPQL |
+| `ProductJpaDao` | `findPagedRentTotalsByCriteria` | Native SQL + CTEs | Devuelve proyección, sin entidades |
+| `RentJpaDao` | `getRentsAsRenter` | Native SQL | `fetchByIds` JPQL |
+| `RentJpaDao` | `getRentsAsProvider` | Native SQL | `fetchByIds` JPQL |
+| `RentJpaDao` | `findDashboardRentsAsRenter` | Native SQL | `fetchByIds` JPQL |
+| `RentJpaDao` | `findDashboardRentsAsProvider` | Native SQL | `fetchByIds` JPQL |
+| `ReviewJpaDao` | `findByProductId` | JPQL | JPQL + `hydrateImageIds` |
+| `AdminActionJpaDao` | `findByCriteria` | JPQL | JPQL con `JOIN FETCH` |
+| `FavoriteJpaDao` | `findProductIdsByUser` | Native SQL | — (devuelve `Page<Long>`) |
+| `ReportJpaDao` | `findByCriteria` | JPQL | JPQL con `JOIN FETCH` |
+| `ReportJpaDao` | `findByProductId` | JPQL | JPQL con `JOIN FETCH` |
+| `ReportJpaDao` | `findAwaitingProviderResponseByProviderId` | JPQL | JPQL con `JOIN FETCH` |
+| `ProductViewJpaDao` | `findByUser` | JPQL | JPQL con `JOIN FETCH` |
+| `UserJpaDao` | `searchPaginated` | Native SQL | JPQL |
 
 ---
 

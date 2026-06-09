@@ -63,13 +63,25 @@ public class ProductViewJpaDao implements ProductViewDao {
             return new Page<>(Collections.emptyList(), pageNumber, pageSize, totalCount);
         }
 
-        final List<ProductView> content = em.createQuery(
-                "SELECT pv FROM ProductView pv JOIN FETCH pv.product " +
-                        "WHERE pv.user.id = :uid " +
-                        "ORDER BY pv.lastViewedAt DESC, pv.id DESC", ProductView.class)
+        // Pattern 1+1: paginate IDs first, then hydrate with JOIN FETCH.
+        final List<Long> ids = em.createQuery(
+                "SELECT pv.id FROM ProductView pv WHERE pv.user.id = :uid " +
+                        "ORDER BY pv.lastViewedAt DESC, pv.id DESC",
+                Long.class)
                 .setParameter("uid", userId)
                 .setFirstResult(Math.max(0, (pageNumber - 1) * pageSize))
                 .setMaxResults(pageSize)
+                .getResultList();
+
+        if (ids.isEmpty()) {
+            return new Page<>(Collections.emptyList(), pageNumber, pageSize, totalCount);
+        }
+
+        final List<ProductView> content = em.createQuery(
+                "SELECT pv FROM ProductView pv JOIN FETCH pv.product " +
+                        "WHERE pv.id IN :ids ORDER BY pv.lastViewedAt DESC, pv.id DESC",
+                ProductView.class)
+                .setParameter("ids", ids)
                 .getResultList();
 
         return new Page<>(content, pageNumber, pageSize, totalCount);

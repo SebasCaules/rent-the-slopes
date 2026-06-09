@@ -169,7 +169,7 @@ public class ReportJpaDaoTest {
     // ---------------------------------------------------------------------
 
     @Test
-    public void testFindAllWhenFirstPageNoFiltersNoMatchesReturnsEmpty() {
+    public void testFindByCriteriaWhenFirstPageNoFiltersNoMatchesReturnsEmpty() {
         // 1. Arrange — fromDate > all created_at, so no matches.
         final int pageNumber = 1;
         final LocalDate fromDate = LocalDate.of(2099, 1, 1);
@@ -186,7 +186,7 @@ public class ReportJpaDaoTest {
     }
 
     @Test
-    public void testFindAllWhenFirstPageNoFiltersWithMatchesReturnsContent() {
+    public void testFindByCriteriaWhenFirstPageNoFiltersWithMatchesReturnsContent() {
         // 1. Arrange — ordenado por created_at DESC, id DESC.
         final int pageNumber = 1;
         final List<Long> expectedIds = List.of(POPULATOR_REPORT_PENDING_PROD5_AWAITING_RESPONSE_ID,
@@ -204,7 +204,7 @@ public class ReportJpaDaoTest {
     }
 
     @Test
-    public void testFindAllWhenSecondPageNoFiltersWithMatchesAndTotalGreaterThanPageSizeReturnsRemainingContent() {
+    public void testFindByCriteriaWhenSecondPageNoFiltersWithMatchesAndTotalGreaterThanPageSizeReturnsRemainingContent() {
         // 1. Arrange — second page returns the next two IDs in DESC order.
         final int pageNumber = 2;
         final List<Long> expectedIds = List.of(POPULATOR_REPORT_RESOLVED_PROD2_ID,
@@ -222,7 +222,7 @@ public class ReportJpaDaoTest {
     }
 
     @Test
-    public void testFindAllWhenSecondPageNoFiltersWithMatchesAndTotalLessThanOrEqualToPageSizeClampsToLastPage() {
+    public void testFindByCriteriaWhenSecondPageNoFiltersWithMatchesAndTotalLessThanOrEqualToPageSizeClampsToLastPage() {
         // 1. Arrange — REJECTED has exactly 1 row → last page is 1; an out-of-range page (2) clamps to it
         // and renders the last page with results instead of an empty ghost page (mirrors the catalog).
         final int pageNumber = 2;
@@ -242,7 +242,7 @@ public class ReportJpaDaoTest {
     }
 
     @Test
-    public void testFindAllWhenFirstPageWithFiltersNoMatchesReturnsEmpty() {
+    public void testFindByCriteriaWhenFirstPageWithFiltersNoMatchesReturnsEmpty() {
         // 1. Arrange — RESOLVED + INAPPROPRIATE_CONTENT yields no rows.
         final int pageNumber = 1;
         final ReportStatus status = ReportStatus.RESOLVED;
@@ -260,7 +260,7 @@ public class ReportJpaDaoTest {
     }
 
     @Test
-    public void testFindAllWhenFirstPageWithFiltersWithMatchesReturnsContent() {
+    public void testFindByCriteriaWhenFirstPageWithFiltersWithMatchesReturnsContent() {
         // 1. Arrange — PENDING has 3 rows ordered by created_at DESC.
         final int pageNumber = 1;
         final ReportStatus status = ReportStatus.PENDING;
@@ -279,7 +279,7 @@ public class ReportJpaDaoTest {
     }
 
     @Test
-    public void testFindAllWhenSecondPageWithFiltersAndTotalGreaterThanPageSizeReturnsRemainingContent() {
+    public void testFindByCriteriaWhenSecondPageWithFiltersAndTotalGreaterThanPageSizeReturnsRemainingContent() {
         // 1. Arrange — PENDING has 3 rows; second page returns the third one.
         final int pageNumber = 2;
         final ReportStatus status = ReportStatus.PENDING;
@@ -297,7 +297,7 @@ public class ReportJpaDaoTest {
     }
 
     @Test
-    public void testFindAllWhenSecondPageWithFiltersAndTotalLessThanOrEqualToPageSizeClampsToLastPage() {
+    public void testFindByCriteriaWhenSecondPageWithFiltersAndTotalLessThanOrEqualToPageSizeClampsToLastPage() {
         // 1. Arrange — RESOLVED has exactly 1 row → last page is 1; an out-of-range page (2) clamps to it
         // and renders the last page with results instead of an empty ghost page (mirrors the catalog).
         final int pageNumber = 2;
@@ -317,7 +317,7 @@ public class ReportJpaDaoTest {
     }
 
     @Test
-    public void testFindAllWhenDateRangeFilterReturnsOnlyReportsInRange() {
+    public void testFindByCriteriaWhenDateRangeFilterReturnsOnlyReportsInRange() {
         // 1. Arrange — only reports in February are reports 2 (2025-02-01).
         final int pageNumber = 1;
         final LocalDate fromDate = LocalDate.of(2025, 2, 1);
@@ -331,6 +331,214 @@ public class ReportJpaDaoTest {
         // 3. Assert
         Assertions.assertEquals(1L, result.getTotalCount());
         Assertions.assertEquals(expectedIds, result.getContent().stream().map(Report::getId).toList());
+    }
+
+    // ---------------------------------------------------------------------
+    // findByCriteria — productQuery filter
+    // ---------------------------------------------------------------------
+
+    private static final String PRODUCT_QUERY_ROSSIGNOL              = "ROSSIGNOL";
+    private static final String PRODUCT_QUERY_BLANK                  = "   ";
+    private static final String REPORTER_QUERY_RENTER_A              = "renter-a";
+    private static final String REPORTER_QUERY_BLANK                 = "   ";
+    private static final String UNMATCHED_TEXT_QUERY                 = "[UNMATCHED_QUERY]";
+    private static final long   REPORTS_MATCHING_PRODUCT_ROSSIGNOL   = 2L;
+    private static final long   REPORTS_MATCHING_REPORTER_RENTER_A   = 3L;
+
+    @Test
+    public void testFindByCriteriaWhenProductQueryMatchesReturnsMatchingReports() {
+        // 1. Arrange — "ROSSIGNOL" (uppercase) matches "Campera Rossignol Hero" (product 1, reports 1+2).
+        final int pageNumber = 1;
+        final List<Long> expectedIds = List.of(POPULATOR_REPORT_PENDING_PROD1_ID,
+                POPULATOR_REPORT_PENDING_PROD1_OLDEST_ID);
+
+        // 2. Exercise
+        final Page<Report> result = reportDao.findByCriteria(ReportCriteria.builder()
+                .pageNumber(pageNumber).pageSize(PAGE_SIZE)
+                .productQuery(PRODUCT_QUERY_ROSSIGNOL).build());
+
+        // 3. Assert
+        Assertions.assertEquals(REPORTS_MATCHING_PRODUCT_ROSSIGNOL, result.getTotalCount());
+        Assertions.assertEquals(expectedIds, result.getContent().stream().map(Report::getId).toList());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenProductQueryNoMatchReturnsEmptyPage() {
+        // 1. Arrange
+        final int pageNumber = 1;
+        final String productQuery = UNMATCHED_TEXT_QUERY;
+
+        // 2. Exercise
+        final Page<Report> result = reportDao.findByCriteria(ReportCriteria.builder()
+                .pageNumber(pageNumber).pageSize(PAGE_SIZE)
+                .productQuery(productQuery).build());
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenProductQueryIsBlankIsTreatedAsNoFilter() {
+        // 1. Arrange — blank query must be treated as absent (all 5 reports returned).
+        final int pageNumber = 1;
+
+        // 2. Exercise
+        final Page<Report> result = reportDao.findByCriteria(ReportCriteria.builder()
+                .pageNumber(pageNumber).pageSize(PAGE_SIZE)
+                .productQuery(PRODUCT_QUERY_BLANK).build());
+
+        // 3. Assert
+        Assertions.assertEquals(POPULATOR_TOTAL_REPORTS, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenProductQueryIsPercentReturnsEmptyPage() {
+        // 1. Arrange — "%" must be escaped as a literal; no title contains the percent character.
+        final int pageNumber = 1;
+
+        // 2. Exercise
+        final Page<Report> result = reportDao.findByCriteria(ReportCriteria.builder()
+                .pageNumber(pageNumber).pageSize(PAGE_SIZE)
+                .productQuery("%").build());
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenProductQueryIsUnderscoreReturnsEmptyPage() {
+        // 1. Arrange — "_" must be escaped as a literal; no title contains the underscore character.
+        final int pageNumber = 1;
+
+        // 2. Exercise
+        final Page<Report> result = reportDao.findByCriteria(ReportCriteria.builder()
+                .pageNumber(pageNumber).pageSize(PAGE_SIZE)
+                .productQuery("_").build());
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    // ---------------------------------------------------------------------
+    // findByCriteria — reporterQuery filter
+    // ---------------------------------------------------------------------
+
+    @Test
+    public void testFindByCriteriaWhenReporterQueryMatchesReturnsMatchingReports() {
+        // 1. Arrange — "renter-a" matches "renter-a@populator.test" (reporter_id=2, reports 1+3+5).
+        final int pageNumber = 1;
+        // Order: created_at DESC → 5, 3, 1.
+        final List<Long> expectedIds = List.of(POPULATOR_REPORT_PENDING_PROD5_AWAITING_RESPONSE_ID,
+                POPULATOR_REPORT_RESOLVED_PROD2_ID,
+                POPULATOR_REPORT_PENDING_PROD1_OLDEST_ID);
+
+        // 2. Exercise
+        final Page<Report> result = reportDao.findByCriteria(ReportCriteria.builder()
+                .pageNumber(pageNumber).pageSize((int) REPORTS_MATCHING_REPORTER_RENTER_A)
+                .reporterQuery(REPORTER_QUERY_RENTER_A).build());
+
+        // 3. Assert
+        Assertions.assertEquals(REPORTS_MATCHING_REPORTER_RENTER_A, result.getTotalCount());
+        Assertions.assertEquals(expectedIds, result.getContent().stream().map(Report::getId).toList());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenReporterQueryNoMatchReturnsEmptyPage() {
+        // 1. Arrange
+        final int pageNumber = 1;
+        final String reporterQuery = UNMATCHED_TEXT_QUERY;
+
+        // 2. Exercise
+        final Page<Report> result = reportDao.findByCriteria(ReportCriteria.builder()
+                .pageNumber(pageNumber).pageSize(PAGE_SIZE)
+                .reporterQuery(reporterQuery).build());
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenReporterQueryIsBlankIsTreatedAsNoFilter() {
+        // 1. Arrange — blank query must be treated as absent (all 5 reports returned).
+        final int pageNumber = 1;
+
+        // 2. Exercise
+        final Page<Report> result = reportDao.findByCriteria(ReportCriteria.builder()
+                .pageNumber(pageNumber).pageSize(PAGE_SIZE)
+                .reporterQuery(REPORTER_QUERY_BLANK).build());
+
+        // 3. Assert
+        Assertions.assertEquals(POPULATOR_TOTAL_REPORTS, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenReporterQueryIsPercentReturnsEmptyPage() {
+        // 1. Arrange — "%" must be escaped as a literal; no email contains the percent character.
+        final int pageNumber = 1;
+
+        // 2. Exercise
+        final Page<Report> result = reportDao.findByCriteria(ReportCriteria.builder()
+                .pageNumber(pageNumber).pageSize(PAGE_SIZE)
+                .reporterQuery("%").build());
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void testFindByCriteriaWhenReporterQueryIsUnderscoreReturnsEmptyPage() {
+        // 1. Arrange — "_" must be escaped as a literal; no email contains the underscore character.
+        // Note: emails use hyphens (renter-a@populator.test), not underscores.
+        final int pageNumber = 1;
+
+        // 2. Exercise
+        final Page<Report> result = reportDao.findByCriteria(ReportCriteria.builder()
+                .pageNumber(pageNumber).pageSize(PAGE_SIZE)
+                .reporterQuery("_").build());
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertTrue(result.getContent().isEmpty());
+    }
+
+    // ---------------------------------------------------------------------
+    // findByCriteria — combined productQuery + reporterQuery
+    // ---------------------------------------------------------------------
+
+    @Test
+    public void testFindByCriteriaWhenProductQueryAndReporterQueryBothMatchReturnsIntersection() {
+        // 1. Arrange — "rossignol" matches product 1; "renter-a" matches reporter_id=2.
+        // Intersection: only report 1 (product_id=1 AND reporter_id=2).
+        final int pageNumber = 1;
+        final List<Long> expectedIds = List.of(POPULATOR_REPORT_PENDING_PROD1_OLDEST_ID);
+
+        // 2. Exercise
+        final Page<Report> result = reportDao.findByCriteria(ReportCriteria.builder()
+                .pageNumber(pageNumber).pageSize(PAGE_SIZE)
+                .productQuery("rossignol")
+                .reporterQuery(REPORTER_QUERY_RENTER_A).build());
+
+        // 3. Assert
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(expectedIds, result.getContent().stream().map(Report::getId).toList());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 
     // ---------------------------------------------------------------------

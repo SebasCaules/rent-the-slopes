@@ -46,25 +46,30 @@ public class ReportJpaDao implements ReportDao {
 
     @Override
     public Page<Report> findByCriteria(final ReportCriteria criteria) {
-        final ReportStatus status   = criteria.getStatus();
-        final ReportReason reason   = criteria.getReason();
-        final LocalDate fromDate    = criteria.getFromDate();
-        final LocalDate toDate      = criteria.getToDate();
-        final int pageNumber        = criteria.getPageNumber();
-        final int pageSize          = criteria.getPageSize();
+        final ReportStatus status        = criteria.getStatus();
+        final ReportReason reason        = criteria.getReason();
+        final LocalDate fromDate         = criteria.getFromDate();
+        final LocalDate toDate           = criteria.getToDate();
+        final int pageNumber             = criteria.getPageNumber();
+        final int pageSize               = criteria.getPageSize();
+        final String rawProductQuery     = criteria.getProductQuery();
+        final String rawReporterQuery    = criteria.getReporterQuery();
+        final boolean hasProductQuery    = rawProductQuery  != null && !rawProductQuery.isBlank();
+        final boolean hasReporterQuery   = rawReporterQuery != null && !rawReporterQuery.isBlank();
+        final String escapedProductQuery  = hasProductQuery  ? "%" + escapeLike(rawProductQuery.trim())  + "%" : null;
+        final String escapedReporterQuery = hasReporterQuery ? "%" + escapeLike(rawReporterQuery.trim()) + "%" : null;
 
         final StringBuilder where = new StringBuilder(" WHERE 1 = 1");
-        if (status != null)   where.append(" AND r.status = :status");
-        if (reason != null)   where.append(" AND r.reason = :reason");
-        if (fromDate != null) where.append(" AND r.createdAt >= :fromDateTime");
-        if (toDate != null)   where.append(" AND r.createdAt <= :toDateTime");
+        if (status != null)         where.append(" AND r.status = :status");
+        if (reason != null)         where.append(" AND r.reason = :reason");
+        if (fromDate != null)       where.append(" AND r.createdAt >= :fromDateTime");
+        if (toDate != null)         where.append(" AND r.createdAt <= :toDateTime");
+        if (hasProductQuery)        where.append(" AND LOWER(r.product.title) LIKE :productQuery ESCAPE '\\'");
+        if (hasReporterQuery)       where.append(" AND LOWER(r.reporter.email) LIKE :reporterQuery ESCAPE '\\'");
 
         final TypedQuery<Long> countQuery = em.createQuery(
                 "SELECT COUNT(r) FROM Report r" + where, Long.class);
-        if (status != null)   countQuery.setParameter("status", status);
-        if (reason != null)   countQuery.setParameter("reason", reason);
-        if (fromDate != null) countQuery.setParameter("fromDateTime", fromDate.atStartOfDay());
-        if (toDate != null)   countQuery.setParameter("toDateTime", LocalDateTime.of(toDate, LocalTime.MAX));
+        bindFindByCriteriaParams(countQuery, status, reason, fromDate, toDate, escapedProductQuery, escapedReporterQuery);
 
         final Long total = countQuery.getSingleResult();
         final long totalCount = total != null ? total : 0L;
@@ -80,10 +85,7 @@ public class ReportJpaDao implements ReportDao {
         final TypedQuery<Long> idsQuery = em.createQuery(
                 "SELECT r.id FROM Report r" + where + " ORDER BY r.createdAt DESC, r.id DESC",
                 Long.class);
-        if (status != null)   idsQuery.setParameter("status", status);
-        if (reason != null)   idsQuery.setParameter("reason", reason);
-        if (fromDate != null) idsQuery.setParameter("fromDateTime", fromDate.atStartOfDay());
-        if (toDate != null)   idsQuery.setParameter("toDateTime", LocalDateTime.of(toDate, LocalTime.MAX));
+        bindFindByCriteriaParams(idsQuery, status, reason, fromDate, toDate, escapedProductQuery, escapedReporterQuery);
         idsQuery.setFirstResult((clampedPage - 1) * pageSize).setMaxResults(pageSize);
         final List<Long> ids = idsQuery.getResultList();
 
@@ -100,6 +102,25 @@ public class ReportJpaDao implements ReportDao {
                 .setParameter("ids", ids)
                 .getResultList();
         return new Page<>(content, clampedPage, pageSize, totalCount);
+    }
+
+    private static String escapeLike(final String raw) {
+        return raw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
+    private static void bindFindByCriteriaParams(final TypedQuery<?> q,
+                                                 final ReportStatus status,
+                                                 final ReportReason reason,
+                                                 final LocalDate fromDate,
+                                                 final LocalDate toDate,
+                                                 final String escapedProductQuery,
+                                                 final String escapedReporterQuery) {
+        if (status != null)                q.setParameter("status", status);
+        if (reason != null)                q.setParameter("reason", reason);
+        if (fromDate != null)              q.setParameter("fromDateTime", fromDate.atStartOfDay());
+        if (toDate != null)                q.setParameter("toDateTime", LocalDateTime.of(toDate, LocalTime.MAX));
+        if (escapedProductQuery != null)   q.setParameter("productQuery",  escapedProductQuery.toLowerCase());
+        if (escapedReporterQuery != null)  q.setParameter("reporterQuery", escapedReporterQuery.toLowerCase());
     }
 
     @Override

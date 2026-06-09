@@ -113,8 +113,8 @@
                             data-bs-target="#profilePhotoModal"
                             aria-label="${photoChangeLabel}">
                         <c:choose>
-                            <c:when test="${not empty loggedUser.profilePicture}">
-                                <c:url var="avatarUrl" value="/images/${loggedUser.profilePicture.id}" />
+                            <c:when test="${loggedUser.profilePictureId != null}">
+                                <c:url var="avatarUrl" value="/images/${loggedUser.profilePictureId}" />
                                 <img src="${avatarUrl}" alt="${photoAltCurrent}" />
                             </c:when>
                             <c:otherwise>
@@ -514,8 +514,8 @@
                 <div class="modal-body">
                     <div class="profile-modal__preview" id="profilePhotoPreview" data-preview-alt="${fn:escapeXml(photoAltPreview)}">
                         <c:choose>
-                            <c:when test="${not empty loggedUser.profilePicture}">
-                                <c:url var="avatarUrlModal" value="/images/${loggedUser.profilePicture.id}" />
+                            <c:when test="${loggedUser.profilePictureId != null}">
+                                <c:url var="avatarUrlModal" value="/images/${loggedUser.profilePictureId}" />
                                 <img src="${avatarUrlModal}" alt="${photoAltModalCurrent}" />
                             </c:when>
                             <c:otherwise>

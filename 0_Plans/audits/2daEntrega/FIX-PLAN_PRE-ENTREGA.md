@@ -190,8 +190,9 @@ Cada fix tiene: **ID**, severidad, link al archivo `:línea`, qué está mal, el
 ### ☑ F-25 · Email logueado a DEBUG (anti-enumeración)
 - [`PasswordResetController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/PasswordResetController.java):43 + [`VerifyEmailController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/VerifyEmailController.java):71 — `LOGGER.debug(...email...)` (prod WARN/INFO mitiga). **Fix:** bajar a `trace`/eliminar; loguear solo `userId`.
 
-### ☐ F-26 · `Image.bytes` no es `@Basic(LAZY)`
+### ☑ F-26 · `Image.bytes` no es `@Basic(LAZY)`
 - [`models/.../Image.java`](../../../models/src/main/java/ar/edu/itba/paw/models/Image.java):20-22 — `@OneToOne(LAZY)` opcional degrada a EAGER → navbar carga bytes del avatar. **Fix:** `@Basic(LAZY)`+bytecode enhancement, o sacar bytes. **Verificar con SQL logs antes.**
+- **HECHO (2026-06-08):** `@Basic(LAZY)` + bytecode enhancement descartado (ver `0_Plans/persistence/plan_image-bytes-lazy.md`). Fix aplicado: campo escalar read-only `@Column(name="profile_picture_id", insertable=false, updatable=false) Long profilePictureId` + getter en `User`. Las 3 vistas que usaban `profilePicture.id` solo para armar URLs migradas a `profilePictureId` (navbar.tag:110, profile/index.jsp:117,518). Cero SELECT a la tabla `images` al renderizar la navbar. models compile PASS.
 
 ### ☑ F-27 · `responseError` no consumido
 - [`RentRequestController.java`](../../../webapp/src/main/java/ar/edu/itba/paw/webapp/controller/RentRequestController.java):138 — flash `responseError` no se renderiza en `manage.jsp`. **Fix:** renderizarlo o devolver vista con `BindingResult`.

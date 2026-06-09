@@ -106,8 +106,8 @@
                                 <span class="navbar-profile__avatar-wrap">
                                     <span class="navbar-profile__avatar">
                                         <c:choose>
-                                            <c:when test="${not empty loggedUser.profilePicture}">
-                                                <c:url var="navbarAvatarUrl" value="/images/${loggedUser.profilePicture.id}" />
+                                            <c:when test="${loggedUser.profilePictureId != null}">
+                                                <c:url var="navbarAvatarUrl" value="/images/${loggedUser.profilePictureId}" />
                                                 <img src="${navbarAvatarUrl}" alt="${navAvatarAlt}" class="navbar-profile__avatar-img" />
                                             </c:when>
                                             <c:otherwise>

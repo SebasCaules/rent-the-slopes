@@ -55,6 +55,10 @@ public class User {
     @JoinColumn(name = "profile_picture_id")
     private Image profilePicture;
 
+    // Read-only FK value — avoids loading the Image entity (and its BLOB) just to build a URL.
+    @Column(name = "profile_picture_id", insertable = false, updatable = false)
+    private Long profilePictureId;
+
     @Column(name = "address", length = 200)
     private String address;
 
@@ -194,6 +198,7 @@ public class User {
     public String getEmail() { return email; }
     public String getPassword() { return password; }
     public Image getProfilePicture() { return profilePicture; }
+    public Long getProfilePictureId() { return profilePictureId; }
     public String getAddress() { return address; }
     public LocalTime getAvailabilityFrom() { return availabilityFrom; }
     public LocalTime getAvailabilityTo() { return availabilityTo; }

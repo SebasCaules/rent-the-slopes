@@ -110,49 +110,67 @@ Sin cambios respecto al `JOIN FETCH a.adminUser` ya existente (la vista renderiz
 **Agregar helper privado `escape(String)`** para escapar `%` y `_`, igual que en
 `ReportJpaDao` / `ProductJpaDao`.
 
-### Fixtures del populator — agregar 2 filas
+### Fixtures del populator — agregar 3 filas
 
-El populator actual solo tiene 3 acciones, todas con el mismo `targetType` distinto (PRODUCT,
-REPORT, USER — una cada uno). Con `PAGE_SIZE = 2` no es posible cubrir la escena
-"segunda página filtrada con total > PAGE_SIZE" sin ≥ 3 matches de un mismo filtro.
+El populator actual tiene 3 acciones, todas con el mismo `targetType` distinto y todas por el mismo
+admin. Son necesarios dos cambios:
+
+1. **Para paginación con filtro**: `targetType = PRODUCT` necesita ≥ 3 matches para cubrir la escena
+   "segunda página filtrada con total > PAGE_SIZE" con `PAGE_SIZE = 2`.
+2. **Para `actorQuery` con filtrado real**: añadir acciones por un segundo admin (usuario 4,
+   `provider2@populator.test`) para que el filtro por actor devuelva un subconjunto, no todos los
+   registros. En el populator el usuario 4 es `ROLE_USER`; el DAO solo almacena la FK a `users` y no
+   valida el rol, así que es válido para tests de persistencia.
 
 **Agregar al bloque `admin_actions` de `populator.sql`:**
 
 ```sql
-(4, 1, 'PRODUCT_REACTIVATED', 'PRODUCT', 14, NULL, '2025-02-10 10:00:00'),
-(5, 1, 'PRODUCT_DELETED',     'PRODUCT', 14, NULL, '2025-04-20 10:00:00');
+(4, 1, 'PRODUCT_REACTIVATED', 'PRODUCT', 14, NULL,  '2025-02-10 10:00:00'),
+(5, 4, 'PRODUCT_DELETED',     'PRODUCT', 16, NULL,  '2025-04-20 10:00:00'),
+(6, 4, 'USER_REACTIVATED',    'USER',     5, NULL,  '2025-05-15 10:00:00');
 ```
 
-Esto da 3 acciones con `targetType = PRODUCT` (ids 1, 4, 5) y un total de 5 acciones.
+- ids 1 y 4 → PRODUCT by `provider1@populator.test` (user 1).
+- ids 5 y 6 → by `provider2@populator.test` (user 4).
+- id 5 es el tercer PRODUCT necesario para paginación filtrada.
+
 Mantener `ALTER TABLE admin_actions ALTER COLUMN id RESTART WITH 100;` ya presente.
 
-**Dataset resultante (5 acciones, orden newest-first por created_at DESC, id DESC):**
+**Dataset resultante (6 acciones, orden newest-first por created_at DESC, id DESC):**
 
-| id | actionType | targetType | createdAt |
-|---|---|---|---|
-| 3 | USER_DEMOTED | USER | 2025-06-01 |
-| 5 | PRODUCT_DELETED | PRODUCT | 2025-04-20 |
-| 2 | REPORT_RESOLVED | REPORT | 2025-03-02 |
-| 4 | PRODUCT_REACTIVATED | PRODUCT | 2025-02-10 |
-| 1 | PRODUCT_PAUSED | PRODUCT | 2025-01-15 |
-
-Todos tienen `admin_user_id = 1` (email `provider1@populator.test`).
+| id | actionType | targetType | admin_user_id | actor email | createdAt |
+|---|---|---|---|---|---|
+| 3 | USER_DEMOTED | USER | 1 | provider1@populator.test | 2025-06-01 |
+| 6 | USER_REACTIVATED | USER | 4 | provider2@populator.test | 2025-05-15 |
+| 5 | PRODUCT_DELETED | PRODUCT | 4 | provider2@populator.test | 2025-04-20 |
+| 2 | REPORT_RESOLVED | REPORT | 1 | provider1@populator.test | 2025-03-02 |
+| 4 | PRODUCT_REACTIVATED | PRODUCT | 1 | provider1@populator.test | 2025-02-10 |
+| 1 | PRODUCT_PAUSED | PRODUCT | 1 | provider1@populator.test | 2025-01-15 |
 
 ### Tests (`AdminActionJpaDaoTest`)
 
 #### Constantes nuevas y actualizadas
 
 ```java
-// Actualizar de 3L a 5L
-private static final long TOTAL_ACTIONS = 5L;
+// Actualizar de 3L a 6L
+private static final long TOTAL_ACTIONS = 6L;
 
 // Nuevas constantes de IDs
-private static final Long POPULATOR_PRODUCT_REACTIVATED_ACTION_ID = 4L;
-private static final Long POPULATOR_PRODUCT_DELETED_ACTION_ID     = 5L;
+private static final Long ACTION_ID_PRODUCT_REACTIVATED = 4L;  // user 1, 2025-02-10
+private static final Long ACTION_ID_PRODUCT_DELETED     = 5L;  // user 4, 2025-04-20
+private static final Long ACTION_ID_USER_REACTIVATED    = 6L;  // user 4, 2025-05-15
 
-// Filtros
-private static final long TOTAL_PRODUCT_ACTIONS = 3L;
-private static final String ACTOR_QUERY_PROVIDER1   = "PROVIDER1";  // uppercase, parcial
+// Segundo admin (user_id=4 en populator, email provider2@populator.test)
+private static final Long SECOND_ADMIN_USER_ID = 4L;
+
+// Conteos por subconjunto
+private static final long TOTAL_PRODUCT_ACTIONS  = 3L;  // ids 1, 4, 5
+private static final long TOTAL_PROVIDER1_ACTIONS = 4L; // ids 1, 2, 3, 4
+private static final long TOTAL_PROVIDER2_ACTIONS = 2L; // ids 5, 6
+
+// actorQuery
+private static final String ACTOR_QUERY_PROVIDER1    = "PROVIDER1";  // uppercase → testa case-insensitive
+private static final String ACTOR_QUERY_PROVIDER2    = "provider2";  // lowercase → testa parcialidad
 private static final String ACTOR_QUERY_BLANK        = "   ";
 private static final String UNMATCHED_ACTOR_QUERY    = "[UNMATCHED_QUERY]";
 ```
@@ -161,22 +179,24 @@ private static final String UNMATCHED_ACTOR_QUERY    = "[UNMATCHED_QUERY]";
 
 Renombrar la llamada `adminActionDao.findAll(pageNumber, PAGE_SIZE)` por
 `adminActionDao.findByCriteria(AdminActionCriteria.builder().pageNumber(pageNumber).pageSize(PAGE_SIZE).build())`.
-Actualizar los valores esperados para reflejar el nuevo dataset de 5 acciones:
+Actualizar los valores esperados para el nuevo dataset de 6 acciones
+(6 acciones, ceil(6/2)=3 páginas, orden: 3, 6, 5, 2, 4, 1):
 
 1. **`testFindByCriteriaWhenFirstPageNoFilterReturnsContent`**
-   pageNumber=1 → expectedIds=`[3, 5]`, totalCount=5.
+   pageNumber=1 → expectedIds=`[3, 6]`, totalCount=6.
 
 2. **`testFindByCriteriaWhenSecondPageNoFilterReturnsContent`**
-   pageNumber=2 → expectedIds=`[2, 4]`, totalCount=5.
+   pageNumber=2 → expectedIds=`[5, 2]`, totalCount=6.
 
 3. **`testFindByCriteriaWhenOutOfRangePageClampsToLastPage`**
-   pageNumber=10 → clamps a la última página (ceil(5/2)=3) → expectedIds=`[1]`, totalCount=5.
+   pageNumber=10 → clamps a la última página (ceil(6/2)=3) → expectedIds=`[4, 1]`, totalCount=6.
 
 #### Tests nuevos para filtros de enum y fecha
 
+Los 3 PRODUCT actions ordenados newest-first: id=5 (2025-04-20), id=4 (2025-02-10), id=1 (2025-01-15).
+
 4. **`testFindByCriteriaWhenTargetTypeFilterFirstPageReturnsContent`**
-   `targetType=PRODUCT` → 3 matches (ids 5, 4, 1 ordered DESC).
-   pageNumber=1 → expectedIds=`[5, 4]`, totalCount=3.
+   `targetType=PRODUCT`, pageNumber=1 → expectedIds=`[5, 4]`, totalCount=3.
 
 5. **`testFindByCriteriaWhenTargetTypeFilterSecondPageReturnsContent`**
    `targetType=PRODUCT`, pageNumber=2 → expectedIds=`[1]`, totalCount=3.
@@ -185,40 +205,55 @@ Actualizar los valores esperados para reflejar el nuevo dataset de 5 acciones:
    `targetType=PRODUCT`, pageNumber=10 → clamps a página 2 → expectedIds=`[1]`, totalCount=3.
 
 7. **`testFindByCriteriaWhenActionTypeFilterNoMatchReturnsEmptyPage`**
-   `actionType=USER_REACTIVATED` (ningún row tiene ese tipo) → totalCount=0, contenido vacío.
+   `actionType=PRODUCT_PAUSED` ya existe, pero `actionType=USER_BANNED` no tiene ningún row →
+   totalCount=0, contenido vacío.
 
 8. **`testFindByCriteriaWhenDateRangeFilterMatchesReturnsContent`**
-   `fromDate=2025-03-01, toDate=2025-06-30` → matches: id=3 (2025-06-01), id=5 (2025-04-20),
-   id=2 (2025-03-02) → totalCount=3, page 1 expectedIds=`[3, 5]`.
+   `fromDate=2025-03-01, toDate=2025-06-30` → matches: id=3 (2025-06-01), id=6 (2025-05-15),
+   id=5 (2025-04-20), id=2 (2025-03-02) → totalCount=4, page 1 expectedIds=`[3, 6]`.
 
 9. **`testFindByCriteriaWhenDateRangeFilterNoMatchReturnsEmptyPage`**
    `fromDate=2024-01-01, toDate=2024-12-31` → ninguna acción en 2024 → totalCount=0, vacío.
 
-10. **`testFindByCriteriaWhenCombinedFilterMatchesReturnsIntersection`**
+10. **`testFindByCriteriaWhenTargetTypeAndDateRangeFilterBothMatchReturnsIntersection`**
     `targetType=PRODUCT` + `fromDate=2025-03-01, toDate=2025-06-30`
-    → intersección: solo id=5 (PRODUCT, 2025-04-20) → totalCount=1, expectedIds=`[5]`.
+    → intersección: solo id=5 (PRODUCT, provider2, 2025-04-20) → totalCount=1, expectedIds=`[5]`.
 
 #### Tests nuevos para `actorQuery`
 
-Nota: todos los rows del populator comparten `admin_user_id=1` (email `provider1@populator.test`),
-por lo que el test positivo devuelve todos los registros (valida que la cláusula LIKE funciona)
-mientras el negativo confirma que el escape y la no-coincidencia se comportan correctamente.
+Con dos actores distintos en el populator, los tests validan filtrado real por subconjunto:
+- `PROVIDER1` (uppercase) → 4 acciones (ids 1, 2, 3, 4) — prueba case-insensitivity.
+- `provider2` (lowercase) → 2 acciones (ids 5, 6) — prueba que el filtro devuelve un subconjunto.
+
+Los 4 actions de provider1 ordenados newest-first: 3, 2, 4, 1.
+Los 2 actions de provider2 ordenados newest-first: 6, 5.
 
 11. **`testFindByCriteriaWhenActorQueryMatchesReturnsMatchingActions`**
     `actorQuery="PROVIDER1"` (uppercase, parcial) → coincide con `provider1@populator.test` →
-    totalCount=5, page 1 expectedIds=`[3, 5]`.
+    totalCount=4, page 1 expectedIds=`[3, 2]`.
 
-12. **`testFindByCriteriaWhenActorQueryNoMatchReturnsEmptyPage`**
+12. **`testFindByCriteriaWhenActorQueryMatchesSubsetReturnsMatchingSubset`**
+    `actorQuery="provider2"` (lowercase, parcial) → coincide con `provider2@populator.test` →
+    totalCount=2, expectedIds=`[6, 5]`.
+
+13. **`testFindByCriteriaWhenActorQueryNoMatchReturnsEmptyPage`**
     `actorQuery="[UNMATCHED_QUERY]"` → totalCount=0, vacío.
 
-13. **`testFindByCriteriaWhenActorQueryIsBlankIsTreatedAsNoFilter`**
-    `actorQuery="   "` → sin filtro → totalCount=5.
+14. **`testFindByCriteriaWhenActorQueryIsBlankIsTreatedAsNoFilter`**
+    `actorQuery="   "` → sin filtro → totalCount=6.
 
-14. **`testFindByCriteriaWhenActorQueryIsPercentReturnsEmptyPage`**
+15. **`testFindByCriteriaWhenActorQueryIsPercentReturnsEmptyPage`**
     `actorQuery="%"` → escapado como literal → ningún email contiene `%` → totalCount=0, vacío.
 
-15. **`testFindByCriteriaWhenActorQueryIsUnderscoreReturnsEmptyPage`**
+16. **`testFindByCriteriaWhenActorQueryIsUnderscoreReturnsEmptyPage`**
     `actorQuery="_"` → escapado → ningún email contiene `_` → totalCount=0, vacío.
+
+#### Test de combinación actorQuery + targetType
+
+17. **`testFindByCriteriaWhenActorQueryAndTargetTypeFilterBothMatchReturnsIntersection`**
+    `actorQuery="provider1"` + `targetType=PRODUCT`
+    → PRODUCT actions by user 1: ids 4 (2025-02-10) y 1 (2025-01-15)
+    → totalCount=2, expectedIds=`[4, 1]`.
 
 ---
 

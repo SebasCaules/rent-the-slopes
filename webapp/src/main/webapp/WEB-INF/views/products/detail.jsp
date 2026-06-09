@@ -486,7 +486,8 @@
 <c:if test="${not isOwner and not historical}">
     <paw:modal productTitle="${publication.title}" productId="${publication.id}" blockedDates="${blockedDatesJson}"
                priceAmount="${publication.effectivePrice.amount}" currencySymbol="${publication.effectivePrice.currency.symbol}"
-               defaultPrice="${publication.defaultPrice.amount}" specialPricesJson="${specialPricesJson}" />
+               defaultPrice="${publication.defaultPrice.amount}" specialPricesJson="${specialPricesJson}"
+               pickupSpots="${pickupSpots}" />
 </c:if>
 
 <c:choose>

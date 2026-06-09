@@ -95,6 +95,7 @@ public class RentJpaDaoTest {
     private static final double STATS_EXPECTED_AVG_DURATION = 7.0;
     private static final Long POPULATOR_BLOCK_ID = 1L;
     private static final Long POPULATOR_RENT_ID = 1L;
+    private static final Long POPULATOR_PICKUP_SPOT_ID = 1L;
     private static final Long NON_EXISTENT_PROVIDER_ID = 99999L;
     private static final Long POPULATOR_IMAGE_ID = 4L;
 
@@ -120,12 +121,13 @@ public class RentJpaDaoTest {
         final Long productId = POPULATOR_PRODUCT_ID;
         final Long blockId = POPULATOR_BLOCK_ID;
         final Long renterId = POPULATOR_RENTER_A_ID;
+        final Long pickupSpotId = POPULATOR_PICKUP_SPOT_ID;
 
         final PaymentPreference paymentPreference = PaymentPreference.BOTH;
 
         // 2. Exercise
         final Rent result = rentDao.createRent(productId, blockId, renterId, DEFAULT_TOTAL, DEFAULT_CURRENCY,
-                paymentPreference);
+                paymentPreference, pickupSpotId);
         em.flush();
 
         // 3. Assert
@@ -137,6 +139,8 @@ public class RentJpaDaoTest {
         Assertions.assertEquals(0, DEFAULT_TOTAL.compareTo(result.getTotalPrice()));
         Assertions.assertEquals(DEFAULT_CURRENCY, result.getCurrency());
         Assertions.assertEquals(paymentPreference, result.getPaymentPreference());
+        Assertions.assertNotNull(result.getSelectedPickupSpot());
+        Assertions.assertEquals(pickupSpotId, result.getSelectedPickupSpot().getId());
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
                 "id = " + result.getId()
                         + " AND product_id = " + productId
@@ -146,7 +150,8 @@ public class RentJpaDaoTest {
                         + " AND total_price = " + DEFAULT_TOTAL
                         + " AND currency = " + sqlString(DEFAULT_CURRENCY.name())
                         + " AND payment_method = " + sqlString(PaymentMethod.UPLOAD.name())
-                        + " AND payment_preference = " + sqlString(paymentPreference.name())));
+                        + " AND payment_preference = " + sqlString(paymentPreference.name())
+                        + " AND pickup_spot_id = " + pickupSpotId));
     }
 
     @Test
@@ -463,10 +468,11 @@ public class RentJpaDaoTest {
         final Long productId = POPULATOR_PRODUCT_ID;
         final Long blockId = POPULATOR_BLOCK_ID;
         final Long renterId = POPULATOR_RENTER_A_ID;
+        final Long pickupSpotId = POPULATOR_PICKUP_SPOT_ID;
 
         // 2. Exercise
         final Rent result = rentDao.createRent(productId, blockId, renterId, DEFAULT_TOTAL, DEFAULT_CURRENCY,
-                PaymentPreference.BANK_TRANSFER);
+                PaymentPreference.BANK_TRANSFER, pickupSpotId);
         em.flush();
 
         // 3. Assert
@@ -474,7 +480,8 @@ public class RentJpaDaoTest {
         Assertions.assertEquals(PaymentMethod.UPLOAD, result.getPaymentMethod());
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
                 "id = " + result.getId()
-                        + " AND payment_method = " + sqlString(PaymentMethod.UPLOAD.name())));
+                        + " AND payment_method = " + sqlString(PaymentMethod.UPLOAD.name())
+                        + " AND pickup_spot_id = " + pickupSpotId));
     }
 
     @Test

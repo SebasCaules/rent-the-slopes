@@ -21,7 +21,8 @@ import java.util.Optional;
 import java.util.Set;
 
 public interface RentService {
-    Rent createRent(final LocalDate startDate, final LocalDate endDate, final Long productId, final Long renterId);
+    Rent createRent(final LocalDate startDate, final LocalDate endDate,
+                    final Long productId, final Long renterId, final Long pickupSpotId);
     boolean hasConflictingRent(final Long productId, final LocalDate startDate, final LocalDate endDate);
     /** Returns the rent by ID; empty if not found. Access control is handled by the security layer. */
     Optional<Rent> findById(final Long id);

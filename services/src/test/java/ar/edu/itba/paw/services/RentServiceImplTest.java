@@ -138,6 +138,7 @@ public class RentServiceImplTest {
         // 1. Arrange
         final LocalDate startDate = LocalDate.of(2026, 5, 1);
         final LocalDate endDate = LocalDate.of(2026, 5, 10);
+        final Long pickupSpotId = 1L;
         final Product product = productWithProvider(1L, 2L);
         final Block block = new Block(2L, startDate, endDate, product);
         final Long renterId = 3L;
@@ -149,20 +150,21 @@ public class RentServiceImplTest {
         Mockito.when(created.getRenter()).thenReturn(renter);
         // C-01: createRent now resolves the product up front to validate ACTIVE status + provider enabled.
         Mockito.when(productService.getProductByIdForUpdate(1L)).thenReturn(product);
-        Mockito.when(productPickupSpotService.findOfferedByProductId(1L))
-                .thenReturn(List.of(Mockito.mock(PickupSpot.class)));
+        final PickupSpot offeredSpot = Mockito.mock(PickupSpot.class);
+        Mockito.when(offeredSpot.getId()).thenReturn(pickupSpotId);
+        Mockito.when(productPickupSpotService.findOfferedByProductId(1L)).thenReturn(List.of(offeredSpot));
         Mockito.when(productService.computeRentPrice(1L, startDate, endDate))
                 .thenReturn(new RentPriceResult(BigDecimal.valueOf(500), Currency.ARS));
         Mockito.when(blockService.createBlock(startDate, endDate, 1L)).thenReturn(block);
         Mockito.when(rentDao.createRent(Mockito.eq(1L), Mockito.eq(2L), Mockito.eq(renterId),
                 Mockito.eq(BigDecimal.valueOf(500)), Mockito.eq(Currency.ARS),
-                Mockito.eq(PaymentPreference.BOTH)))
+                Mockito.eq(PaymentPreference.BOTH), Mockito.eq(pickupSpotId)))
                 .thenReturn(created);
         Mockito.when(rentDao.findById(100L)).thenReturn(Optional.of(created));
         Mockito.when(userService.findById(2L)).thenReturn(Optional.of(provider));
 
         // 2. Exercise
-        final Rent result = rentService.createRent(startDate, endDate, 1L, renterId);
+        final Rent result = rentService.createRent(startDate, endDate, 1L, renterId, pickupSpotId);
 
         // 3. Assert
         Assertions.assertNotNull(result);
@@ -175,13 +177,14 @@ public class RentServiceImplTest {
         final LocalDate startDate = LocalDate.of(2026, 5, 1);
         final LocalDate endDate = LocalDate.of(2026, 5, 10);
         final Long renterId = 3L;
+        final Long pickupSpotId = 1L;
         final Product product = productWithProvider(1L, 2L);
         Mockito.when(productService.getProductByIdForUpdate(1L)).thenReturn(product);
         Mockito.when(productPickupSpotService.findOfferedByProductId(1L)).thenReturn(List.of());
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ConflictException.class,
-                () -> rentService.createRent(startDate, endDate, 1L, renterId));
+                () -> rentService.createRent(startDate, endDate, 1L, renterId, pickupSpotId));
     }
 
     @Test
@@ -189,18 +192,20 @@ public class RentServiceImplTest {
         // 1. Arrange
         final LocalDate startDate = LocalDate.of(2026, 5, 1);
         final LocalDate endDate = LocalDate.of(2026, 5, 10);
+        final Long pickupSpotId = 1L;
         final Product product = productWithProvider(1L, 2L);
         final Long renterId = 3L;
         // C-01: createRent now resolves the product before computing price.
         Mockito.when(productService.getProductByIdForUpdate(1L)).thenReturn(product);
-        Mockito.when(productPickupSpotService.findOfferedByProductId(1L))
-                .thenReturn(List.of(Mockito.mock(PickupSpot.class)));
+        final PickupSpot offeredSpot = Mockito.mock(PickupSpot.class);
+        Mockito.when(offeredSpot.getId()).thenReturn(pickupSpotId);
+        Mockito.when(productPickupSpotService.findOfferedByProductId(1L)).thenReturn(List.of(offeredSpot));
         Mockito.when(productService.computeRentPrice(1L, startDate, endDate))
                 .thenThrow(new NoPriceForRentRangeException(1L, startDate, endDate));
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(NoPriceForRentRangeException.class,
-                () -> rentService.createRent(startDate, endDate, 1L, renterId));
+                () -> rentService.createRent(startDate, endDate, 1L, renterId, pickupSpotId));
     }
 
     @Test
@@ -209,6 +214,7 @@ public class RentServiceImplTest {
         final LocalDate startDate = LocalDate.of(2026, 5, 1);
         final LocalDate endDate = LocalDate.of(2026, 5, 10);
         final Long renterId = 3L;
+        final Long pickupSpotId = 1L;
         final User disabledProvider = User.withCredentials(2L, "[N]", "[S]", "provider@test.com", "[P]", null);
         disabledProvider.deactivate(null, "[REASON]", LocalDateTime.now(), ar.edu.itba.paw.models.enums.DeactivationSource.ADMIN);
         final Product product = new Product(1L, disabledProvider, "[TITLE]", "[DESC]",
@@ -219,7 +225,7 @@ public class RentServiceImplTest {
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ar.edu.itba.paw.services.exceptions.ConflictException.class,
-                () -> rentService.createRent(startDate, endDate, 1L, renterId));
+                () -> rentService.createRent(startDate, endDate, 1L, renterId, pickupSpotId));
     }
 
     @Test
@@ -228,6 +234,7 @@ public class RentServiceImplTest {
         final LocalDate startDate = LocalDate.of(2026, 5, 1);
         final LocalDate endDate = LocalDate.of(2026, 5, 10);
         final Long renterId = 3L;
+        final Long pickupSpotId = 1L;
         final User provider = userWithId(2L);
         final Product pausedProduct = new Product(1L, provider, "[TITLE]", "[DESC]",
                 new Location("[LOC]", "[REGION]", "[SLUG]", LOCATION_REQUESTED_AT), Condition.NEW, null, "[BRAND]",
@@ -237,7 +244,7 @@ public class RentServiceImplTest {
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ar.edu.itba.paw.services.exceptions.ConflictException.class,
-                () -> rentService.createRent(startDate, endDate, 1L, renterId));
+                () -> rentService.createRent(startDate, endDate, 1L, renterId, pickupSpotId));
     }
 
     @Test
@@ -247,15 +254,35 @@ public class RentServiceImplTest {
         final LocalDate startDate = LocalDate.of(2026, 5, 1);
         final LocalDate endDate = LocalDate.of(2026, 5, 10);
         final Long renterId = 3L;
+        final Long pickupSpotId = 1L;
         final Product product = productWithProvider(1L, 2L);
         Mockito.when(productService.getProductByIdForUpdate(1L)).thenReturn(product);
-        Mockito.when(productPickupSpotService.findOfferedByProductId(1L))
-                .thenReturn(List.of(Mockito.mock(PickupSpot.class)));
+        final PickupSpot offeredSpot = Mockito.mock(PickupSpot.class);
+        Mockito.when(offeredSpot.getId()).thenReturn(pickupSpotId);
+        Mockito.when(productPickupSpotService.findOfferedByProductId(1L)).thenReturn(List.of(offeredSpot));
         Mockito.when(rentDao.hasConflictingRent(1L, startDate, endDate)).thenReturn(true);
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ConflictException.class,
-                () -> rentService.createRent(startDate, endDate, 1L, renterId));
+                () -> rentService.createRent(startDate, endDate, 1L, renterId, pickupSpotId));
+    }
+
+    @Test
+    public void testCreateRentWhenPickupSpotNotOfferedByProductThrowsConflict() {
+        // 1. Arrange — the product offers spot id=2 only, but the renter requests spot id=1.
+        final LocalDate startDate = LocalDate.of(2026, 5, 1);
+        final LocalDate endDate = LocalDate.of(2026, 5, 10);
+        final Long renterId = 3L;
+        final Long requestedSpotId = 1L;
+        final Product product = productWithProvider(1L, 2L);
+        Mockito.when(productService.getProductByIdForUpdate(1L)).thenReturn(product);
+        final PickupSpot offeredSpot = Mockito.mock(PickupSpot.class);
+        Mockito.when(offeredSpot.getId()).thenReturn(2L);
+        Mockito.when(productPickupSpotService.findOfferedByProductId(1L)).thenReturn(List.of(offeredSpot));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ConflictException.class,
+                () -> rentService.createRent(startDate, endDate, 1L, renterId, requestedSpotId));
     }
 
     // ===== hasConflictingRent =====

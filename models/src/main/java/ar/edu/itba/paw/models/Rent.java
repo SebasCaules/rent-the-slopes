@@ -74,11 +74,17 @@ public class Rent {
     @Column(name = "payment_preference", nullable = false, length = 16)
     private PaymentPreference paymentPreference;
 
+    // Snapshot of the pickup spot the renter chose at booking time. Nullable: old rents pre-date this field.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "pickup_spot_id")
+    private PickupSpot selectedPickupSpot;
+
     protected Rent() {}
 
     public Rent(final Product product, final Block block, final User renter,
                 final BigDecimal totalPrice, final Currency currency,
-                final PaymentPreference paymentPreference) {
+                final PaymentPreference paymentPreference,
+                final PickupSpot selectedPickupSpot) {
         this.product = product;
         this.block = block;
         this.renter = renter;
@@ -89,6 +95,7 @@ public class Rent {
         this.currency = currency;
         this.paymentMethod = PaymentMethod.UPLOAD;
         this.paymentPreference = paymentPreference;
+        this.selectedPickupSpot = selectedPickupSpot;
     }
 
     public Long getId() { return id; }
@@ -104,6 +111,7 @@ public class Rent {
     public Currency getCurrency() { return currency; }
     public PaymentPreference getPaymentPreference() { return paymentPreference; }
     public PaymentMethod getPaymentMethod() { return paymentMethod; }
+    public PickupSpot getSelectedPickupSpot() { return selectedPickupSpot; }
 
     @Override
     public boolean equals(final Object o) {

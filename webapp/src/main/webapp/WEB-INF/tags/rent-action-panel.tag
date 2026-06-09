@@ -17,7 +17,7 @@
 <%@ attribute name="responded"      required="false" type="java.lang.String" %>
 <%@ attribute name="providerCbu"    required="false" type="java.lang.String" %>
 <%@ attribute name="providerEmail"  required="false" type="java.lang.String" %>
-<%@ attribute name="pickupSpots" required="false" type="java.util.List" %>
+<%@ attribute name="selectedPickupSpot" required="false" type="ar.edu.itba.paw.models.PickupSpot" %>
 <%@ attribute name="canReview"           required="false" type="java.lang.Boolean" %>
 <%@ attribute name="returnDueDate"       required="false" type="java.lang.String" %>
 <%@ attribute name="canInitiateReturn"   required="false" type="java.lang.Boolean" %>
@@ -93,6 +93,7 @@
                         </div>
                     </div>
                 </div>
+                <paw:selected-pickup-spot selectedPickupSpot="${selectedPickupSpot}"/>
                 <div class="d-flex justify-content-center mt-3">
                     <spring:message code="manage.action.cancel"          var="cancelText"/>
                     <spring:message code="manage.confirm.cancel.message" var="confirmCancelMsg"/>
@@ -203,6 +204,7 @@
                         </div>
                     </div>
                 </c:if>
+                <paw:selected-pickup-spot selectedPickupSpot="${selectedPickupSpot}"/>
                 <div class="d-flex justify-content-center gap-3">
                     <spring:message code="manage.action.cancelPayment"          var="cancelPaymentText"/>
                     <spring:message code="manage.action.acceptPayment"          var="acceptPaymentText"/>
@@ -235,6 +237,7 @@
                         <p class="status-card__body mb-0"><spring:message code="manage.provider.status.payment_accepted.body"/></p>
                     </div>
                 </div>
+                <paw:selected-pickup-spot selectedPickupSpot="${selectedPickupSpot}"/>
             </c:when>
 
             <%-- RETURN_PENDING: provider confirma recepción del producto --%>
@@ -245,6 +248,7 @@
                 <p class="text-center mb-3 manage-action__info">
                     <spring:message code="manage.provider.status.return_pending.body"/>
                 </p>
+                <paw:selected-pickup-spot selectedPickupSpot="${selectedPickupSpot}"/>
                 <spring:message code="manage.action.confirmReturn"          var="confirmReturnText"/>
                 <spring:message code="manage.confirm.confirmReturn.message" var="confirmReturnMsg"/>
                 <spring:message code="manage.confirm.confirmReturn.cta"     var="ctaConfirmReturn"/>
@@ -336,6 +340,8 @@
                 <p class="text-center fw-semibold mb-1">
                     <spring:message code="manage.renter.status.approved.title"/>
                 </p>
+
+                <paw:selected-pickup-spot selectedPickupSpot="${selectedPickupSpot}"/>
 
                 <%-- Shared cancel wiring (declared once; the button is rendered once at the bottom). --%>
                 <spring:message code="manage.action.cancel"          var="cancelText"/>
@@ -524,6 +530,7 @@
                         </p>
                     </div>
                 </div>
+                <paw:selected-pickup-spot selectedPickupSpot="${selectedPickupSpot}"/>
             </c:when>
 
             <%-- PAYMENT_ACCEPTED: renter tiene el producto, muestra fecha de devolución --%>
@@ -543,6 +550,7 @@
                         </p>
                     </c:otherwise>
                 </c:choose>
+                <paw:selected-pickup-spot selectedPickupSpot="${selectedPickupSpot}"/>
                 <spring:message code="manage.action.initiateReturn"          var="initiateReturnText"/>
                 <spring:message code="manage.confirm.initiateReturn.message" var="confirmInitiateReturnMsg"/>
                 <spring:message code="manage.confirm.initiateReturn.cta"     var="ctaInitiateReturn"/>
@@ -576,6 +584,7 @@
                         <p class="status-card__body mb-0"><spring:message code="manage.renter.status.return_pending.body"/></p>
                     </div>
                 </div>
+                <paw:selected-pickup-spot selectedPickupSpot="${selectedPickupSpot}"/>
             </c:when>
 
             <%-- Terminal states --%>
@@ -592,32 +601,8 @@
                                         <p class="status-card__body mb-0"><spring:message code="manage.status.payment_accepted.body"/></p>
                                     </div>
                                 </div>
-                                <c:if test="${not empty pickupSpots}">
-                                    <spring:message code="product.pickupSpots.label" var="spotsLabel"/>
-                                    <div class="product-pickup-spots w-100">
-                                        <span class="product-pickup-spots__label"><c:out value="${spotsLabel}"/></span>
-                                        <ul class="product-pickup-spots__list">
-                                            <c:forEach var="spot" items="${pickupSpots}">
-                                                <li class="product-attribute product-pickup-spot">
-                                                    <span class="product-attribute__icon" aria-hidden="true">
-                                                        <i class="bi bi-geo-alt-fill"></i>
-                                                    </span>
-                                                    <span class="product-attribute__text">
-                                                        <span class="product-attribute__value"><c:out value="${spot.description}"/></span>
-                                                        <span class="product-attribute__label product-pickup-spot__schedule">
-                                                            <i class="bi bi-clock" aria-hidden="true"></i>
-                                                            <spring:message code="product.pickupSpots.schedule">
-                                                                <spring:argument value="${spot.availabilityFrom}"/>
-                                                                <spring:argument value="${spot.availabilityTo}"/>
-                                                            </spring:message>
-                                                        </span>
-                                                    </span>
-                                                </li>
-                                            </c:forEach>
-                                        </ul>
-                                    </div>
-                                </c:if>
-                                <c:if test="${empty pickupSpots}">
+                                <paw:selected-pickup-spot selectedPickupSpot="${selectedPickupSpot}"/>
+                                <c:if test="${empty selectedPickupSpot}">
                                     <div class="status-card status-card--approved status-card--stack w-100">
                                         <div class="status-card__icon"><i class="bi bi-envelope-fill"></i></div>
                                         <p class="status-card__title mb-0">

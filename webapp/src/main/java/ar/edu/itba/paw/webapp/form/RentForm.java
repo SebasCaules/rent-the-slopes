@@ -32,12 +32,17 @@ public class RentForm implements DateRange {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate endDate;
 
+    @NotNull
+    private Long pickupSpotId;
+
     public Long getProductId() { return productId; }
     public void setProductId(final Long productId) { this.productId = productId; }
     public LocalDate getStartDate() { return startDate; }
     public void setStartDate(final LocalDate startDate) { this.startDate = startDate; }
     public LocalDate getEndDate() { return endDate; }
     public void setEndDate(final LocalDate endDate) { this.endDate = endDate; }
+    public Long getPickupSpotId() { return pickupSpotId; }
+    public void setPickupSpotId(final Long pickupSpotId) { this.pickupSpotId = pickupSpotId; }
 
     @Override public LocalDate getRangeFrom() { return startDate; }
     @Override public LocalDate getRangeTo() { return endDate; }

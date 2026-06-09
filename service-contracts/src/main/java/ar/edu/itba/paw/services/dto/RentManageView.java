@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.services.dto;
 
+import ar.edu.itba.paw.models.PickupSpot;
 import ar.edu.itba.paw.models.Price;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.enums.PaymentMethod;
@@ -48,6 +49,9 @@ public final class RentManageView {
     private final List<ProgressNodeState> progressNodes;
     private final List<Boolean> progressConnectors;
 
+    // The pickup spot the renter chose at booking time. Null for rents created before V57.
+    private final PickupSpot selectedPickupSpot;
+
     public RentManageView(final Long rentId,
                           final RentStatus rentStatus,
                           final Long paymentImageId,
@@ -70,7 +74,8 @@ public final class RentManageView {
                           final String pricePerDay,
                           final String totalPrice,
                           final List<ProgressNodeState> progressNodes,
-                          final List<Boolean> progressConnectors) {
+                          final List<Boolean> progressConnectors,
+                          final PickupSpot selectedPickupSpot) {
         this.rentId = rentId;
         this.rentStatus = rentStatus;
         this.paymentImageId = paymentImageId;
@@ -96,6 +101,7 @@ public final class RentManageView {
                 ? Collections.emptyList() : Collections.unmodifiableList(progressNodes);
         this.progressConnectors = progressConnectors == null
                 ? Collections.emptyList() : Collections.unmodifiableList(progressConnectors);
+        this.selectedPickupSpot = selectedPickupSpot;
     }
 
     public Long getRentId() { return rentId; }
@@ -142,4 +148,5 @@ public final class RentManageView {
     public List<ProgressNodeState> getProgressNodes() { return progressNodes; }
     public List<Boolean> getProgressConnectors() { return progressConnectors; }
     public boolean isHistorical() { return rentStatus.isFinal(); }
+    public PickupSpot getSelectedPickupSpot() { return selectedPickupSpot; }
 }

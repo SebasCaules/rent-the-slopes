@@ -21,7 +21,8 @@ import java.util.Set;
 public interface RentDao { // Jose
     Rent createRent(final Long productId, final Long blockId, final Long renterId,
                     final BigDecimal totalPrice, final Currency currency,
-                    final PaymentPreference paymentPreference);
+                    final PaymentPreference paymentPreference,
+                    final Long pickupSpotId);
     boolean hasConflictingRent(final Long productId, final LocalDate startDate, final LocalDate endDate);
 
     /** True iff the provider has at least one not-yet-settled rent whose snapshot offers bank transfer

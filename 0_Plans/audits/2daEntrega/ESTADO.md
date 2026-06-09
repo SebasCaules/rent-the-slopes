@@ -1,7 +1,8 @@
 # AUDIT GENERAL — Estado de la 2da Entrega
 
 > **Proyecto:** Rent The Slopes · `paw-2026a-10` · branch `main`
-> **Última actualización:** 2026-06-07
+> **Última actualización:** 2026-06-09
+> **V6 (2026-06-09) →** [`V6/TODO_2daEntrega.md`](V6/TODO_2daEntrega.md): verificó los 81 ítems del [`FIX-PLAN`](FIX-PLAN_PRE-ENTREGA.md) (52 OK · 26 abiertos · 3 ya-resueltos `F-02/F-06/F-17` cerrables · **0 falsos-cierres, 0 parciales**) y corrió una auditoría independiente nueva → **47 hallazgos** (1 ALTO: `POST /products/{id}/status` acepta estado de destino arbitrario sin whitelist; 22 medios; 24 bajos). Build verde (852 tests). El detalle accionable vive en ese dictamen.
 > **Veredicto:** sistema funcional. Pasada V5 (Qwen, 6 archivos): B-02/B-03/B-05/B-11 cerrados (stale); +1 ALTO nuevo (A-PMG-01 IDOR imágenes), +6 MEDIOs nuevos, +7 BAJOs nuevos. El único crítico (C-01) ya está cerrado. Los 4 hallazgos de `vertical-REVIEWS` V5 también cerrados (ver §4).
 
 Este documento es la **fuente única** del estado de la 2da entrega: qué falta arreglar y qué ya se cerró. Consolida las 4 pasadas de auditoría (V1–V4), ahora archivadas en [`archive/`](archive/). Para el detalle forense de cada hallazgo, los links de la columna **Detalle** apuntan al dictamen de versión correspondiente en `archive/`.

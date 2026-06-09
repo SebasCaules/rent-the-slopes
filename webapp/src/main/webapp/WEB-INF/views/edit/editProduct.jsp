@@ -55,8 +55,9 @@
                         <spring:message code="edit.section.currentPhotos"     var="currentPhotosTitle"/>
                         <spring:message code="edit.section.currentPhotos.desc" var="currentPhotosDesc"/>
                         <paw:form-section title="${currentPhotosTitle}" description="${currentPhotosDesc}">
+                            <c:url value="/images/" var="imagesBaseUrl"/>
                             <div id="edit-image-gallery" class="image-preview-grid"
-                                 data-context-path="${pageContext.request.contextPath}"
+                                 data-images-base-url="${imagesBaseUrl}"
                                  data-image-ids="<c:out value='${imageIdsJson}'/>"></div>
                             <%-- Los hidden inputs se sincronizan por JS --%>
                             <div id="existing-image-inputs"></div>

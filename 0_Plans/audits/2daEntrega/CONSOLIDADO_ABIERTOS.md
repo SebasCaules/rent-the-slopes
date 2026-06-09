@@ -89,7 +89,7 @@
 | H-47 | 🟡 | Accesibilidad | Animaciones sin cobertura `@media (prefers-reduced-motion: reduce)` | `css/buttons.css:598+` (carousel/dashboard) | envolver los `@keyframes` en `prefers-reduced-motion` | CSS M-03 | ☐ |
 | H-48 | ⚪ | Layering | `price-conflict-modal.js` deduplica/resuelve precios especiales en el cliente | `webapp/.../assets/js/price-conflict-modal.js:33-42,102-107` | resolver en el service | V6 L8 | ☐ |
 | H-49 | ⚪ | Vista | Campo hidden `_csrf` muerto (`name=""`) con CSRF deshabilitado | `webapp/.../views/auth/verify-email-sent.jsp:44` | borrarlo | V6 V6 | ☐ |
-| H-50 | ⚪ | Vista | `${pageContext.request.contextPath}` en `data-context-path` en vez de `<c:url>` | `webapp/.../views/edit/editProduct.jsp:59` | `<c:url>` | V6 V7 | ☐ |
+| H-50 | ⚪ | Vista | `${pageContext.request.contextPath}` en `data-context-path` en vez de `<c:url>` | `webapp/.../views/edit/editProduct.jsp:59` | `<c:url>` | V6 V7 | ☑ |
 | H-51 | ⚪ | Vista | `AdminController.bulkResolve` re-render de error resetea la paginación a página 1 | `webapp/.../controller/AdminController.java:434-437` | preservar la página actual | V6 V8 | ☐ |
 | H-52 | ⚪ | Vista | Magic number `251.33` hardcodeado duplica la circunferencia del doughnut que computa el modelo | `webapp/.../views/statistics/product.jsp:163` | usar el valor del modelo | V6 V9 | ☐ |
 | H-53 | ⚪ | Vista | `renderProductDetail` (re-render de error de reserva) omite `pickupSpots`/`isFavorite` del modelo | `webapp/.../controller/ProductController.java:98-130` | agregarlos al re-render | V6 V10 | ☐ |

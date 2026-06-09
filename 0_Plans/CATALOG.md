@@ -35,7 +35,8 @@
 | Archivo | Tipo | Descripción |
 |---|---|---|
 | [plan_fable5-demo-review-and-meta-audit.md](demo-prep/plan_fable5-demo-review-and-meta-audit.md) | Doc/Orquestación | Repaso feature-por-feature de todo el proyecto para la demo (énfasis Hibernate/JPA + Q&A anticipada del profe) → `DEMO_DOSSIER.md`, **y** meta-auditoría de cruce (re-verifica los 13 abiertos de `ESTADO.md` + los 47 de V6 con veredicto TP/FP/sesgo/stale, y caza net-new por trampa TP2) → DICTAMEN V7. Pensado para correr con **Fable 5**. No toca código |
-| [DEMO_DOSSIER.md](demo-prep/DEMO_DOSSIER.md) | Doc (índice) | **Ejecutado (2026-06-09, Fable 5).** Índice del guion de demo; enlaza las 9 secciones en [`demo-prep/dossier/`](demo-prep/dossier/) + el índice de archivos |
+| [GUION_DEMO.md](demo-prep/GUION_DEMO.md) | Doc (guion) | **Step-through de la demo en vivo**: preparación (3 ventanas renter/provider/admin, datos sembrados, gotchas), arco narrativo en 7 actos con qué clickear / qué decir / transiciones seamless, versión lightning (~7 min), recuperación ante fallos y mapa demo→dossier para el Q&A |
+| [DEMO_DOSSIER.md](demo-prep/DEMO_DOSSIER.md) | Doc (índice) | **Ejecutado (2026-06-09, Fable 5).** Índice del respaldo técnico de demo; enlaza las 9 secciones en [`demo-prep/dossier/`](demo-prep/dossier/) + el índice de archivos |
 | [dossier/](demo-prep/dossier/) | Doc | Guion de demo partido por tema: `00-hibernate-jpa` (8 temas transversales) + `01`–`08` (features de raíz a punta con Q&A del profe) + `archivos-referenciados` (índice clickeable de cada `.java`/`.sql`/`.jsp`). Todo verificado `archivo:línea` |
 
 ---

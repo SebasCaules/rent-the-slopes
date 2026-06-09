@@ -1,6 +1,7 @@
 # DEMO DOSSIER — Rent The Slopes (PAW 2026A · Grupo 10)
 
-> **Qué es esto:** guion técnico para la demo, **feature por feature**, con fuerte énfasis en **Hibernate/JPA** y **preguntas-respuesta anticipadas del profe**. Este archivo es solo el **índice**; cada tema vive en su propio `.md` dentro de [`dossier/`](dossier/).
+> **Qué es esto:** el **respaldo técnico** para la demo, **feature por feature**, con énfasis en **Hibernate/JPA** y **Q&A anticipada del profe**. Este archivo es solo el **índice**; cada tema vive en su propio `.md` dentro de [`dossier/`](dossier/).
+> **¿Buscás cómo dar la demo en vivo (orden, qué clickear, qué decir, transiciones)?** → **[GUION_DEMO.md](GUION_DEMO.md)**. Este dossier es lo que abrís cuando una pregunta se pone técnica.
 > **Generado:** 2026-06-09 con Fable 5 · branch `main` · HEAD `bbe65de5`. Cada afirmación está verificada contra el código (`archivo:línea`).
 > **Arquitectura (decir esto si preguntan):** la migración JDBC→JPA está **terminada**; los 17 DAOs vivos son **todos JPA/Hibernate** (`EntityManager`). No hablar de "qué falta migrar".
 

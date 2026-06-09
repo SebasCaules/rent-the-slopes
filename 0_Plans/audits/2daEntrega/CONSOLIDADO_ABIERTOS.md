@@ -91,7 +91,7 @@
 | H-49 | ⚪ | Vista | Campo hidden `_csrf` muerto (`name=""`) con CSRF deshabilitado | `webapp/.../views/auth/verify-email-sent.jsp:44` | borrarlo | V6 V6 | ☐ |
 | H-50 | ⚪ | Vista | `${pageContext.request.contextPath}` en `data-context-path` en vez de `<c:url>` | `webapp/.../views/edit/editProduct.jsp:59` | `<c:url>` | V6 V7 | ☑ |
 | H-51 | ⚪ | Vista | `AdminController.bulkResolve` re-render de error resetea la paginación a página 1 | `webapp/.../controller/AdminController.java:434-437` | preservar la página actual | V6 V8 | ☐ |
-| H-52 | ⚪ | Vista | Magic number `251.33` hardcodeado duplica la circunferencia del doughnut que computa el modelo | `webapp/.../views/statistics/product.jsp:163` | usar el valor del modelo | V6 V9 | ☐ |
+| H-52 | ⚪ | Vista | Magic number `251.33` hardcodeado duplica la circunferencia del doughnut que computa el modelo | `webapp/.../views/statistics/product.jsp:163` | usar el valor del modelo | V6 V9 | ☑ |
 | H-53 | ⚪ | Vista | `renderProductDetail` (re-render de error de reserva) omite `pickupSpots`/`isFavorite` del modelo | `webapp/.../controller/ProductController.java:98-130` | agregarlos al re-render | V6 V10 | ☐ |
 | H-54 | ⚪ | Persistencia | Orden de la página de favoritos no determinístico (`findByIds` sin `ORDER BY`) | `persistence/.../FavoriteJpaDao.java:79-92` | `ORDER BY` estable | V6 P9 | ☐ |
 | H-55 | ⚪ | Performance | `ReactivatableAccountValidator` hace doble lookup por email | `webapp/.../validators/ReactivatableAccountValidator.java:38-39` | unificar en una sola búsqueda | V6 P7 | ☐ |

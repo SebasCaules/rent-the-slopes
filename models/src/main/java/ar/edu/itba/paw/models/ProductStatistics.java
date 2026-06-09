@@ -186,12 +186,13 @@ public final class ProductStatistics {
         }
         final double percent = 100.0 * count / total;
         final double dashLength = (percent / 100.0) * DOUGHNUT_CIRCUMFERENCE;
+        final double dashGap    = DOUGHNUT_CIRCUMFERENCE - dashLength;
         final double dashOffset = DOUGHNUT_CIRCUMFERENCE - cumulativeDash;
         // label holds the i18n MESSAGE CODE (not the translated text — translation stays in the
         // view, same convention as the HasMessageCode enums). The JSP renders it with
         // <spring:message code="${slice.label}"/> for the legend and the per-slice SVG <title>
         // (accessibility), so it no longer re-maps cssClass -> message key by hand.
-        slices.add(new DoughnutSlice(labelCode, count, percent, dashLength, dashOffset, cssClass));
+        slices.add(new DoughnutSlice(labelCode, count, percent, dashLength, dashGap, dashOffset, cssClass));
         return cumulativeDash + dashLength;
     }
 

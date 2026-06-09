@@ -2,6 +2,7 @@ package ar.edu.itba.paw.webapp.controller;
 
 import ar.edu.itba.paw.models.AdminAction;
 import ar.edu.itba.paw.models.AdminActionCriteria;
+import ar.edu.itba.paw.models.AdminProductCriteria;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Report;
@@ -9,6 +10,8 @@ import ar.edu.itba.paw.models.ReportCriteria;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.AdminActionTargetType;
 import ar.edu.itba.paw.models.enums.AdminActionType;
+import ar.edu.itba.paw.models.enums.Category;
+import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.models.enums.ReportReason;
 import ar.edu.itba.paw.models.enums.ReportResolution;
 import ar.edu.itba.paw.models.enums.ReportStatus;
@@ -47,6 +50,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import javax.validation.Valid;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -184,8 +188,25 @@ public class AdminController {
     // ===== Products tab =====
 
     @GetMapping("/products")
-    public ModelAndView listProducts(@RequestParam(value = "page", required = false, defaultValue = "1") final int page) {
-        final Page<Product> productsPage = productService.getAllProductsPaginated(page);
+    public ModelAndView listProducts(
+            @RequestParam(value = "page",          required = false, defaultValue = "1") final int page,
+            @RequestParam(value = "status",        required = false) final String statusParam,
+            @RequestParam(value = "category",      required = false) final String categoryParam,
+            @RequestParam(value = "titleQuery",    required = false) final String titleQuery,
+            @RequestParam(value = "providerQuery", required = false) final String providerQuery) {
+
+        final ProductStatus status   = parseEnumOrNull(ProductStatus.class, statusParam);
+        final Category      category = parseEnumOrNull(Category.class,      categoryParam);
+
+        final AdminProductCriteria criteria = AdminProductCriteria.builder()
+                .status(status)
+                .category(category)
+                .titleQuery(titleQuery)
+                .providerQuery(providerQuery)
+                .pageNumber(page)
+                .build();
+
+        final Page<Product> productsPage = productService.findByCriteria(criteria);
 
         final List<Long> providerIds = productsPage.getContent().stream()
                 .map(Product::getProviderId)
@@ -194,8 +215,16 @@ public class AdminController {
         final Map<Long, User> providersById = userService.findAsMapByIds(providerIds);
 
         final ModelAndView mav = new ModelAndView("admin/products");
-        mav.addObject("productsPage", productsPage);
-        mav.addObject("providersById", providersById);
+        mav.addObject("productsPage",        productsPage);
+        mav.addObject("providersById",       providersById);
+        mav.addObject("filterStatus",        status   != null ? status.name()   : null);
+        mav.addObject("filterCategory",      category != null ? category.name() : null);
+        mav.addObject("filterTitleQuery",    titleQuery);
+        mav.addObject("filterProviderQuery", providerQuery);
+        mav.addObject("statusOptions",       Arrays.stream(ProductStatus.values())
+                .filter(s -> s != ProductStatus.DELETED)
+                .toArray(ProductStatus[]::new));
+        mav.addObject("categoryOptions",     Category.values());
         return mav;
     }
 

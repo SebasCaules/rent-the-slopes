@@ -223,11 +223,25 @@
 .empty-state__title { font-weight: 700; text-align: center; }
 .empty-state__desc  { max-width: 38ch; color: var(--color-text-muted); text-align: center; }
 
-/* Compact variant — same accent badge + h2, tighter vertical padding so it
-   fits inside dense panels/tables (admin views) without a full-screen gap. */
+/* Compact variant — smaller icon + contained typography + tighter vertical
+   padding, designed to live inside a card or column without dominating. */
 .empty-state--compact {
   padding-top: 2.5rem;
   padding-bottom: 2.5rem;
+}
+.empty-state--compact .empty-state__icon {
+  width: 48px;
+  height: 48px;
+  font-size: 1.35rem;
+}
+.empty-state--compact .empty-state__title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin: 0;
+}
+.empty-state--compact .empty-state__desc {
+  font-size: 0.72rem;
+  max-width: 28ch;
 }
 
 

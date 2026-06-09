@@ -29,7 +29,15 @@
 
 <div class="empty-state${compact ? ' empty-state--compact' : ''}">
     <div class="empty-state__icon" aria-hidden="true"><i class="bi ${icon}"></i></div>
-    <paw:h2 text="${title}" cssClass="empty-state__title"/>
+    <c:choose>
+        <c:when test="${compact}">
+            <%-- Plain h2 without text-h2 so compact CSS has full control over font-size. --%>
+            <h2 class="empty-state__title"><c:out value="${title}"/></h2>
+        </c:when>
+        <c:otherwise>
+            <paw:h2 text="${title}" cssClass="empty-state__title"/>
+        </c:otherwise>
+    </c:choose>
     <c:if test="${not empty description}">
         <paw:p text="${description}" cssClass="empty-state__desc"/>
     </c:if>

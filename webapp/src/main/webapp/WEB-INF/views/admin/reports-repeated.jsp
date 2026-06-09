@@ -65,24 +65,24 @@
             <c:otherwise>
                 <div class="row g-4">
                     <div class="col-12 col-lg-6">
-                        <c:choose>
-                            <c:when test="${empty repeatedProducts}">
-                                <paw:empty-state icon="bi-shield-check"
-                                                 title="${emptyProductsTitle}"
-                                                 description="${emptyProductsDescription}"
-                                                 compact="true"/>
-                            </c:when>
-                            <c:otherwise>
-                                <div class="admin-leaderboard">
-                                    <header class="admin-leaderboard__header">
-                                        <h2 class="admin-leaderboard__title">
-                                            <i class="bi bi-box-seam" aria-hidden="true"></i>
-                                            <c:out value="${productsTitle}"/>
-                                        </h2>
-                                        <span class="admin-leaderboard__count-pill">
-                                            <c:out value="${fn:length(repeatedProducts)}"/>
-                                        </span>
-                                    </header>
+                        <div class="admin-leaderboard">
+                            <header class="admin-leaderboard__header">
+                                <h2 class="admin-leaderboard__title">
+                                    <i class="bi bi-box-seam" aria-hidden="true"></i>
+                                    <c:out value="${productsTitle}"/>
+                                </h2>
+                                <span class="admin-leaderboard__count-pill">
+                                    <c:out value="${fn:length(repeatedProducts)}"/>
+                                </span>
+                            </header>
+                            <c:choose>
+                                <c:when test="${empty repeatedProducts}">
+                                    <paw:empty-state icon="bi-shield-check"
+                                                     title="${emptyProductsTitle}"
+                                                     description="${emptyProductsDescription}"
+                                                     compact="true"/>
+                                </c:when>
+                                <c:otherwise>
                                     <ol class="admin-leaderboard__list">
                                         <c:forEach var="p" items="${repeatedProducts}" varStatus="loop">
                                             <c:url var="prodAdminUrl" value="/admin/reports/by-product/${p.productId}"/>
@@ -139,9 +139,9 @@
                                             </li>
                                         </c:forEach>
                                     </ol>
-                                </div>
-                            </c:otherwise>
-                        </c:choose>
+                                </c:otherwise>
+                            </c:choose>
+                        </div>
                     </div>
 
                     <div class="col-12 col-lg-6">

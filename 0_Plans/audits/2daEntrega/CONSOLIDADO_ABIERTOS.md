@@ -102,7 +102,7 @@
 | H-60 | ⚪ | Código | Comentario de `DoughnutSlice` contradice la implementación (radio/circunferencia) | `models/.../DoughnutSlice.java:9-12` | corregir el comentario | V6 C5 | ☐ |
 | H-61 | ⚪ | Código | `DoughnutSlice.label` siempre `null` y `getLabel()` nunca se lee | `models/.../DoughnutSlice.java:17,34` | borrar campo/getter | V6 C6 | ☐ |
 | H-62 | ⚪ | Código | 15 enums declaran `getMessageCode()` sin `@Override` | `models/.../enums/Category.java:35` (+14 enums) | agregar `@Override` | V6 C7 | ☐ |
-| H-63 | ⚪ | Código | Constructor de `Block` sin `final` en sus parámetros | `models/.../Block.java:38` | agregar `final` | V6 C8 | ☐ |
+| H-63 | ⚪ | Código | Constructor de `Block` sin `final` en sus parámetros | `models/.../Block.java:38` | agregar `final` | V6 C8 | ☑ |
 | H-64 | ⚪ | i18n | `Currency.getSymbol()` devuelve símbolos hardcodeados en el modelo (no i18n) | `models/.../enums/Currency.java:33-35` | resolver el símbolo en la vista vía `MessageSource` | V6 I1 | ☐ |
 | H-65 | ⚪ | i18n | ~29 keys i18n huérfanas (definidas en es/en/fr, nunca referenciadas) | `webapp/.../i18n/messages.properties` (+ en/fr) | borrarlas | V6 I2 | ☐ |
 | H-66 | ⚪ | Build | `test.sql` committeado está stale y ningún test lo carga | `persistence/src/test/resources/test.sql` | borrarlo | V6 B1 | ☐ |

@@ -35,7 +35,7 @@ public class Block {
         // Just for Hibernate
     }
 
-    public Block(Long id, LocalDate blockFrom, LocalDate blockTo, Product product) {
+    public Block(final Long id, final LocalDate blockFrom, final LocalDate blockTo, final Product product) {
         this.id = id;
         this.blockFrom = blockFrom;
         this.blockTo = blockTo;

@@ -418,23 +418,13 @@ public class ProductJpaDao implements ProductDao {
         final ParamMap whereParams = new ParamMap();
         final String where = buildWhereClause(criteria, whereParams);
 
-        // COUNT must use the SAME single-effective-price join as the ids query (EFFECTIVE_PRICE_JOIN):
-        // a plain join over all effective prices yields multiple rows for a product that has a default
-        // plus an active special in the same currency, so COUNT(*) would over-count (wrong totalCount /
-        // lastPage / clamp). EFFECTIVE_PRICE_JOIN picks exactly one row per product, so the count's row
-        // count AND its membership (filters bind to the single effective price) match the ids query.
-        final Query countQuery = em.createNativeQuery(
-                "SELECT COUNT(*) FROM products p" + EFFECTIVE_PRICE_JOIN + where);
-        whereParams.bind(countQuery);
-        final long total = ((Number) countQuery.getSingleResult()).longValue();
-
+        final long total = executeCriteriaCount(where, whereParams);
+        final int pageSize = criteria.getPageSize();
         // Clamp an out-of-range page to the last available page in a single pass: the count is
         // already known, so the offset can be fixed here before the ids query runs, instead of the
         // caller re-running the whole search (count + ids + hydrate) a second time. The lower bound
         // (page >= 1) is already normalized by the service.
-        final int pageSize = criteria.getPageSize();
-        final int lastPage = total == 0 ? 1 : (int) Math.ceil((double) total / pageSize);
-        final int pageNumber = Math.min(criteria.getPageNumber(), lastPage);
+        final int pageNumber = clampPage(criteria, total);
 
         final Query idsQuery = em.createNativeQuery(
                 "SELECT p.id FROM products p" + EFFECTIVE_PRICE_JOIN +
@@ -511,17 +501,11 @@ public class ProductJpaDao implements ProductDao {
         final ParamMap whereParams = new ParamMap();
         final String where = buildWhereClause(criteria, whereParams);
 
-        // Same count + clamp as findByCriteria: membership is identical (TOTAL_PRICE only reorders).
-        // Uses EFFECTIVE_PRICE_JOIN (one row per product) so COUNT(*) doesn't over-count a product with
-        // a default + active special in the same currency — see findByCriteria's count for the rationale.
-        final Query countQuery = em.createNativeQuery(
-                "SELECT COUNT(*) FROM products p" + EFFECTIVE_PRICE_JOIN + where);
-        whereParams.bind(countQuery);
-        final long total = ((Number) countQuery.getSingleResult()).longValue();
-
+        // Membership is identical to findByCriteria (TOTAL_PRICE only reorders), so the same
+        // count + clamp helpers apply — see executeCriteriaCount for the EFFECTIVE_PRICE_JOIN rationale.
+        final long total = executeCriteriaCount(where, whereParams);
         final int pageSize = criteria.getPageSize();
-        final int lastPage = total == 0 ? 1 : (int) Math.ceil((double) total / pageSize);
-        final int pageNumber = Math.min(criteria.getPageNumber(), lastPage);
+        final int pageNumber = clampPage(criteria, total);
 
         if (total == 0) {
             return new Page<>(Collections.emptyList(), pageNumber, pageSize, total);
@@ -579,6 +563,25 @@ public class ProductJpaDao implements ProductDao {
 
     private static List<Long> toIds(final List<Number> numbers) {
         return numbers.stream().map(Number::longValue).collect(Collectors.toList());
+    }
+
+    // Single source of truth for the catalog count query. EFFECTIVE_PRICE_JOIN keeps exactly one
+    // row per product (special over default, then most-recent inserted_at), so COUNT(*) matches the
+    // membership of the ids query and never over-counts a product with both a default and an active
+    // special price. Both findByCriteria and findPagedRentTotalsByCriteria share this method so any
+    // future filter change only needs to happen once.
+    private long executeCriteriaCount(final String where, final ParamMap whereParams) {
+        final Query countQuery = em.createNativeQuery(
+                "SELECT COUNT(*) FROM products p" + EFFECTIVE_PRICE_JOIN + where);
+        whereParams.bind(countQuery);
+        return ((Number) countQuery.getSingleResult()).longValue();
+    }
+
+    // Clamp an out-of-range page to [1, lastPage]. The lower bound (page >= 1) is already
+    // normalized by the service before the DAO is called.
+    private static int clampPage(final CatalogCriteria criteria, final long total) {
+        final int lastPage = total == 0 ? 1 : (int) Math.ceil((double) total / criteria.getPageSize());
+        return Math.min(criteria.getPageNumber(), lastPage);
     }
 
     private static String buildPriceJoinIfNeeded(final CatalogCriteria criteria) {

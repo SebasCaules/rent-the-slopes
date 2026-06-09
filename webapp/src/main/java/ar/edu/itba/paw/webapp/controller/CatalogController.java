@@ -18,6 +18,7 @@ import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.dto.CatalogItem;
 import ar.edu.itba.paw.webapp.form.CatalogDateRangeForm;
 import ar.edu.itba.paw.webapp.form.CatalogPriceRangeForm;
+import ar.edu.itba.paw.webapp.util.UrlUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -118,6 +119,9 @@ public class CatalogController {
             @Valid @ModelAttribute("catalogPriceRangeForm")           final CatalogPriceRangeForm priceRangeForm,
             final BindingResult                                       priceRangeBindingResult,
             @ModelAttribute(value = "loggedUser", binding = false)    final User loggedUser) {
+
+        final ModelAndView catalogRedirect = UrlUtils.redirectIfEmptyParams("/catalog", allParams);
+        if (catalogRedirect != null) return catalogRedirect;
 
         final List<Category>  categories = parseSlugs(categorySlugs,  Category::tryFromSlug);
         final List<Gender>    genders    = parseSlugs(genderSlugs,    Gender::tryFromSlug);

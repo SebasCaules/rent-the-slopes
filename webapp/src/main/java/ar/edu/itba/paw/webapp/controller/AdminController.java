@@ -43,9 +43,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import ar.edu.itba.paw.webapp.util.UrlUtils;
 
 import javax.validation.Valid;
 
@@ -193,7 +195,11 @@ public class AdminController {
             @RequestParam(value = "status",        required = false) final String statusParam,
             @RequestParam(value = "category",      required = false) final String categoryParam,
             @RequestParam(value = "titleQuery",    required = false) final String titleQuery,
-            @RequestParam(value = "providerQuery", required = false) final String providerQuery) {
+            @RequestParam(value = "providerQuery", required = false) final String providerQuery,
+            @RequestParam                                            final MultiValueMap<String, String> allParams) {
+
+        final ModelAndView productsRedirect = UrlUtils.redirectIfEmptyParams("/admin/products", allParams);
+        if (productsRedirect != null) return productsRedirect;
 
         final ProductStatus status   = parseEnumOrNull(ProductStatus.class, statusParam);
         final Category      category = parseEnumOrNull(Category.class,      categoryParam);
@@ -264,8 +270,12 @@ public class AdminController {
             @RequestParam(value = "reason", required = false) final String reasonParam,
             @RequestParam(value = "productQuery",  required = false) final String productQueryParam,
             @RequestParam(value = "reporterQuery", required = false) final String reporterQueryParam,
+            @RequestParam                                            final MultiValueMap<String, String> allParams,
             @Valid @ModelAttribute("reportFilterDateRangeForm") final ReportFilterDateRangeForm dateRangeForm,
             final BindingResult dateRangeBindingResult) {
+
+        final ModelAndView reportsRedirect = UrlUtils.redirectIfEmptyParams("/admin/reports", allParams);
+        if (reportsRedirect != null) return reportsRedirect;
 
         final ReportStatus status = parseEnumOrNull(ReportStatus.class, statusParam);
         final ReportReason reason = parseEnumOrNull(ReportReason.class, reasonParam);
@@ -500,8 +510,12 @@ public class AdminController {
             @RequestParam(value = "actionType",  required = false) final String actionTypeParam,
             @RequestParam(value = "targetType",  required = false) final String targetTypeParam,
             @RequestParam(value = "actorQuery",  required = false) final String actorQueryParam,
+            @RequestParam                                          final MultiValueMap<String, String> allParams,
             @Valid @ModelAttribute("adminActionFilterDateRangeForm") final AdminActionFilterDateRangeForm dateRangeForm,
             final BindingResult dateRangeBindingResult) {
+
+        final ModelAndView actionsRedirect = UrlUtils.redirectIfEmptyParams("/admin/actions", allParams);
+        if (actionsRedirect != null) return actionsRedirect;
 
         final AdminActionType  actionType  = parseEnumOrNull(AdminActionType.class,       actionTypeParam);
         final AdminActionTargetType targetType = parseEnumOrNull(AdminActionTargetType.class, targetTypeParam);

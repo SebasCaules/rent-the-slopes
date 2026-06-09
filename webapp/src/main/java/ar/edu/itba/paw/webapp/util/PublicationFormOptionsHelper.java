@@ -57,6 +57,7 @@ public class PublicationFormOptionsHelper {
         config.put("requirePhotos", requirePhotos);
         config.put("categoryGroupMap", buildCategoryGroupMap());
         config.put("sizeGroupMap", buildSizeGroupMap());
+        config.put("sizelessGroups", buildSizelessGroups());
         config.put("i18n", buildJsMessages());
         return JsonUtils.writeOrFallback(objectMapper, config, "{}");
     }
@@ -102,6 +103,20 @@ public class PublicationFormOptionsHelper {
             map.put(size.name(), size.getCategoryGroup().name());
         }
         return map;
+    }
+
+    // Category groups whose categories take no size, derived from Category.usesSize() (the domain
+    // SSOT). publish-form.js hides/clears the size select from this list instead of hardcoding
+    // group names client-side.
+    private List<String> buildSizelessGroups() {
+        final List<String> groups = new ArrayList<>();
+        for (final Category category : Category.values()) {
+            final String group = category.getCategoryGroup().name();
+            if (!category.usesSize() && !groups.contains(group)) {
+                groups.add(group);
+            }
+        }
+        return groups;
     }
 
     public void addFormOptions(final ModelAndView mav) {

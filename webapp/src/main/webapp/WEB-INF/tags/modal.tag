@@ -26,16 +26,15 @@
 <spring:message code="modal.pickupSpot.label"  var="modalPickupSpotLabel"/>
 <spring:message code="product.pickupSpots.schedule" var="spotScheduleTpl" arguments="__FROM__,__TO__"/>
 
-<c:set var="resolvedPriceAmount" value="${not empty priceAmount ? priceAmount : '0'}" />
 <c:set var="resolvedCurrencySymbol" value="${not empty currencySymbol ? currencySymbol : ''}" />
-<c:set var="resolvedDefaultPrice" value="${not empty defaultPrice ? defaultPrice : resolvedPriceAmount}" />
-<c:set var="resolvedSpecialPricesJson" value="${not empty specialPricesJson ? specialPricesJson : '[]'}" />
 
+<%-- The quote (which price applies per day, totals) is business logic and is never computed
+     client-side: the modal fetches GET /products/{id}/quote — same single source of truth as
+     the page-level summary in detail.jsp. --%>
+<c:url var="modalQuoteUrl" value="/products/${productId}/quote"/>
 <div class="modal-overlay" id="reservationModal" tabindex="-1"
-     data-price-per-day="<c:out value='${resolvedPriceAmount}'/>"
-     data-currency-symbol="<c:out value='${resolvedCurrencySymbol}'/>"
-     data-default-price="<c:out value='${resolvedDefaultPrice}'/>"
-     data-special-prices="<c:out value='${resolvedSpecialPricesJson}'/>">
+     data-quote-url="${modalQuoteUrl}"
+     data-currency-symbol="<c:out value='${resolvedCurrencySymbol}'/>">
     <div class="modal-box">
 
         <div class="modal-box__header">
@@ -164,70 +163,51 @@
 
 <script>
     var modalCurrencySymbol = '';
-    var modalDefaultAmount = 0;
-    var modalSpecialPrices = [];
+    var modalQuoteUrl = '';
     var modalTriggerButton = null;
     (function () {
         var modalEl = document.getElementById('reservationModal');
         if (!modalEl) return;
         modalCurrencySymbol = modalEl.dataset.currencySymbol || '';
-        modalDefaultAmount = parseFloat(modalEl.dataset.defaultPrice || modalEl.dataset.pricePerDay || '0') || 0;
-        try {
-            modalSpecialPrices = JSON.parse(modalEl.dataset.specialPrices || '[]');
-        } catch (e) {
-            modalSpecialPrices = [];
-        }
+        modalQuoteUrl = modalEl.dataset.quoteUrl || '';
     })();
 
-    function modalAddDays(isoDate, n) {
-        var d = new Date(isoDate + 'T00:00:00');
-        d.setDate(d.getDate() + n);
-        return d.toISOString().slice(0, 10);
-    }
-
-    function modalEffectiveAmount(isoDate) {
-        var sp = modalSpecialPrices.find(function (p) { return p.from <= isoDate && p.to >= isoDate; });
-        return sp ? parseFloat(sp.amount) : modalDefaultAmount;
-    }
-
-    function modalQuoteRange(fromIso, toIso) {
-        var segments = [];
-        var cur = null;
-        var d = fromIso;
-        while (d <= toIso) {
-            var amt = modalEffectiveAmount(d);
-            if (!cur || cur.amount !== amt) {
-                if (cur) segments.push(cur);
-                cur = { from: d, to: d, amount: amt, days: 1 };
-            } else { cur.to = d; cur.days++; }
-            d = modalAddDays(d, 1);
-        }
-        if (cur) segments.push(cur);
-        var total = segments.reduce(function (s, seg) { return s + seg.amount * seg.days; }, 0);
-        return { total: total, segments: segments };
-    }
+    // Which price applies per day is a business rule: the server answers it via the quote
+    // endpoint. The sequence counter discards stale responses when the user changes dates
+    // faster than the requests resolve.
+    var modalQuoteSeq = 0;
 
     function updateModalPriceSummary(startDate, endDate) {
         var summaryEl = document.getElementById('modal-price-summary');
         if (!summaryEl) return;
-        if (!startDate || !endDate) {
+        if (!startDate || !endDate || !modalQuoteUrl) {
             summaryEl.classList.add('d-none');
             return;
         }
         var fromIso = startDate.toISOString().slice(0, 10);
         var toIso   = endDate.toISOString().slice(0, 10);
-        var msPerDay  = 1000 * 60 * 60 * 24;
-        var totalDays = Math.max(1, Math.round((endDate.getTime() - startDate.getTime()) / msPerDay) + 1);
+        var seq = ++modalQuoteSeq;
 
-        var quote = modalQuoteRange(fromIso, toIso);
-        var total = quote.total > 0 ? quote.total : 0;
-        var singleSegment = quote.segments.length === 1;
-        var perDay = singleSegment ? quote.segments[0].amount : (total / totalDays);
+        fetch(modalQuoteUrl + '?from=' + fromIso + '&to=' + toIso)
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (quote) {
+                if (seq !== modalQuoteSeq) return; // superseded by a newer selection
+                if (!quote || !quote.total) {
+                    summaryEl.classList.add('d-none');
+                    return;
+                }
+                var totalDays = quote.segments.reduce(function (s, seg) { return s + seg.days; }, 0);
+                var singleSegment = quote.segments.length === 1;
+                var perDay = singleSegment
+                    ? Number(quote.segments[0].pricePerDay)
+                    : Number(quote.total) / totalDays;
 
-        document.getElementById('modal-summary-per-day').textContent = modalCurrencySymbol + ' ' + perDay.toFixed(2);
-        document.getElementById('modal-summary-days').textContent    = '\u00d7 ' + totalDays;
-        document.getElementById('modal-summary-total').textContent   = modalCurrencySymbol + ' ' + total.toFixed(2);
-        summaryEl.classList.remove('d-none');
+                document.getElementById('modal-summary-per-day').textContent = modalCurrencySymbol + ' ' + perDay.toFixed(2);
+                document.getElementById('modal-summary-days').textContent    = '\u00d7 ' + totalDays;
+                document.getElementById('modal-summary-total').textContent   = modalCurrencySymbol + ' ' + Number(quote.total).toFixed(2);
+                summaryEl.classList.remove('d-none');
+            })
+            .catch(function () { summaryEl.classList.add('d-none'); });
     }
 
     function openModal() {

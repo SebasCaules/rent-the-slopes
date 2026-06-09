@@ -325,6 +325,7 @@
 
 | Doc | Tipo | Contenido |
 |---|---|---|
+| [`V7-fixes/TESTING.md`](audits/2daEntrega/V7-fixes/TESTING.md) | Testing (vivo) | Guía acumulativa de testeo de los fixes H-xx (Tiers 0–3 sin asignar, bloques B/C/E/H/G/I/J/K/L/M): qué cambió por bloque, comandos de test, prueba manual, refutados con evidencia |
 | [`V6/TODO_2daEntrega.md`](audits/2daEntrega/V6/TODO_2daEntrega.md) | Dictamen (vivo) | **V6 (2026-06-09):** verifica los 81 ítems del FIX-PLAN (52 OK · 26 abiertos · 3 ya-resueltos · **0 falsos-cierres**) + auditoría independiente (47 hallazgos nuevos: 1 ALTO `POST /products/{id}/status` arbitrario, 22 medios, 24 bajos). 24 agentes + verificación adversarial. Build verde (852 tests) |
 | [`FIX-PLAN_PRE-ENTREGA.md`](audits/2daEntrega/FIX-PLAN_PRE-ENTREGA.md) | Fix-plan | 81 fixes (F-01…F-81) consolidados para pre-entrega; estado real verificado en V6 |
 | [`V5/TODO_2daEntrega.md`](audits/2daEntrega/V5/TODO_2daEntrega.md) | Dictamen | V5 (2026-06-03): 9 verticales + 8 horizontales; base del FIX-PLAN |

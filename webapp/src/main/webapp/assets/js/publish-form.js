@@ -7,7 +7,9 @@
     var REQUIRE_PHOTOS = config.requirePhotos !== false;
     var categoryGroupMap = config.categoryGroupMap || {};
     var sizeGroupMap = config.sizeGroupMap || {};
-    var SIZELESS_GROUPS = ['EQUIPMENT', 'ACCESSORIES'];
+    // Which groups take no size is a domain rule (Category.usesSize()) — the server injects it
+    // via the config (PublicationFormOptionsHelper#buildSizelessGroups), never hardcoded here.
+    var SIZELESS_GROUPS = config.sizelessGroups || [];
     // Localized strings resolved server-side (see PublicationFormOptionsHelper#buildJsMessages).
     var I18N = config.i18n || {};
     // Overridden by initRequiredFieldsGuard when it is active (publish/replicate forms).

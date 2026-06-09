@@ -556,6 +556,35 @@ public class ProductServiceImplTest {
     }
 
     @Test
+    public void testCreateProductWhenSpecialPriceEqualsDefaultSkipsIt() {
+        // 1. Arrange — only the default-price stub exists. Under STRICT_STUBS, if the service
+        // persisted the no-op special (amount == default), the unmatched createPrice call would
+        // fail the test, so a normal create proves the special was dropped server-side.
+        final Product shell = buildShell(PRODUCT_ID);
+        final LocalDate specialFrom = LocalDate.of(2026, 6, 1);
+        final LocalDate specialTo = LocalDate.of(2026, 6, 5);
+        final SpecialPriceDto noOpSpecial = new SpecialPriceDto(DEFAULT_AMOUNT, specialFrom, specialTo);
+        final List<byte[]> imageBytes = List.of(new byte[]{1});
+        final Price defaultPrice = Mockito.mock(Price.class);
+        Mockito.when(productDao.createProduct(Mockito.anyLong(), Mockito.anyString(), Mockito.anyString(),
+                Mockito.anyLong(), Mockito.any(), Mockito.any(), Mockito.anyString(), Mockito.any(), Mockito.any(),
+                Mockito.any(), Mockito.any())).thenReturn(shell);
+        Mockito.when(priceService.createPrice(PRODUCT_ID, DEFAULT_AMOUNT, DEFAULT_CURRENCY,
+                LocalDate.now(), null)).thenReturn(defaultPrice);
+        Mockito.when(productImageService.addImages(PRODUCT_ID, imageBytes)).thenReturn(null);
+        mockPickupSpots();
+
+        // 2. Exercise
+        final Product result = productService.createProduct(PROVIDER_ID, "[TITLE]", "[DESC]",
+                TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                PaymentPreference.BOTH, imageBytes, DEFAULT_AMOUNT, DEFAULT_CURRENCY, List.of(noOpSpecial),
+                Collections.emptyList(), Collections.emptyList());
+
+        // 3. Assert — the product is created normally; the no-op special was simply dropped.
+        Assertions.assertEquals(PRODUCT_ID, result.getId());
+    }
+
+    @Test
     public void testCreateFirstPickupSpotWithBackfillWhenUserHasProductsReturnsSpot() {
         // 1. Arrange — exact-arg stub on addSpot proves the spot is created with the right values;
         // the user's two non-deleted publications are backfilled with the new spot.
@@ -756,6 +785,35 @@ public class ProductServiceImplTest {
                 Collections.emptyList(), Collections.emptyList());
 
         // 3. Assert
+        Assertions.assertEquals(PRODUCT_ID, result.getId());
+    }
+
+    @Test
+    public void testUpdateProductWhenSubmittedSpecialEqualsNewDefaultSkipsIt() {
+        // 1. Arrange — the default changes to UPDATED_AMOUNT and the user also submits a special
+        // whose amount equals that new default: a no-op override the service must drop. Only the
+        // new-default stub exists, so under STRICT_STUBS a createPrice call for the dropped
+        // special (same amount, special dates) would fail the test.
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
+        final LocalDate specialFrom = LocalDate.of(2026, 10, 1);
+        final LocalDate specialTo = LocalDate.of(2026, 10, 7);
+        final SpecialPriceDto noOpSpecial = new SpecialPriceDto(UPDATED_AMOUNT, specialFrom, specialTo);
+        final Price oldDefault = Mockito.mock(Price.class);
+        Mockito.when(oldDefault.getAmount()).thenReturn(DEFAULT_AMOUNT);
+        Mockito.when(oldDefault.getCurrency()).thenReturn(DEFAULT_CURRENCY);
+        final Price newDefault = Mockito.mock(Price.class);
+        mockUpdatePreconditions(shell, oldDefault, Collections.emptyList(), newDefault);
+        Mockito.when(priceService.createPrice(PRODUCT_ID, UPDATED_AMOUNT, DEFAULT_CURRENCY,
+                LocalDate.now(), null)).thenReturn(newDefault);
+
+        // 2. Exercise
+        final Product result = productService.updateProduct(PRODUCT_ID, "[TITLE]", "[DESC]",
+                TEST_LOCATION_ID, Condition.NEW, Size.M, "[BRAND]", Gender.MEN, Category.JACKET,
+                PaymentPreference.BOTH, Collections.emptyList(), Collections.emptyList(), UPDATED_AMOUNT,
+                List.of(noOpSpecial),
+                Collections.emptyList(), Collections.emptyList());
+
+        // 3. Assert — update succeeds; the no-op special was dropped before persisting.
         Assertions.assertEquals(PRODUCT_ID, result.getId());
     }
 

@@ -1,5 +1,6 @@
 package ar.edu.itba.paw.persistence;
 
+import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Rent;
@@ -105,6 +106,14 @@ public interface RentDao { // Jose
     /** Returns all Rents for a product whose status is in the given set,
      *  ordered by block start date ascending. JOIN FETCHes block and renter to avoid N+1. */
     List<Rent> findByProduct(Long productId, Set<RentStatus> statuses);
+
+    /** Blocks of this product that are tied to a rent in one of the given statuses.
+     *  Lives here (not in BlockDao) so the rents table is read only by its owning DAO. */
+    List<Block> findBlocksByProductAndStatuses(Long productId, Set<RentStatus> statuses);
+
+    /** Distinct IDs of every block that appears in at least one rent of the product (any status),
+     *  ordered ascending. Used by BlockService to build the "blocks with no rent" exclusion list. */
+    List<Long> findRentedBlockIdsByProduct(Long productId);
 
     /** Counts per RentStatus for a product. Every RentStatus has an entry (0 when none). */
     Map<RentStatus, Long> countByStatusForProduct(Long productId);

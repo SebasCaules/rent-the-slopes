@@ -382,6 +382,12 @@ public class ProductServiceImpl implements ProductService {
         priceService.createPrice(shell.getId(), price, currency, LocalDate.now(), null);
         if (specialPrices != null) {
             for (final SpecialPriceDto sp : specialPrices) {
+                // A special equal to the default is a no-op override (and would read as a tombstone —
+                // see updateProduct). The service owns this rule; the form's price-conflict modal is
+                // only a UX confirmation of the same thing.
+                if (sp.getAmount().compareTo(price) == 0) {
+                    continue;
+                }
                 priceService.createPrice(shell.getId(), sp.getAmount(), currency, sp.getPriceFrom(), sp.getPriceTo());
             }
         }
@@ -435,7 +441,14 @@ public class ProductServiceImpl implements ProductService {
             }
         }
 
-        final List<SpecialPriceDto> submitted = specialPrices != null ? specialPrices : Collections.emptyList();
+        // Drop submitted specials whose amount equals the (new) default: they are no-op overrides,
+        // indistinguishable from tombstones. The service is the single source of truth for this rule
+        // (the form's price-conflict modal only mirrors it as UX). A previously-active special the
+        // user re-typed as the default thus counts as "removed" below and gets its tombstone.
+        final List<SpecialPriceDto> submitted = (specialPrices != null ? specialPrices : Collections.<SpecialPriceDto>emptyList())
+                .stream()
+                .filter(sp -> sp.getAmount().compareTo(price) != 0)
+                .collect(Collectors.toList());
 
         for (final SpecialPriceDto sp : submitted) {
             final Price existing = activeSpecials.stream()

@@ -549,6 +549,31 @@ public class RentJpaDao implements RentDao {
                 .getResultList();
     }
 
+    @Override
+    public List<Block> findBlocksByProductAndStatuses(final Long productId, final Set<RentStatus> statuses) {
+        // Moved from BlockJpaDao: reads the rents table, so it must live in the rents-owning DAO
+        // (one table = one DAO).
+        return em.createQuery(
+                "SELECT r.block FROM Rent r " +
+                "WHERE r.block.product.id = :productId " +
+                "AND r.status IN :statuses",
+                Block.class)
+                .setParameter("productId", productId)
+                .setParameter("statuses", statuses)
+                .getResultList();
+    }
+
+    @Override
+    public List<Long> findRentedBlockIdsByProduct(final Long productId) {
+        // Several rents can share a block (re-booked ranges), hence DISTINCT. Ordered for determinism.
+        return em.createQuery(
+                "SELECT DISTINCT r.block.id FROM Rent r WHERE r.product.id = :productId " +
+                "ORDER BY r.block.id ASC",
+                Long.class)
+                .setParameter("productId", productId)
+                .getResultList();
+    }
+
     private List<Rent> fetchByIds(final List<Long> ids) {
         // 1+1 pagination: hydrate product, block, renter and provider in a single JOIN FETCH so
         // downstream JSP rendering (rent-card etc.) doesn't trigger N+1 lazy loads per rent.

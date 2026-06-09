@@ -88,7 +88,9 @@ public class BlockServiceImplTest {
         // An existing pause whose range intersects [from, to] (starts before the new end, ends after the new start).
         final Block existingPause = new Block(7L, LocalDate.now().plusDays(5), LocalDate.now().plusDays(9), product);
         Mockito.when(rentService.hasConflictingRent(productId, from, to)).thenReturn(false);
-        Mockito.when(blockDao.findManualByProduct(productId)).thenReturn(List.of(existingPause));
+        Mockito.when(rentService.findRentedBlockIdsByProduct(productId)).thenReturn(Collections.emptyList());
+        Mockito.when(blockDao.findManualByProduct(Mockito.eq(productId), Mockito.anyCollection()))
+                .thenReturn(List.of(existingPause));
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ConflictException.class,
@@ -105,7 +107,9 @@ public class BlockServiceImplTest {
         Mockito.when(product.getId()).thenReturn(productId);
         final Block expected = new Block(200L, from, to, product);
         Mockito.when(rentService.hasConflictingRent(productId, from, to)).thenReturn(false);
-        Mockito.when(blockDao.findManualByProduct(productId)).thenReturn(Collections.emptyList());
+        Mockito.when(rentService.findRentedBlockIdsByProduct(productId)).thenReturn(Collections.emptyList());
+        Mockito.when(blockDao.findManualByProduct(Mockito.eq(productId), Mockito.anyCollection()))
+                .thenReturn(Collections.emptyList());
         Mockito.when(blockDao.createBlock(from, to, productId)).thenReturn(expected);
 
         // 2. Exercise

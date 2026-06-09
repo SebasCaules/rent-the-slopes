@@ -31,11 +31,12 @@ public class FavoriteServiceImpl implements FavoriteService {
 
     @Transactional
     @Override
-    public Product addFavorite(final Long userId, final Long productId) {
-        final Product product = productService.getProductById(productId);
+    public void addFavorite(final Long userId, final Long productId) {
+        if (!productService.existsById(productId)) {
+            throw new ResourceNotFoundException("Product not found");
+        }
         favoriteDao.addFavorite(userId, productId);
         LOGGER.info("Favorite added userId={} productId={}", userId, productId);
-        return product;
     }
 
     @Transactional

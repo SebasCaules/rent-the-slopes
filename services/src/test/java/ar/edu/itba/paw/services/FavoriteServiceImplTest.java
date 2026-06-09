@@ -29,28 +29,22 @@ public class FavoriteServiceImplTest {
     private FavoriteServiceImpl favoriteService;
 
     @Test
-    public void testAddFavoriteWhenUserIsNotProviderReturnsProduct() {
+    public void testAddFavoriteWhenProductExistsSucceeds() {
         // 1. Arrange
         final Long userId = 1L;
         final Long productId = 10L;
-        final Product pub = Mockito.mock(Product.class);
-        Mockito.when(pub.getId()).thenReturn(productId);
-        Mockito.when(productService.getProductById(productId)).thenReturn(pub);
+        Mockito.when(productService.existsById(productId)).thenReturn(true);
 
-        // 2. Exercise
-        final Product result = favoriteService.addFavorite(userId, productId);
-
-        // 3. Assert
-        Assertions.assertEquals(productId, result.getId());
+        // 2. Exercise & 3. Assert
+        Assertions.assertDoesNotThrow(() -> favoriteService.addFavorite(userId, productId));
     }
 
     @Test
-    public void testAddFavoriteWhenProductNotFoundReturnsException() {
+    public void testAddFavoriteWhenProductNotFoundThrowsResourceNotFoundException() {
         // 1. Arrange
         final Long userId = 1L;
         final Long productId = 10L;
-        Mockito.when(productService.getProductById(productId))
-                .thenThrow(new ResourceNotFoundException("Product not found"));
+        Mockito.when(productService.existsById(productId)).thenReturn(false);
 
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ResourceNotFoundException.class, () -> favoriteService.addFavorite(userId, productId));

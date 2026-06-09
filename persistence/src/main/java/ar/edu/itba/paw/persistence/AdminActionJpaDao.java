@@ -54,18 +54,27 @@ public class AdminActionJpaDao implements AdminActionDao {
         final int                   pageSize       = criteria.getPageSize();
         final String                rawActorQuery  = criteria.getActorQuery();
         final boolean               hasActorQuery  = rawActorQuery != null && !rawActorQuery.isBlank();
-        final String                escapedActorQuery = hasActorQuery
-                ? "%" + escapeLike(rawActorQuery.trim()) + "%" : null;
 
+        final ParamMap params = new ParamMap();
         final StringBuilder where = new StringBuilder(" WHERE 1 = 1");
-        if (actionType != null) where.append(" AND a.actionType = :actionType");
-        if (fromDate   != null) where.append(" AND a.createdAt >= :fromDateTime");
-        if (toDate     != null) where.append(" AND a.createdAt <= :toDateTime");
-        if (hasActorQuery)      where.append(" AND LOWER(a.adminUser.email) LIKE :actorQuery ESCAPE '\\'");
+        if (actionType != null) {
+            where.append(" AND a.actionType = ").append(params.add(actionType));
+        }
+        if (fromDate != null) {
+            where.append(" AND a.createdAt >= ").append(params.add(fromDate.atStartOfDay()));
+        }
+        if (toDate != null) {
+            where.append(" AND a.createdAt <= ").append(params.add(LocalDateTime.of(toDate, LocalTime.MAX)));
+        }
+        if (hasActorQuery) {
+            where.append(" AND LOWER(a.adminUser.email) LIKE ")
+                 .append(params.add(("%" + escapeLike(rawActorQuery.trim()) + "%").toLowerCase()))
+                 .append(" ESCAPE '\\'");
+        }
 
         final TypedQuery<Long> countQuery = em.createQuery(
                 "SELECT COUNT(a) FROM AdminAction a" + where, Long.class);
-        bindParams(countQuery, actionType, fromDate, toDate, escapedActorQuery);
+        params.bind(countQuery);
 
         final Long total = countQuery.getSingleResult();
         final long totalCount = total != null ? total : 0L;
@@ -82,7 +91,7 @@ public class AdminActionJpaDao implements AdminActionDao {
         final TypedQuery<Long> idsQuery = em.createQuery(
                 "SELECT a.id FROM AdminAction a" + where + " ORDER BY a.createdAt DESC, a.id DESC",
                 Long.class);
-        bindParams(idsQuery, actionType, fromDate, toDate, escapedActorQuery);
+        params.bind(idsQuery);
         idsQuery.setFirstResult((clampedPage - 1) * pageSize).setMaxResults(pageSize);
         final List<Long> ids = idsQuery.getResultList();
 
@@ -98,17 +107,6 @@ public class AdminActionJpaDao implements AdminActionDao {
 
     private static String escapeLike(final String raw) {
         return raw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-    }
-
-    private static void bindParams(final TypedQuery<?> q,
-                                   final AdminActionType actionType,
-                                   final LocalDate fromDate,
-                                   final LocalDate toDate,
-                                   final String escapedActorQuery) {
-        if (actionType != null)        q.setParameter("actionType",   actionType);
-        if (fromDate   != null)        q.setParameter("fromDateTime", fromDate.atStartOfDay());
-        if (toDate     != null)        q.setParameter("toDateTime",   LocalDateTime.of(toDate, LocalTime.MAX));
-        if (escapedActorQuery != null) q.setParameter("actorQuery",   escapedActorQuery.toLowerCase());
     }
 
     @Override

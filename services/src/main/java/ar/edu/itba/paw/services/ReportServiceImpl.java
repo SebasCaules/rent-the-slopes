@@ -38,6 +38,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
 @Service
 public class ReportServiceImpl implements ReportService {
@@ -198,15 +199,11 @@ public class ReportServiceImpl implements ReportService {
         if (productIds == null || productIds.isEmpty()) {
             return Collections.emptyMap();
         }
-        final List<Report> all = reportDao.findByProductIds(productIds);
-        final Map<Long, List<Report>> grouped = new LinkedHashMap<>();
-        for (final Long pid : productIds) {
-            grouped.put(pid, new ArrayList<>());
-        }
-        for (final Report r : all) {
-            grouped.get(r.getProduct().getId()).add(r);
-        }
-        return grouped;
+        // Flat list in ONE query (anti N+1) → group by product id. The leaderboard JSP drives row
+        // order from the repeatedProducts list and reads the map with null-safe EL (${map[id]}), so
+        // neither insertion order nor a guaranteed key-per-id is needed here.
+        return reportDao.findByProductIds(productIds).stream()
+                .collect(java.util.stream.Collectors.groupingBy(r -> r.getProduct().getId()));
     }
 
     @Override
@@ -375,13 +372,16 @@ public class ReportServiceImpl implements ReportService {
         final Map<Long, List<Report>> reportsByProvider = findReportsGroupedByProvider(providerIds);
 
         final Set<Long> productIdsForCovers = new HashSet<>(productIds);
-        productIdsForCovers.addAll(collectProductIds(reportsByProvider));
+        productIdsForCovers.addAll(collectIds(reportsByProvider,
+                r -> r.getProduct() != null ? r.getProduct().getId() : null));
         final Map<Long, Long> coverImageByProductId =
                 productImageService.findCoverImageIdsByProductIds(productIdsForCovers);
 
+        final Function<Report, Long> reporterId =
+                r -> r.getReporter() != null ? r.getReporter().getId() : null;
         final Set<Long> userIdsForAvatars = new HashSet<>(providerIds);
-        userIdsForAvatars.addAll(collectReporterIds(reportsByProduct));
-        userIdsForAvatars.addAll(collectReporterIds(reportsByProvider));
+        userIdsForAvatars.addAll(collectIds(reportsByProduct, reporterId));
+        userIdsForAvatars.addAll(collectIds(reportsByProvider, reporterId));
         final Map<Long, Long> profilePictureByUserId =
                 userService.findProfilePictureIdsByUserIds(userIdsForAvatars);
 
@@ -389,26 +389,15 @@ public class ReportServiceImpl implements ReportService {
                 coverImageByProductId, profilePictureByUserId);
     }
 
-    private static Set<Long> collectProductIds(final Map<Long, List<Report>> grouped) {
+    private static Set<Long> collectIds(final Map<Long, List<Report>> grouped,
+                                        final Function<Report, Long> extractor) {
         final Set<Long> ids = new HashSet<>();
         for (final List<Report> reports : grouped.values()) {
             if (reports == null) continue;
             for (final Report r : reports) {
-                if (r.getProduct() != null && r.getProduct().getId() != null) {
-                    ids.add(r.getProduct().getId());
-                }
-            }
-        }
-        return ids;
-    }
-
-    private static Set<Long> collectReporterIds(final Map<Long, List<Report>> grouped) {
-        final Set<Long> ids = new HashSet<>();
-        for (final List<Report> reports : grouped.values()) {
-            if (reports == null) continue;
-            for (final Report r : reports) {
-                if (r.getReporter() != null && r.getReporter().getId() != null) {
-                    ids.add(r.getReporter().getId());
+                final Long id = extractor.apply(r);
+                if (id != null) {
+                    ids.add(id);
                 }
             }
         }

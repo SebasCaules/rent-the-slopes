@@ -147,9 +147,9 @@ public class RentJpaDaoTest {
     // untouched); only DELETED products 40-42 + blocks 23-25 + rents 32-35 are new (populator.sql).
     private static final Long ISO_RENTER_PAYMENT_ACCEPTED_ID = 13L;  // rent 32: PAYMENT_ACCEPTED, block_to 2026-05-10, no APPROVED
     private static final Long ISO_RENTER_PAYMENT_PENDING_ID = 14L;   // rents 34/35: PAYMENT_PENDING + RETURN_PENDING (neither triggers a renter action)
-    private static final Long ISO_PROVIDER_PAYMENT_PENDING_ID = 8L;  // owns product 41 (one PAYMENT_PENDING rent)
-    private static final Long ISO_PROVIDER_RETURN_PENDING_ID = 9L;   // owns product 42 (one RETURN_PENDING rent)
-    private static final Long ISO_PROVIDER_PASSIVE_ID = 7L;          // owns product 40 (PAYMENT_ACCEPTED + APPROVED — both passive for a provider)
+    private static final Long ISO_PROVIDER_PAYMENT_PENDING_ID = 8L;  // owns product 44 (one PAYMENT_PENDING rent)
+    private static final Long ISO_PROVIDER_RETURN_PENDING_ID = 9L;   // owns product 45 (one RETURN_PENDING rent)
+    private static final Long ISO_PROVIDER_PASSIVE_ID = 7L;          // owns product 43 (PAYMENT_ACCEPTED + APPROVED — both passive for a provider)
     private static final LocalDate RENTER_PA_PERIOD_END = LocalDate.of(2026, 5, 10);   // = block_to of rent 32
     private static final LocalDate RENTER_PA_BEFORE_END = LocalDate.of(2026, 5, 9);
     private static final LocalDate BEFORE_RENTER4_PA_END = LocalDate.of(2026, 1, 1);   // < 2026-06-07 (renter 4 PAYMENT_ACCEPTED block_to) → isolates APPROVED
@@ -1834,7 +1834,7 @@ public class RentJpaDaoTest {
 
     @Test
     public void testExistsProviderPendingActionWhenPaymentPendingReturnsTrue() {
-        // 1. Arrange — provider 8 owns only product 41, which has a single PAYMENT_PENDING rent.
+        // 1. Arrange — provider 8 owns only product 44, which has a single PAYMENT_PENDING rent.
         final Long providerId = ISO_PROVIDER_PAYMENT_PENDING_ID;
 
         // 2. Exercise
@@ -1846,7 +1846,7 @@ public class RentJpaDaoTest {
 
     @Test
     public void testExistsProviderPendingActionWhenReturnPendingReturnsTrue() {
-        // 1. Arrange — provider 9 owns only product 42, which has a single RETURN_PENDING rent.
+        // 1. Arrange — provider 9 owns only product 45, which has a single RETURN_PENDING rent.
         final Long providerId = ISO_PROVIDER_RETURN_PENDING_ID;
 
         // 2. Exercise
@@ -1858,7 +1858,7 @@ public class RentJpaDaoTest {
 
     @Test
     public void testExistsProviderPendingActionWhenOnlyPassiveStatusesReturnsFalse() {
-        // 1. Arrange — provider 7's product 40 has PAYMENT_ACCEPTED + APPROVED rents; neither needs provider action.
+        // 1. Arrange — provider 7's product 43 has PAYMENT_ACCEPTED + APPROVED rents; neither needs provider action.
         final Long providerId = ISO_PROVIDER_PASSIVE_ID;
 
         // 2. Exercise

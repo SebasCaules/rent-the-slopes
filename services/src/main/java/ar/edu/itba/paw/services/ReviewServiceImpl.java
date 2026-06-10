@@ -43,7 +43,7 @@ public class ReviewServiceImpl implements ReviewService {
     private static final int PAGE_SIZE = 5;
 
     private static final Set<RentStatus> REVIEWABLE_STATUSES =
-            EnumSet.of(RentStatus.RETURN_PENDING, RentStatus.RETURNED);
+            EnumSet.of(RentStatus.RETURNED);
 
     // Summary for a product with no reviews: average 0, count 0 (mirrors the old @Formula COALESCE).
     private static final RatingSummary EMPTY_RATING = new RatingSummary(0.0, 0L);

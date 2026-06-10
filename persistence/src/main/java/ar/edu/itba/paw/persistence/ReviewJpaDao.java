@@ -121,12 +121,11 @@ public class ReviewJpaDao implements ReviewDao {
         final List<Long> results = em.createQuery(
                 "SELECT r.id FROM Rent r " +
                         "WHERE r.renter.id = :userId AND r.product.id = :productId " +
-                        "  AND r.status IN (:returnPending, :returned) " +
+                        "  AND r.status = :returned " +
                         "  AND NOT EXISTS (SELECT 1 FROM Review rv WHERE rv.rent.id = r.id) " +
                         "ORDER BY r.id DESC", Long.class)
                 .setParameter("userId", userId)
                 .setParameter("productId", productId)
-                .setParameter("returnPending", RentStatus.RETURN_PENDING)
                 .setParameter("returned", RentStatus.RETURNED)
                 .setMaxResults(1)
                 .getResultList();
@@ -138,11 +137,10 @@ public class ReviewJpaDao implements ReviewDao {
         final List<Long> results = em.createQuery(
                 "SELECT r.id FROM Rent r " +
                         "WHERE r.id = :rentId AND r.renter.id = :userId " +
-                        "  AND r.status IN (:returnPending, :returned) " +
+                        "  AND r.status = :returned " +
                         "  AND NOT EXISTS (SELECT 1 FROM Review rv WHERE rv.rent.id = r.id)", Long.class)
                 .setParameter("rentId", rentId)
                 .setParameter("userId", userId)
-                .setParameter("returnPending", RentStatus.RETURN_PENDING)
                 .setParameter("returned", RentStatus.RETURNED)
                 .setMaxResults(1)
                 .getResultList();

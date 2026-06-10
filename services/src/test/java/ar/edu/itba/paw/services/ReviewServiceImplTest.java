@@ -6,8 +6,10 @@ import ar.edu.itba.paw.models.RatingSummary;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.Review;
+import ar.edu.itba.paw.models.ReviewView;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.ReviewDao;
+import ar.edu.itba.paw.services.dto.RentData;
 import ar.edu.itba.paw.services.exceptions.AlreadyReviewedException;
 import ar.edu.itba.paw.services.exceptions.InvalidRentStateException;
 import ar.edu.itba.paw.services.exceptions.RentNotFoundException;
@@ -27,6 +29,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @ExtendWith(MockitoExtension.class)
 public class ReviewServiceImplTest {
@@ -34,6 +37,11 @@ public class ReviewServiceImplTest {
     private static final long   RENT_ID   = 1L;
     private static final long   REVIEW_ID = 10L;
     private static final String REPLY     = "[REPLY]";
+
+    private static final long USER_ID   = 5L;
+    private static final long RENT_ID_A = 20L;
+    private static final long RENT_ID_B = 21L;
+    private static final long RENT_ID_C = 22L;
 
     @Mock
     private ReviewDao reviewDao;
@@ -50,6 +58,13 @@ public class ReviewServiceImplTest {
     private Review buildReview(final int rating) {
         final Rent rent = Mockito.mock(Rent.class);
         return new Review(rent, rating, "[COMMENT]", LocalDateTime.now());
+    }
+
+    private static RentData buildRentData(final long rentId, final RentStatus status) {
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getId()).thenReturn(rentId);
+        Mockito.when(rent.getStatus()).thenReturn(status);
+        return RentData.of(rent, null, null, null);
     }
 
     @Test
@@ -138,23 +153,15 @@ public class ReviewServiceImplTest {
     }
 
     @Test
-    public void testCreateReviewWhenStatusReturnPendingReturnsReview() {
-        // 1. Arrange — renter initiated the return, provider hasn't confirmed yet; review is allowed.
-        final Product product = Mockito.mock(Product.class);
-        Mockito.when(product.getId()).thenReturn(10L);
+    public void testCreateReviewWhenStatusReturnPendingThrowsInvalidRentStateException() {
+        // 1. Arrange — return not yet confirmed by provider; review requires RETURNED.
         final Rent rent = Mockito.mock(Rent.class);
         Mockito.when(rent.getStatus()).thenReturn(RentStatus.RETURN_PENDING);
-        Mockito.when(rent.getProduct()).thenReturn(product);
-        final Review review = buildReview(4);
         Mockito.when(rentService.findById(1L)).thenReturn(Optional.of(rent));
-        Mockito.when(reviewDao.save(1L, 4, "[COMMENT]")).thenReturn(review);
 
-        // 2. Exercise
-        final Review result = reviewService.createReview(1L, 4, "[COMMENT]", null);
-
-        // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertEquals(4, result.getRating());
+        // 2. Exercise + 3. Assert
+        Assertions.assertThrows(InvalidRentStateException.class,
+                () -> reviewService.createReview(1L, 4, "[COMMENT]", null));
     }
 
     @Test
@@ -348,5 +355,205 @@ public class ReviewServiceImplTest {
 
         // 3. Assert
         Assertions.assertTrue(result.isEmpty());
+    }
+
+    // -------------------------------------------------------------------------
+    // getReviewViewsByProduct
+    // -------------------------------------------------------------------------
+
+    @Test
+    public void testGetReviewViewsByProductWhenHasReviewsReturnsMappedViews() {
+        // 1. Arrange
+        final Review review = buildReview(4);
+        final Page<Review> page = new Page<>(List.of(review), 1, 5, 1L);
+        Mockito.when(reviewDao.findByProductId(Mockito.anyLong(), Mockito.anyInt(), Mockito.anyInt()))
+                .thenReturn(page);
+
+        // 2. Exercise
+        final Page<ReviewView> result = reviewService.getReviewViewsByProduct(10L, 1);
+
+        // 3. Assert
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(1, result.getContent().size());
+        final ReviewView view = result.getContent().get(0);
+        Assertions.assertEquals(4, view.getRating());
+        Assertions.assertEquals("[COMMENT]", view.getComment());
+        Assertions.assertTrue(view.getImageIds().isEmpty());
+    }
+
+    // -------------------------------------------------------------------------
+    // findReviewViewByRentId
+    // -------------------------------------------------------------------------
+
+    @Test
+    public void testFindReviewViewByRentIdWhenExistsReturnsMappedView() {
+        // 1. Arrange
+        final Review review = buildReview(4);
+        Mockito.when(reviewDao.findByRentId(RENT_ID)).thenReturn(Optional.of(review));
+
+        // 2. Exercise
+        final Optional<ReviewView> result = reviewService.findReviewViewByRentId(RENT_ID);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(4, result.get().getRating());
+        Assertions.assertEquals("[COMMENT]", result.get().getComment());
+    }
+
+    // -------------------------------------------------------------------------
+    // isReviewWindowOpen
+    // -------------------------------------------------------------------------
+
+    @Test
+    public void testIsReviewWindowOpenWhenReturnPendingReturnsFalse() {
+        // 1. Arrange
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getStatus()).thenReturn(RentStatus.RETURN_PENDING);
+        Mockito.when(rentService.findById(RENT_ID)).thenReturn(Optional.of(rent));
+
+        // 2. Exercise
+        final boolean result = reviewService.isReviewWindowOpen(RENT_ID);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testIsReviewWindowOpenWhenReturnedReturnsTrue() {
+        // 1. Arrange
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getStatus()).thenReturn(RentStatus.RETURNED);
+        Mockito.when(rentService.findById(RENT_ID)).thenReturn(Optional.of(rent));
+
+        // 2. Exercise
+        final boolean result = reviewService.isReviewWindowOpen(RENT_ID);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testIsReviewWindowOpenWhenNonReviewableStatusReturnsFalse() {
+        // 1. Arrange
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getStatus()).thenReturn(RentStatus.APPROVED);
+        Mockito.when(rentService.findById(RENT_ID)).thenReturn(Optional.of(rent));
+
+        // 2. Exercise
+        final boolean result = reviewService.isReviewWindowOpen(RENT_ID);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testIsReviewWindowOpenWhenRentNotFoundReturnsFalse() {
+        // 1. Arrange
+        Mockito.when(rentService.findById(RENT_ID)).thenReturn(Optional.empty());
+
+        // 2. Exercise
+        final boolean result = reviewService.isReviewWindowOpen(RENT_ID);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    // -------------------------------------------------------------------------
+    // findReviewableRentIds
+    // -------------------------------------------------------------------------
+
+    @Test
+    public void testFindReviewableRentIdsWhenNullListReturnsEmptySet() {
+        // 1. Arrange — null input short-circuits before filtering or hitting the DAO.
+
+        // 2. Exercise
+        final Set<Long> result = reviewService.findReviewableRentIds(USER_ID, null);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindReviewableRentIdsWhenEmptyListReturnsEmptySet() {
+        // 1. Arrange — empty input short-circuits before filtering or hitting the DAO.
+
+        // 2. Exercise
+        final Set<Long> result = reviewService.findReviewableRentIds(USER_ID, Collections.emptyList());
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindReviewableRentIdsWhenNoReviewableStatusReturnsEmptySet() {
+        // 1. Arrange — APPROVED is not a reviewable status; candidateIds stays empty so the DAO is never called.
+        final RentData rd = buildRentData(RENT_ID_A, RentStatus.APPROVED);
+
+        // 2. Exercise
+        final Set<Long> result = reviewService.findReviewableRentIds(USER_ID, List.of(rd));
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindReviewableRentIdsWhenNoneReviewedReturnsAllCandidates() {
+        // 1. Arrange
+        final RentData rdA = buildRentData(RENT_ID_A, RentStatus.RETURNED);
+        final RentData rdB = buildRentData(RENT_ID_B, RentStatus.RETURNED);
+        Mockito.when(reviewDao.findReviewedRentIds(Mockito.eq(USER_ID), Mockito.anyCollection()))
+                .thenReturn(Collections.emptySet());
+
+        // 2. Exercise
+        final Set<Long> result = reviewService.findReviewableRentIds(USER_ID, List.of(rdA, rdB));
+
+        // 3. Assert
+        Assertions.assertEquals(Set.of(RENT_ID_A, RENT_ID_B), result);
+    }
+
+    @Test
+    public void testFindReviewableRentIdsWhenAllAlreadyReviewedReturnsEmptySet() {
+        // 1. Arrange
+        final RentData rdA = buildRentData(RENT_ID_A, RentStatus.RETURNED);
+        Mockito.when(reviewDao.findReviewedRentIds(Mockito.eq(USER_ID), Mockito.anyCollection()))
+                .thenReturn(Set.of(RENT_ID_A));
+
+        // 2. Exercise
+        final Set<Long> result = reviewService.findReviewableRentIds(USER_ID, List.of(rdA));
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindReviewableRentIdsFiltersOutAlreadyReviewed() {
+        // 1. Arrange
+        final RentData rdA = buildRentData(RENT_ID_A, RentStatus.RETURNED);
+        final RentData rdB = buildRentData(RENT_ID_B, RentStatus.RETURNED);
+        Mockito.when(reviewDao.findReviewedRentIds(Mockito.eq(USER_ID), Mockito.anyCollection()))
+                .thenReturn(Set.of(RENT_ID_A));
+
+        // 2. Exercise
+        final Set<Long> result = reviewService.findReviewableRentIds(USER_ID, List.of(rdA, rdB));
+
+        // 3. Assert
+        Assertions.assertEquals(Set.of(RENT_ID_B), result);
+    }
+
+    @Test
+    public void testFindReviewableRentIdsWhenMixedStatusesAndSomeReviewedReturnsOnlyUnreviewedReviewable() {
+        // 1. Arrange — RENT_A: non-reviewable status (excluded before DAO call);
+        //              RENT_B: reviewable and already reviewed; RENT_C: reviewable and not reviewed.
+        final RentData rdA = buildRentData(RENT_ID_A, RentStatus.APPROVED);
+        final RentData rdB = buildRentData(RENT_ID_B, RentStatus.RETURNED);
+        final RentData rdC = buildRentData(RENT_ID_C, RentStatus.RETURNED);
+        Mockito.when(reviewDao.findReviewedRentIds(Mockito.eq(USER_ID), Mockito.anyCollection()))
+                .thenReturn(Set.of(RENT_ID_B));
+
+        // 2. Exercise
+        final Set<Long> result = reviewService.findReviewableRentIds(USER_ID, List.of(rdA, rdB, rdC));
+
+        // 3. Assert
+        Assertions.assertEquals(Set.of(RENT_ID_C), result);
     }
 }

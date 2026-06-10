@@ -17,7 +17,7 @@
 <spring:message code="footer.links.my-products-rents" var="linkMyProductsRents" />
 <spring:message code="footer.links.my-listings"      var="linkMyListings" />
 <spring:message code="footer.copyright"              var="copyright" />
-<spring:message code="footer.faviconAlt"             var="faviconAlt" />
+<spring:message code="footer.logoAlt"               var="logoAlt" />
 
 <footer class="footer-wrapper mt-auto pt-5 pb-2">
     <div class="container">
@@ -28,7 +28,7 @@
             <div class="col-12 col-lg-4 pe-lg-5 mb-4 mb-lg-0 text-center text-lg-start">
                 <div class="d-flex align-items-center justify-content-center justify-content-lg-start mb-3">
                     <div class="d-inline-flex align-items-center justify-content-center rounded-circle me-3 footer-logo-circle">
-                        <img src="<c:url value='/assets/images/logo.png'/>" alt="${faviconAlt}" class="footer-favicon" />
+                        <img src="<c:url value='/assets/images/logo.png'/>" alt="${logoAlt}" class="footer-logo-img" />
                     </div>
                     <div class="d-flex flex-column align-items-start">
                         <span class="footer-brand-title mb-0">RENT THE SLOPES</span>

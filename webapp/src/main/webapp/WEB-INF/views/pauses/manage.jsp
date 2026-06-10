@@ -68,7 +68,6 @@
                                     <td class="text-end">
                                         <c:url var="deleteUrl" value="/products/${product.id}/pauses/${pause.id}/delete"/>
                                         <form method="post" action="${deleteUrl}" class="d-inline">
-                                            <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
                                             <c:if test="${fromAvailability}">
                                                 <input type="hidden" name="from" value="availability"/>
                                             </c:if>

@@ -122,7 +122,6 @@
                     <spring:message code="${isFavorite ? 'favorite.remove' : 'favorite.add'}" var="pcFavLabel"/>
                     <c:url var="pcFavUrl" value="/favorites/${resolvedId}/${isFavorite ? 'remove' : 'add'}"/>
                     <form method="post" action="${pcFavUrl}" class="product-card__favorite-form" onclick="event.stopPropagation()">
-                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}" />
                         <button type="submit"
                                 class="product-card__favorite-btn${isFavorite ? ' is-active' : ''}"
                                 title="${pcFavLabel}"

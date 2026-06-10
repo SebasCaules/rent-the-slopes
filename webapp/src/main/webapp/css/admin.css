@@ -1039,11 +1039,11 @@ a.admin-status-badge {
 /* Layer the open dropdown above the following rows. Table cells paint in source
    order, so without this the next row would overlap the menu. Lifting the whole
    row (a positioned stacking context) wins over its siblings (z-index: auto), and
-   the menu's own z-index then sits on top within it. Kept well below the navbar
-   (1020) and modals (1050+). */
+   the menu's own z-index then sits on top within it. Uses the shared --z-sticky
+   rung, which sits well below the fixed navbar (1030) and modals (1050+). */
 .admin-table tbody tr:has(.dropdown-menu.show) {
   position: relative;
-  z-index: 20;
+  z-index: var(--z-sticky);
 }
 
 .admin-status-badge--interactive {

@@ -95,7 +95,7 @@
   padding: 0.65rem 1rem;
   border-radius: 999px;
   background-color: var(--prussian-blue);
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   font-size: 0.88rem;
   font-weight: 600;
   line-height: 1;
@@ -105,7 +105,7 @@
 
 .location-card__cta:hover {
   background-color: color-mix(in srgb, var(--prussian-blue) 86%, black);
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   text-decoration: none;
   transform: translateY(-1px);
 }
@@ -184,7 +184,7 @@
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.72);
   backdrop-filter: blur(3px);
-  color: #0b132b;
+  color: var(--prussian-blue);
   font-size: 0.72rem;
   cursor: pointer;
   opacity: 0;

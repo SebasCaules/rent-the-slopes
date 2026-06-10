@@ -251,7 +251,7 @@
   height: 80px;
   font-size: 2.2rem;
   background: linear-gradient(135deg, var(--btn-cyan-600) 0%, var(--cyan-700) 100%);
-  color: white;
+  color: var(--color-text-on-accent);
 }
 .landing-step-arrow {
   opacity: 0.3;
@@ -455,7 +455,7 @@
   font-size: 0.78rem;
   font-weight: 600;
   line-height: 1;
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   background: var(--color-accent, #0891b2);
   border: 1px solid transparent;
   text-decoration: none;
@@ -464,7 +464,7 @@
 .payment-proof-pdf-embed__open-tab:hover,
 .payment-proof-pdf-embed__open-tab:focus-visible {
   background: var(--color-accent-strong, #0e7490);
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   transform: translateY(-1px);
   text-decoration: none;
 }

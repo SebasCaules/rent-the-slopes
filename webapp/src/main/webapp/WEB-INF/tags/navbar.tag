@@ -45,11 +45,11 @@
             <img src="${logoUrl}"
                  class="navbar-logo"
                  alt="${navLogoAlt}">
-            <div class="navbar-text">
+            <span class="navbar-text">
                 <span class="navbar-title">RENT THE SLOPES</span>
                 <spring:message code="navbar.tagline" var="navTagline"/>
                 <span class="navbar-subtitle"><c:out value="${navTagline}"/></span>
-            </div>
+            </span>
         </a>
 
         <button class="navbar-toggler" type="button"

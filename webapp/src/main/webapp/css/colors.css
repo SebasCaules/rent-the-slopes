@@ -144,6 +144,26 @@
   --onboarding-aside-peak-soft:   rgba(255, 255, 255, 0.05);
 }
 
+/* === Z-INDEX SCALE ===
+   The single documented ladder for the layers that compete app-wide. Values are
+   chosen to interleave with Bootstrap 5's own ladder so our overlays land where
+   intended relative to it:
+     dropdown 1000 · sticky 1020 · fixed/navbar 1030 · modal-backdrop 1050 ·
+     modal 1055 · popover 1070 · tooltip 1080 · toast 1090.
+   Theme-independent, so it lives in one :root and is never overridden in dark.
+   NOTE: local stacking contexts (a card's 0/1/2, a tab's 4/5/6, a carousel
+   arrow's 10) are deliberately NOT on this ladder — they only compete with their
+   own siblings, so they stay as raw integers. Only put a layer here when it
+   competes with other *global* layers. */
+:root {
+  --z-sticky:            20;   /* in-page sticky rows below the navbar (catalog search bar, admin open-dropdown row) */
+  --z-lightbox:        2000;   /* fullscreen image viewer — above the fixed navbar (1030) */
+  --z-calendar:        3000;   /* calendar popover anchored in normal page flow */
+  --z-calendar-floating: 9000; /* calendar popover portaled to <body>, sitting above an open Bootstrap modal (1055) */
+  --z-navbar-menu:     9990;   /* navbar user dropdown + theme-toggle tooltip — above every page layer */
+  --z-toast:           9999;   /* toasts — the absolute top of the stack */
+}
+
 /* === BOOTSTRAP 5 VARIABLE OVERRIDES ===
    Route Bootstrap's utility classes through our design tokens so utilities
    like .text-muted, .bg-white, .border follow the active theme automatically. */

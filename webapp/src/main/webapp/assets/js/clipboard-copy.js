@@ -26,7 +26,16 @@
         textarea.style.top = '0';
         textarea.style.left = '0';
         textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
+        // Append INSIDE the open Bootstrap modal (if any), not <body>. A modal
+        // traps focus: a textarea added to <body> loses focus/selection the
+        // instant we call .select() (the trap forces focus back into the modal),
+        // so execCommand('copy') would copy nothing. This is why the share-link
+        // copy (which lives in a modal) failed on the HTTP deploy while the
+        // inline email/CBU copies worked. Keeping the textarea within the modal
+        // stays inside the trap. Falls back to <body> for copies outside a modal.
+        var host = document.querySelector('.modal.show') || document.body;
+        host.appendChild(textarea);
+        textarea.focus();
         textarea.select();
         textarea.setSelectionRange(0, textarea.value.length);
         try {
@@ -35,7 +44,7 @@
         } catch (err) {
             /* nothing else to fall back to — leave the page untouched */
         }
-        document.body.removeChild(textarea);
+        host.removeChild(textarea);
     }
 
     /**

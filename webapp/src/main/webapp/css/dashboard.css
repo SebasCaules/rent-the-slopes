@@ -142,7 +142,7 @@ button.rent-progress__step {
 .rent-progress__step--done .rent-progress__node {
   background: var(--color-accent, #0891b2);
   border-color: var(--color-accent, #0891b2);
-  color: #ffffff;
+  color: var(--color-text-on-accent);
 }
 
 .rent-progress__step--active .rent-progress__node {
@@ -735,7 +735,7 @@ button.rent-progress__step {
     linear-gradient(135deg,
       color-mix(in srgb, var(--color-accent-hover, #0891b2) 92%, white) 0%,
       color-mix(in srgb, var(--color-accent, #427aa1) 88%, white) 100%);
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   border: 1px solid rgba(255, 255, 255, 0.35);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.45) inset,
@@ -774,7 +774,7 @@ button.rent-progress__step {
   align-items: center;
   justify-content: center;
   font-size: 2.4rem;
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   border-radius: 50%;
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.05));
   box-shadow:
@@ -843,7 +843,7 @@ button.rent-progress__step {
   letter-spacing: -0.01em;
   line-height: 1.2;
   margin: 0 0 0.25rem 0;
-  color: #ffffff;
+  color: var(--color-text-on-accent);
 }
 
 .rent-finalized__body {
@@ -1283,7 +1283,7 @@ button.rent-progress__step {
   height: 2rem;
   border-radius: 50%;
   background: rgba(15, 42, 76, 0.72);
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   display: inline-flex;
   align-items: center;
   justify-content: center;

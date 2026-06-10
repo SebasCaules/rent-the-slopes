@@ -389,7 +389,9 @@
     this.popover.style.position = 'fixed';
     this.popover.style.top = (rect.bottom + 9) + 'px';
     this.popover.style.left = rect.left + 'px';
-    this.popover.style.zIndex = '9000';
+    // Stacking comes from the documented scale via this class (calendar.css),
+    // not an inline magic number — see --z-calendar-floating.
+    this.popover.classList.add('calendar-picker__popover--floating');
     this.popover.style.display = 'block';
   };
 
@@ -406,7 +408,7 @@
     this.popover.style.position = '';
     this.popover.style.top = '';
     this.popover.style.left = '';
-    this.popover.style.zIndex = '';
+    this.popover.classList.remove('calendar-picker__popover--floating');
     this.popover.style.display = '';
     if (this._scrollHandler) {
       window.removeEventListener('scroll', this._scrollHandler);

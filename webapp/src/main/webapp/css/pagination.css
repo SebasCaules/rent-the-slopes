@@ -22,13 +22,13 @@
 }
 
 .app-pagination .page-link:hover {
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   background-color: var(--rich-cerulean);
   border-color: var(--rich-cerulean);
 }
 
 .app-pagination .page-item.active .page-link {
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   background-color: var(--rich-cerulean);
   border-color: var(--rich-cerulean);
   pointer-events: none;

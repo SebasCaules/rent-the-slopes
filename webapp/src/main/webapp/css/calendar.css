@@ -9,7 +9,7 @@
 }
 
 .calendar-picker--open {
-  z-index: 3000;
+  z-index: var(--z-calendar);
 }
 
 .calendar-picker__control {
@@ -44,7 +44,7 @@
   position: absolute;
   top: calc(100% + 0.55rem);
   left: 0;
-  z-index: 3001;
+  z-index: calc(var(--z-calendar) + 1);
   width: min(100vw - 2rem, 43rem);
   min-width: 34rem;
   padding: 1rem;
@@ -53,6 +53,16 @@
 
 .calendar-picker--open .calendar-picker__popover {
   display: block;
+}
+
+/* The popover is portaled to <body> and fixed-positioned on open (see
+   calendar.tag) so it escapes any modal/overflow clip. Once detached from
+   `.calendar-picker--open`, the descendant rule above no longer governs its
+   stacking, so the floating state carries its own z-index from the documented
+   scale — high enough to sit above an open Bootstrap modal (1055). This replaces
+   the former inline `style.zIndex = '9000'` magic number in the tag's JS. */
+.calendar-picker__popover--floating {
+  z-index: var(--z-calendar-floating);
 }
 
 .calendar-picker__header {
@@ -169,7 +179,7 @@
 }
 
 .calendar-picker__day--selected {
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   background-color: color-mix(in srgb, var(--prussian-blue) 60%, var(--rich-cerulean));
   border-radius: 0;
 }
@@ -183,7 +193,7 @@
 }
 
 .calendar-picker__day--hover-end {
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   background-color: color-mix(in srgb, var(--prussian-blue) 60%, var(--rich-cerulean));
   border-radius: 0;
 }
@@ -217,7 +227,7 @@
 .calendar-picker__day--hover-end:focus-visible {
   background-color: var(--prussian-blue);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, white 70%, var(--alice-blue));
-  color: #ffffff;
+  color: var(--color-text-on-accent);
 }
 
 .calendar-picker__day--today {

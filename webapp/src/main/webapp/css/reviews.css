@@ -727,7 +727,7 @@
     font-size: 1rem;
     font-weight: 700;
     letter-spacing: 0.01em;
-    color: #ffffff;
+    color: var(--color-text-on-accent);
     /* Confident monochrome: deep teal → cyan in the same hue family.
        No mixing across hues, no white wash — just luminance shift. */
     background: linear-gradient(135deg, #155e75 0%, #0e7490 45%, #0891b2 100%);
@@ -1120,7 +1120,7 @@
     padding: 0.55rem 1.1rem;
     border-radius: 999px;
     background: var(--color-accent-hover, #0891b2);
-    color: #ffffff;
+    color: var(--color-text-on-accent);
     font-size: 0.92rem;
     font-weight: 600;
     text-decoration: none;
@@ -1132,7 +1132,7 @@
 .rent-review__cta:hover,
 .rent-review__cta:focus-visible {
     background: var(--color-accent, #427aa1);
-    color: #ffffff;
+    color: var(--color-text-on-accent);
     text-decoration: none;
     transform: translateY(-1px);
     box-shadow: 0 10px 20px -8px rgba(8, 145, 178, 0.6);

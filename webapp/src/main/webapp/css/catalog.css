@@ -43,7 +43,7 @@
 .search-bar-row {
   position: sticky;
   top: var(--navbar-h, 65px);
-  z-index: 20;
+  z-index: var(--z-sticky);
   padding: var(--search-bar-row-pad-y, 12px) 0;
 }
 

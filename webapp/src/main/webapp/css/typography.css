@@ -9,7 +9,7 @@
   font-size: clamp(1.95rem, 3.2vw, 2.65rem);
   font-weight: 700;
   letter-spacing: -0.03em;
-  color: #ffffff;
+  color: var(--color-text-on-accent);
 }
 
 

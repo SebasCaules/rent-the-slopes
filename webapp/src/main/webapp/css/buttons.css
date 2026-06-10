@@ -75,7 +75,7 @@
 /* --- Primary --- */
 
 .btn.btn-custom.btn-primary-custom {
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   border: none;
   background-image: linear-gradient(90deg, var(--btn-cyan-500) 0%, var(--btn-blue-600) 100%);
   background-color: transparent;
@@ -91,7 +91,7 @@
 .show > .btn.btn-custom.btn-primary-custom,
 .btn-check:focus + .btn.btn-custom.btn-primary-custom,
 .btn-check:checked + .btn.btn-custom.btn-primary-custom {
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   border: none;
   background-image: linear-gradient(90deg, var(--btn-cyan-600) 0%, var(--btn-blue-700) 100%);
   background-color: transparent;
@@ -108,7 +108,7 @@
 
 .btn.btn-custom.btn-primary-custom:disabled,
 .btn.btn-custom.btn-primary-custom.disabled {
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   border: none;
   background-image: linear-gradient(90deg, var(--btn-cyan-500) 0%, var(--btn-blue-600) 100%);
   background-color: transparent;
@@ -204,7 +204,7 @@
 /* --- Danger --- */
 
 .btn.btn-custom.btn-danger-custom {
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   background-color: #dc2626;
   border-color: transparent;
   background-image: none;
@@ -220,7 +220,7 @@
 .show > .btn.btn-custom.btn-danger-custom,
 .btn-check:focus + .btn.btn-custom.btn-danger-custom,
 .btn-check:checked + .btn.btn-custom.btn-danger-custom {
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   background-color: #b91c1c;
   border-color: transparent;
   background-image: none;
@@ -236,7 +236,7 @@
 
 .btn.btn-custom.btn-danger-custom:disabled,
 .btn.btn-custom.btn-danger-custom.disabled {
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   background-color: #dc2626;
   border-color: transparent;
   background-image: none;
@@ -246,7 +246,7 @@
 /* --- Success --- */
 
 .btn.btn-custom.btn-success-custom {
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   background-color: var(--success-green);
   border-color: transparent;
   background-image: none;
@@ -262,7 +262,7 @@
 .show > .btn.btn-custom.btn-success-custom,
 .btn-check:focus + .btn.btn-custom.btn-success-custom,
 .btn-check:checked + .btn.btn-custom.btn-success-custom {
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   background-color: var(--success-green-dark);
   border-color: transparent;
   background-image: none;
@@ -278,7 +278,7 @@
 
 .btn.btn-custom.btn-success-custom:disabled,
 .btn.btn-custom.btn-success-custom.disabled {
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   background-color: var(--success-green);
   border-color: transparent;
   background-image: none;

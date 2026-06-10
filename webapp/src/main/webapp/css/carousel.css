@@ -36,7 +36,7 @@
   top: 50%;
   transform: translateY(-50%);
   background-color: rgba(0, 0, 0, 0.4);
-  color: white;
+  color: var(--color-text-on-accent);
   border: none;
   border-radius: 50%;
   width: 2.5rem;
@@ -69,8 +69,8 @@
   display: none;
   position: fixed;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.85);
-  z-index: 2000;
+  background-color: var(--color-overlay-strong);
+  z-index: var(--z-lightbox);
   align-items: center;
   justify-content: center;
 }
@@ -93,7 +93,7 @@
   right: 1.5rem;
   background: none;
   border: none;
-  color: white;
+  color: var(--color-text-on-accent);
   font-size: 2rem;
   line-height: 1;
   cursor: pointer;
@@ -110,7 +110,7 @@
   top: 50%;
   transform: translateY(-50%);
   background-color: rgba(0, 0, 0, 0.4);
-  color: white;
+  color: var(--color-text-on-accent);
   border: none;
   border-radius: 50%;
   width: 2.5rem;

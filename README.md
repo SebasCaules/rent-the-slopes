@@ -15,33 +15,81 @@
 
 ## Funcionalidades implementadas
 
-- <b>Catálogo de Productos y Filtros</b>: Se permite explorar un catálogo de publicaciones con filtros por ubicación, categoría, género, condición, moneda, talles dependientes de la categoría, disponibilidad por rango de fechas, rango de precio y calificación mínima. Incluye ordenamiento por precio, título, condición, calificación y precio total estimado al filtrar por fechas. Las fechas de alquiler seleccionadas se mantienen prefilladas al navegar. Cada tarjeta muestra iconos visuales para talla y género, calificación promedio del producto, y permite compartir el enlace del producto con un clic. Los usuarios pueden ver el perfil del proveedor, su calificación promedio, total de reseñas y otros productos disponibles. El catálogo también calcula el precio total estimado directamente en el listado cuando se filtra por rango de fechas, incluye búsqueda por título y paginación.
+### Usuarios y Perfil
 
-- <b>Publicación y Gestión de Productos</b>: Los proveedores pueden crear, editar, duplicar, pausar y eliminar sus publicaciones, además de cargar imágenes, definir precios, bloquear fechas no disponibles, consultar disponibilidad y analíticas de cada producto. Las descripciones incluyen contadores de caracteres en tiempo real. Los proveedores reciben alertas automáticas cuando un producto no ha recibido reservaciones en los últimos 30 días para que puedan mejorar precios o fotos.
+* **Registro y autenticación**: Los usuarios pueden registrarse, iniciar sesión, verificar su correo electrónico, recuperar su contraseña y mantener su sesión iniciada de forma persistente.
+* **Gestión de perfil**: Los usuarios pueden editar su información personal, cargar una foto de perfil, cambiar su contraseña y eliminar su cuenta (*soft delete*).
 
-- <b>Precios Especiales por Fecha</b>: Los proveedores pueden configurar precios especiales para rangos de fechas específicos, de modo que el valor de una publicación se ajuste automáticamente según temporada alta, temporada baja u otros períodos particulares.
+### Catálogo de Productos y Búsqueda
 
-- <b>Gestión de Reservas y Retornos</b>: Se permite a los usuarios solicitar alquileres, responder solicitudes, cancelar reservas antes del pago, confirmar devoluciones y seguir el estado de cada operación desde su panel. Los renters pueden ver la ubicación de pickup y el horario en los detalles de su reserva, contactar al proveedor desde la página de detalles de la reserva, y reciben recordatorios automáticos antes de la fecha de pickup y retorno. Los proveedores pueden definir ubicaciones y horarios de pickup/retorno específicos para cada reserva, además de marcar devoluciones, ver retornos pendientes y recibir recordatorios automáticos antes de la fecha de retorno.
+* **Exploración avanzada**: El catálogo permite buscar publicaciones utilizando filtros por ubicación, categoría, género, condición, moneda, disponibilidad por rango de fechas, rango de precio, talles dependientes de la categoría y calificación mínima.
+* **Ordenamiento flexible**: Los resultados pueden ordenarse por precio, precio total estimado, título, condición o calificación.
+* **Experiencia de navegación mejorada**: Los filtros y fechas seleccionadas se mantienen durante la navegación para facilitar la comparación entre publicaciones.
 
-- <b>Flujo de Pago Manual</b>: Los proveedores pueden configurar su CVU para recibir pagos por transferencia, mientras que los renters pueden visualizar esa información, subir comprobantes de pago y confirmar la operación. A su vez, los proveedores pueden validar o rechazar dichos comprobantes.
+### Favoritos
 
-- <b>Reseñas y Reputación</b>: Los renters pueden dejar valoraciones sobre sus experiencias, adjuntar fotos a sus reseñas, ver su historial de reseñas y recibir un aviso cuando ya están habilitados para opinar. El catálogo muestra la calificación promedio de cada producto y un desglose visual de la distribución de ratings. Los usuarios pueden ver el perfil del proveedor con su calificación promedio y total de reseñas. Los proveedores reciben notificaciones por mail cuando se publica una nueva reseña y pueden responder públicamente a los comentarios para interactuar con los renters.
+* **Guardado de publicaciones**: Los usuarios pueden agregar o quitar publicaciones de su lista de favoritos.
+* **Acceso centralizado**: Los favoritos pueden consultarse y administrarse desde un panel dedicado.
 
-- <b>Favoritos y Perfil de Usuario</b>: Los usuarios pueden registrarse e iniciar sesión, editar su perfil, cambiar su contraseña, guardar y quitar publicaciones como favoritas y acceder a un panel personal donde gestionan sus productos, reservas y favoritos. Los nuevos usuarios reciben un correo de bienvenida después de registrarse. Además, pueden eliminar su cuenta de manera reversible (soft delete) para poder recuperarla si cambian de opinión.
+### Publicación y Gestión de Productos
 
-- <b>Autenticación y Recuperación de Acceso</b>: Se incluyen registro, inicio de sesión, verificación de correo, recuperación de contraseña y sesión persistente.
+* **Administración de publicaciones**: Los proveedores pueden crear, editar, duplicar, pausar y eliminar publicaciones.
+* **Configuración de disponibilidad**: Cada publicación permite definir fechas bloqueadas, precios y ubicaciones de retiro.
+* **Gestión de contenido**: Se pueden cargar múltiples imágenes y mantener información detallada de cada producto.
+* **Seguimiento de desempeño**: Los proveedores pueden consultar métricas detalladas (ingresos, vistas, visitantes únicos, tasa de conversión, duración promedio de alquileres y usuarios recurrentes. y recibir alertas sobre publicaciones con baja actividad (sin reservas hace 30 días).
 
-- <b>Internacionalización y Tema</b>: La plataforma ofrece soporte multiidioma en español, inglés y francés, según la preferencia del usuario, junto con un selector de tema para alternar entre una interfaz clara y una oscura.
+### Precios Especiales por Fecha
 
-- <b>Solicitudes de Ubicación</b>: Los usuarios pueden solicitar nuevas ubicaciones de alquiler y recibir confirmaciones por correo. El equipo de administración dispone de una bandeja de moderación para aprobar o rechazar pedidos, ver su estado, registrar qué admin actuó y notificar a usuarios y administradores involucrados.
+* **Tarifas estacionales**: Los proveedores pueden configurar precios especiales para períodos específicos, permitiendo adaptar automáticamente los valores de alquiler según temporadas o eventos.
 
-- <b>Analítica para Proveedores</b>: Los proveedores pueden acceder a estadísticas detalladas para cada producto específico, incluyendo reservas completadas, ingresos, vistas totales, visitantes únicos, tasa de conversión, duración promedio de alquileres, locatarios frecuentes, calificación promedio y reseñas. Incluye gráficos de estado de reservas, vistas mensuales e ingresos mensuales, con filtros por rango de fechas.
+### Reservas y Retornos
 
-- <b>Notificaciones por Mail</b>: Se envían correos automáticos para la verificación de cuenta, la recuperación de contraseña y las notificaciones relacionadas con el estado de las reservas.
+* **Gestión completa de alquileres**: Los usuarios pueden solicitar reservas, responder solicitudes, cancelar operaciones y confirmar devoluciones.
+* **Seguimiento de estados**: Tanto proveedores como alquilantes pueden visualizar el estado de cada reserva desde sus respectivos paneles.
+* **Información de pickup**: Los detalles de la reserva incluyen ubicación y horarios acordados para el retiro y devolución del producto.
 
-- <b>Moderación de Reportes y Conversaciones</b>: Los usuarios pueden reportar productos con motivos y comentarios opcionales, recibir confirmaciones por mail y seguir el estado de sus reportes. Los administradores pueden filtrar, revisar, resolver y auditar reportes, iniciar conversaciones con proveedores, responder mensajes y coordinarse entre sí mediante notificaciones automáticas.
+### Pagos
 
-- <b>Administración de Plataforma</b>: Se incluye un área de administración para usuarios admin, orientada a la gestión de usuarios, el reinicio de contraseñas, la activación/desactivación de cuentas, la moderación de productos y el registro auditable de acciones administrativas.
+* **Cobro mediante CVU**: Los proveedores pueden registrar sus datos bancarios para recibir pagos por transferencia.
+* **Carga de comprobantes**: Los alquilantes pueden adjuntar comprobantes de pago asociados a cada reserva.
+* **Validación de pagos**: Los proveedores pueden aprobar o rechazar los comprobantes recibidos.
+* **Pago en efectivo**: Los proveedores pueden ofrecer la opción de pago en efectivo, permitiendo coordinar el cobro directamente al momento del retiro o entrega del producto.
+
+### Reseñas y Reputación
+
+* **Sistema de calificaciones**: Los alquilantes pueden valorar sus experiencias mediante un sistema de estrellas.
+* **Comentarios y fotografías**: Las reseñas pueden incluir texto descriptivo e imágenes.
+* **Interacción pública**: Los proveedores pueden responder públicamente a las reseñas recibidas.
+* **Reputación visible**: Las publicaciones muestran su calificación promedio dentro del catálogo.
+
+### Solicitudes de Nuevas Ubicaciones
+
+* **Propuesta de ubicaciones**: Los usuarios pueden solicitar nuevas ubicaciones para retiros y devoluciones.
+* **Proceso de moderación**: Los administradores pueden aprobar o rechazar solicitudes, registrando todas las acciones realizadas.
+* **Notificaciones automáticas**: Los usuarios reciben actualizaciones sobre el estado de sus solicitudes.
+
+### Reportes y Moderación
+
+* **Reportes de publicaciones**: Los usuarios pueden reportar publicaciones indicando un motivo y comentarios opcionales.
+* **Herramientas de revisión**: Los administradores pueden filtrar, gestionar y resolver reportes.
+* **Comunicación integrada**: Los administradores pueden iniciar conversaciones con proveedores y realizar seguimiento de cada caso.
+
+### Administración de Plataforma
+
+* **Gestión de usuarios y administradores**: Los administradores pueden activar o desactivar cuentas, reiniciar contraseñas, promover usuarios existentes a administradores e invitar por correo electrónico a nuevos administradores que aún no tengan una cuenta registrada.
+* **Moderación de contenido**: Los administradores pueden supervisar publicaciones y solicitudes de ubicación, así como pausar o eliminar publicaciones cuando sea necesario.
+* **Gestión de reportes**: Los administradores pueden revisar y resolver reportes realizados por los usuarios.
+* **Auditoría administrativa**: Todas las acciones administrativas quedan registradas y pueden consultarse mediante un historial de actividad para garantizar trazabilidad.
+
+### Notificaciones Automáticas
+
+* **Correos transaccionales**: El sistema envía notificaciones relacionadas con verificación de cuenta, recuperación de contraseña, reservas, reseñas y solicitudes de ubicación.
+* **Actualizaciones de estado**: Los usuarios reciben comunicaciones automáticas sobre eventos relevantes dentro de la plataforma.
+
+### Internacionalización y Personalización
+
+* **Soporte multiidioma**: La plataforma está disponible en español, inglés y francés.
+* **Tema visual configurable**: Los usuarios pueden alternar entre modo claro y modo oscuro según sus preferencias.
 
 <p align="right">(<a href="#rent-the-slopes---paw-2026a">Volver</a>)</p>
 

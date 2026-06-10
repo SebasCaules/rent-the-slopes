@@ -1,7 +1,6 @@
 package ar.edu.itba.paw.webapp.interceptor;
 
 import ar.edu.itba.paw.models.User;
-import ar.edu.itba.paw.models.enums.UserRole;
 import ar.edu.itba.paw.services.UserService;
 import ar.edu.itba.paw.webapp.auth.AuthUser;
 import ar.edu.itba.paw.webapp.auth.AuthenticationFacade;

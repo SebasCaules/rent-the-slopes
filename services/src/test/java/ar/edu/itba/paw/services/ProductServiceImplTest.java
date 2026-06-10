@@ -1112,6 +1112,73 @@ public class ProductServiceImplTest {
     }
 
     @Test
+    public void testSearchCatalogWhenDateFilterActiveAndNoMatchesReturnsEmptyPageWithoutComputingTotals() {
+        // 1. Arrange — date filter active but findByCriteria matches nothing. The service short-circuits
+        // on the empty page before reaching computeRentTotals, so no total is ever computed (the service
+        // analog of the DAO's empty-input guard: no ids -> no total query). computeRentTotals is left
+        // unstubbed on purpose; under STRICT_STUBS that proves the path does not depend on it.
+        final LocalDate dateFrom = LocalDate.of(2026, 6, 1);
+        final LocalDate dateTo   = LocalDate.of(2026, 6, 3);
+        final CatalogCriteria input = CatalogCriteria.builder()
+                .pageNumber(1)
+                .orderBy(CatalogOrderBy.TITLE)
+                .dateFrom(dateFrom)
+                .dateTo(dateTo)
+                .build();
+        final Page<Product> emptyPage = new Page<>(Collections.emptyList(), 1, CATALOG_PAGE_SIZE, 0L);
+        Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(emptyPage);
+
+        // 2. Exercise
+        final Page<CatalogItem> result = productService.searchCatalog(input);
+
+        // 3. Assert
+        Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertEquals(1, result.getPageNumber());
+    }
+
+    @Test
+    public void testSearchCatalogWhenDateFilterActiveWithMultipleProductsHydratesEachCardWithItsOwnTotalAndCurrency() {
+        // 1. Arrange — two products on the page; computeRentTotals returns a per-product total, each in
+        // its own currency. The service must map each summary to its card by id (no cross-wiring) and
+        // carry the currency through — this is the service logic the SQL total feeds into.
+        final Long firstId  = PRODUCT_ID;
+        final Long secondId = 2L;
+        final LocalDate dateFrom = LocalDate.of(2026, 6, 1);
+        final LocalDate dateTo   = LocalDate.of(2026, 6, 3);
+        final CatalogCriteria input = CatalogCriteria.builder()
+                .pageNumber(1)
+                .orderBy(CatalogOrderBy.TITLE)
+                .dateFrom(dateFrom)
+                .dateTo(dateTo)
+                .build();
+        final List<Long> ids = List.of(firstId, secondId);
+        final Page<Product> daoPage = new Page<>(
+                List.of(buildShell(firstId), buildShell(secondId)), 1, CATALOG_PAGE_SIZE, 2L);
+        Mockito.when(productDao.findByCriteria(Mockito.any(CatalogCriteria.class))).thenReturn(daoPage);
+        Mockito.when(productImageService.findByProductIds(ids)).thenReturn(Collections.emptyMap());
+        // .get(id) lookup in the service makes map order irrelevant.
+        final Map<Long, RentTotalSummary> totals = Map.of(
+                firstId,  new RentTotalSummary(firstId,  BigDecimal.valueOf(300), Currency.ARS),
+                secondId, new RentTotalSummary(secondId, BigDecimal.valueOf(450), Currency.USD));
+        Mockito.when(productDao.computeRentTotals(ids, dateFrom, dateTo)).thenReturn(totals);
+
+        // 2. Exercise
+        final Page<CatalogItem> result = productService.searchCatalog(input);
+
+        // 3. Assert — each card carries the total + currency of its own product, mapped by id.
+        Assertions.assertEquals(2L, result.getTotalCount());
+        Assertions.assertEquals(ids,
+                result.getContent().stream().map(i -> i.getProduct().getId()).collect(java.util.stream.Collectors.toList()));
+        final RentPriceResult firstTotal  = result.getContent().get(0).getRentTotal();
+        final RentPriceResult secondTotal = result.getContent().get(1).getRentTotal();
+        Assertions.assertEquals(0, BigDecimal.valueOf(300).compareTo(firstTotal.getTotal()));
+        Assertions.assertEquals(Currency.ARS, firstTotal.getCurrency());
+        Assertions.assertEquals(0, BigDecimal.valueOf(450).compareTo(secondTotal.getTotal()));
+        Assertions.assertEquals(Currency.USD, secondTotal.getCurrency());
+    }
+
+    @Test
     public void testSearchCatalogWhenTotalPriceSortReturnsTotalOrderedPageHydratedOnce() {
         // 1. Arrange — TOTAL_PRICE + complete range routes to findPagedRentTotalsByCriteria, which both
         // orders by the total AND carries it; the service reuses it (no computeRentTotals) and hydrates the

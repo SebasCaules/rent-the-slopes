@@ -1,6 +1,8 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.ProductReportCount;
+import ar.edu.itba.paw.models.ProviderReportCount;
 import ar.edu.itba.paw.models.Report;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.ReportReason;
@@ -11,6 +13,7 @@ import ar.edu.itba.paw.persistence.ReportDao;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+import ar.edu.itba.paw.services.dto.RepeatedReportsView;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -740,6 +743,108 @@ public class ReportServiceImplTest {
         // 3. Assert — the report-less product id is absent (no empty bucket).
         Assertions.assertEquals(expected, result);
         Assertions.assertFalse(result.containsKey(productIdWithout));
+    }
+
+    @Test
+    public void testBuildRepeatedReportsViewWhenNoRepeatedReportsReturnsEmptyView() {
+        // 1. Arrange
+        final java.util.List<ProductReportCount> repeatedProducts = Collections.emptyList();
+        final java.util.List<ProviderReportCount> repeatedProviders = Collections.emptyList();
+        final java.util.Map<Long, Long> coverImageByProductId = Collections.emptyMap();
+        final java.util.Map<Long, Long> profilePictureByUserId = Collections.emptyMap();
+        Mockito.when(reportDao.findProductReportCounts(Mockito.anyInt())).thenReturn(repeatedProducts);
+        Mockito.when(reportDao.findProviderReportCounts(Mockito.anyInt())).thenReturn(repeatedProviders);
+        Mockito.when(productImageService.findCoverImageIdsByProductIds(Mockito.anyCollection()))
+                .thenReturn(coverImageByProductId);
+        Mockito.when(userService.findProfilePictureIdsByUserIds(Mockito.anyCollection()))
+                .thenReturn(profilePictureByUserId);
+
+        // 2. Exercise
+        final RepeatedReportsView result = reportService.buildRepeatedReportsView();
+
+        // 3. Assert
+        Assertions.assertEquals(repeatedProducts, result.getRepeatedProducts());
+        Assertions.assertEquals(repeatedProviders, result.getRepeatedProviders());
+        Assertions.assertEquals(Collections.emptyMap(), result.getReportsByProduct());
+        Assertions.assertEquals(Collections.emptyMap(), result.getReportsByProvider());
+        Assertions.assertEquals(coverImageByProductId, result.getCoverImageByProductId());
+        Assertions.assertEquals(profilePictureByUserId, result.getProfilePictureByUserId());
+    }
+
+    @Test
+    public void testBuildRepeatedReportsViewWhenRepeatedReportsExistReturnsAssembledView() {
+        // 1. Arrange
+        final Long productIdA = 100L;
+        final Long productIdB = 200L;
+        final Long providerIdA = 10L;
+        final Long providerIdB = 20L;
+        final Long reporterIdA = 30L;
+        final Long reporterIdB = 40L;
+        final Long reporterIdC = 50L;
+        final java.util.List<ProductReportCount> repeatedProducts = java.util.Arrays.asList(
+                new ProductReportCount(productIdA, "[PRODUCT A]", 3L),
+                new ProductReportCount(productIdB, "[PRODUCT B]", 2L));
+        final java.util.List<ProviderReportCount> repeatedProviders = java.util.Arrays.asList(
+                new ProviderReportCount(providerIdA, "provider-a@example.com", 4L),
+                new ProviderReportCount(providerIdB, "provider-b@example.com", 2L));
+        final Product productA = buildProduct(productIdA, providerIdA);
+        final Product productB = buildProduct(productIdB, providerIdB);
+        final Product providerReportedProduct = buildProduct(300L, providerIdA);
+        final Report productReportA = buildPendingReport(501L, productA, buildUser(reporterIdA, "ra@example.com"));
+        final Report productReportB = buildPendingReport(502L, productB, buildUser(reporterIdB, "rb@example.com"));
+        final Report providerReport = buildPendingReport(503L, providerReportedProduct,
+                buildUser(reporterIdC, "rc@example.com"));
+        final java.util.Map<Long, java.util.List<Report>> expectedReportsByProduct =
+                new java.util.HashMap<>();
+        expectedReportsByProduct.put(productIdA, java.util.Arrays.asList(productReportA));
+        expectedReportsByProduct.put(productIdB, java.util.Arrays.asList(productReportB));
+        final java.util.Map<Long, java.util.List<Report>> expectedReportsByProvider =
+                new java.util.LinkedHashMap<>();
+        expectedReportsByProvider.put(providerIdA, java.util.Arrays.asList(providerReport));
+        expectedReportsByProvider.put(providerIdB, Collections.emptyList());
+        final java.util.Map<Long, Long> expectedCoverImageByProductId = new java.util.HashMap<>();
+        expectedCoverImageByProductId.put(productIdA, 1000L);
+        expectedCoverImageByProductId.put(productIdB, 2000L);
+        expectedCoverImageByProductId.put(providerReportedProduct.getId(), 3000L);
+        final java.util.Map<Long, Long> expectedProfilePictureByUserId = new java.util.HashMap<>();
+        expectedProfilePictureByUserId.put(providerIdA, 100L);
+        expectedProfilePictureByUserId.put(providerIdB, 200L);
+        expectedProfilePictureByUserId.put(reporterIdA, 300L);
+        expectedProfilePictureByUserId.put(reporterIdB, 400L);
+        expectedProfilePictureByUserId.put(reporterIdC, 500L);
+        Mockito.when(reportDao.findProductReportCounts(Mockito.anyInt())).thenReturn(repeatedProducts);
+        Mockito.when(reportDao.findProviderReportCounts(Mockito.anyInt())).thenReturn(repeatedProviders);
+        Mockito.when(reportDao.findByProductIds(java.util.Arrays.asList(productIdA, productIdB)))
+                .thenReturn(java.util.Arrays.asList(productReportA, productReportB));
+        Mockito.when(reportDao.findByProviderIds(java.util.Arrays.asList(providerIdA, providerIdB)))
+                .thenReturn(java.util.Arrays.asList(providerReport));
+        Mockito.when(productImageService.findCoverImageIdsByProductIds(
+                Mockito.<java.util.Collection<Long>>argThat(ids -> ids != null
+                        && ids.size() == 3
+                        && ids.contains(productIdA)
+                        && ids.contains(productIdB)
+                        && ids.contains(providerReportedProduct.getId()))))
+                .thenReturn(expectedCoverImageByProductId);
+        Mockito.when(userService.findProfilePictureIdsByUserIds(
+                Mockito.<java.util.Collection<Long>>argThat(ids -> ids != null
+                        && ids.size() == 5
+                        && ids.contains(providerIdA)
+                        && ids.contains(providerIdB)
+                        && ids.contains(reporterIdA)
+                        && ids.contains(reporterIdB)
+                        && ids.contains(reporterIdC))))
+                .thenReturn(expectedProfilePictureByUserId);
+
+        // 2. Exercise
+        final RepeatedReportsView result = reportService.buildRepeatedReportsView();
+
+        // 3. Assert
+        Assertions.assertEquals(repeatedProducts, result.getRepeatedProducts());
+        Assertions.assertEquals(repeatedProviders, result.getRepeatedProviders());
+        Assertions.assertEquals(expectedReportsByProduct, result.getReportsByProduct());
+        Assertions.assertEquals(expectedReportsByProvider, result.getReportsByProvider());
+        Assertions.assertEquals(expectedCoverImageByProductId, result.getCoverImageByProductId());
+        Assertions.assertEquals(expectedProfilePictureByUserId, result.getProfilePictureByUserId());
     }
 
     @Test

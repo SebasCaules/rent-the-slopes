@@ -25,6 +25,7 @@
 <spring:message code="profile.photo.alt.current" var="photoAltCurrent" />
 <spring:message code="profile.photo.alt.modalCurrent" var="photoAltModalCurrent" />
 <spring:message code="profile.photo.alt.preview" var="photoAltPreview" />
+<spring:message code="validation.profile.picture.size" var="photoSizeErrorMsg" />
 <spring:message code="profile.action.edit" var="actionEdit" />
 <spring:message code="profile.action.cancel" var="actionCancel" />
 <spring:message code="profile.action.confirm" var="actionConfirm" />
@@ -558,6 +559,7 @@
                         <form:input path="picture" type="file" cssClass="form-control profile-upload-zone__input" accept="image/png,image/jpeg" id="profilePhotoInput" />
                         <form:errors path="picture" cssClass="profile-field__error" element="p" />
                     </label>
+                    <p id="profilePhotoSizeError" class="profile-field__error is-hidden"><c:out value="${photoSizeErrorMsg}" /></p>
 
                     <div class="profile-upload-progress" id="profileUploadProgress">
                         <div class="profile-upload-progress__bar" id="profileUploadProgressBar"></div>
@@ -649,13 +651,45 @@
             }
         });
 
-        // Photo preview
+        // Photo: client-side size guard (first line, mirrors the payment-proof flow) + preview.
         var photoInput = document.getElementById('profilePhotoInput');
         var photoPreview = document.getElementById('profilePhotoPreview');
+        var photoSizeError = document.getElementById('profilePhotoSizeError');
+        var PHOTO_MAX_SIZE_BYTES = 10 * 1024 * 1024;
+
+        function setPhotoSizeError(show) {
+            if (photoSizeError) { photoSizeError.classList.toggle('is-hidden', !show); }
+        }
+
+        function isPhotoOversized() {
+            var f = photoInput && photoInput.files && photoInput.files[0];
+            return !!(f && f.size > PHOTO_MAX_SIZE_BYTES);
+        }
+
+        // Save button: disabled unless a valid (present, not too large) photo is selected.
+        // Convenience UX only — @ValidProfilePicture is the real gate.
+        var submitBtn = document.getElementById('profilePhotoSubmit');
+        function updatePhotoSaveButton() {
+            var f = photoInput && photoInput.files && photoInput.files[0];
+            if (submitBtn) { submitBtn.disabled = !(f && f.size <= PHOTO_MAX_SIZE_BYTES); }
+        }
+        updatePhotoSaveButton();
+
         if (photoInput && photoPreview) {
             photoInput.addEventListener('change', function () {
                 var file = photoInput.files && photoInput.files[0];
-                if (!file) return;
+                if (!file) { setPhotoSizeError(false); updatePhotoSaveButton(); return; }
+                // Block the too-large file BEFORE the heavy FileReader preview, and clear the
+                // selection so it can't be submitted. The server-side @ValidProfilePicture +
+                // multipartResolver (→ 413) are the real gates; this is the friendly first line.
+                if (file.size > PHOTO_MAX_SIZE_BYTES) {
+                    setPhotoSizeError(true);
+                    photoInput.value = '';
+                    updatePhotoSaveButton();
+                    return;
+                }
+                setPhotoSizeError(false);
+                updatePhotoSaveButton();
                 var reader = new FileReader();
                 reader.onload = function (e) {
                     var img = document.createElement('img');
@@ -672,10 +706,14 @@
         var photoForm = document.getElementById('profilePhotoForm');
         var progress = document.getElementById('profileUploadProgress');
         var progressBar = document.getElementById('profileUploadProgressBar');
-        var submitBtn = document.getElementById('profilePhotoSubmit');
         if (photoForm && progress && progressBar && submitBtn) {
-            photoForm.addEventListener('submit', function () {
+            photoForm.addEventListener('submit', function (e) {
                 if (!photoInput || !photoInput.files || !photoInput.files[0]) return;
+                if (isPhotoOversized()) {
+                    e.preventDefault();
+                    setPhotoSizeError(true);
+                    return;
+                }
                 submitBtn.disabled = true;
                 progress.classList.add('is-active');
                 var w = 0;

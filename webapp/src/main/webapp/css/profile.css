@@ -218,7 +218,8 @@
     display: inline-flex;
 }
 
-.profile-inline-form .profile-field__error {
+.profile-inline-form .profile-field__error,
+.profile-modal .profile-field__error {
     width: 100%;
     color: var(--color-danger);
     font-size: 0.8rem;

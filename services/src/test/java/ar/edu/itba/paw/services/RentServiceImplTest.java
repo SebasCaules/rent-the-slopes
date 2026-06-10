@@ -1994,33 +1994,8 @@ public class RentServiceImplTest {
         Assertions.assertFalse(result);
     }
 
-    @Test
-    public void testHasRenterPendingActionWhenDaoReportsPendingActionReturnsTrue() {
-        // 1. Arrange — the DAO finds a renter rent that needs action now.
-        final Long renterId = 30L;
-        Mockito.when(rentDao.existsRenterPendingAction(Mockito.eq(renterId), Mockito.any(LocalDate.class)))
-                .thenReturn(true);
-
-        // 2. Exercise
-        final boolean result = rentService.hasRenterPendingAction(renterId);
-
-        // 3. Assert
-        Assertions.assertTrue(result);
-    }
-
-    @Test
-    public void testHasRenterPendingActionWhenDaoReportsNoPendingActionReturnsFalse() {
-        // 1. Arrange — the DAO finds no renter rent needing action.
-        final Long renterId = 30L;
-        Mockito.when(rentDao.existsRenterPendingAction(Mockito.eq(renterId), Mockito.any(LocalDate.class)))
-                .thenReturn(false);
-
-        // 2. Exercise
-        final boolean result = rentService.hasRenterPendingAction(renterId);
-
-        // 3. Assert
-        Assertions.assertFalse(result);
-    }
+    // The non-null path (return rentDao.existsRenterPendingAction(...)) is a pure delegation already
+    // covered by RentJpaDaoTest; per docs/testing.md we only assert the service-specific null guard above.
 
     // ===== hasProviderPendingAction (null guard) =====
 
@@ -2035,31 +2010,8 @@ public class RentServiceImplTest {
         Assertions.assertFalse(result);
     }
 
-    @Test
-    public void testHasProviderPendingActionWhenDaoReportsPendingActionReturnsTrue() {
-        // 1. Arrange — the DAO finds a provider rent that needs action now.
-        final Long providerId = 100L;
-        Mockito.when(rentDao.existsProviderPendingAction(providerId)).thenReturn(true);
-
-        // 2. Exercise
-        final boolean result = rentService.hasProviderPendingAction(providerId);
-
-        // 3. Assert
-        Assertions.assertTrue(result);
-    }
-
-    @Test
-    public void testHasProviderPendingActionWhenDaoReportsNoPendingActionReturnsFalse() {
-        // 1. Arrange — the DAO finds no provider rent needing action.
-        final Long providerId = 100L;
-        Mockito.when(rentDao.existsProviderPendingAction(providerId)).thenReturn(false);
-
-        // 2. Exercise
-        final boolean result = rentService.hasProviderPendingAction(providerId);
-
-        // 3. Assert
-        Assertions.assertFalse(result);
-    }
+    // The non-null path (return rentDao.existsProviderPendingAction(...)) is a pure delegation already
+    // covered by RentJpaDaoTest; per docs/testing.md we only assert the service-specific null guard above.
 
     // ===== groupForActiveTab =====
     // Buckets RentData by RentStatus into the canonical ACTIVE row order

@@ -2024,22 +2024,9 @@ public class ProductServiceImplTest {
         Assertions.assertTrue(result.isEmpty());
     }
 
-    @Test
-    public void testFindProductIdsPublishedBeforeWhenIdsAndCutoffGivenReturnsDaoResult() {
-        // 1. Arrange — past the guards the service delegates to the DAO; the returned set must be
-        // exactly what the DAO reports for the matching ids.
-        final Long secondId = 2L;
-        final List<Long> ids = List.of(PRODUCT_ID, secondId);
-        final LocalDateTime cutoff = LocalDateTime.of(2026, 1, 1, 0, 0);
-        final Set<Long> daoResult = Set.of(PRODUCT_ID);
-        Mockito.when(productDao.findProductIdsCreatedBefore(ids, cutoff)).thenReturn(daoResult);
-
-        // 2. Exercise
-        final Set<Long> result = productService.findProductIdsPublishedBefore(ids, cutoff);
-
-        // 3. Assert — exact set, not size+contains.
-        Assertions.assertEquals(Set.of(PRODUCT_ID), result);
-    }
+    // The post-guard path (return productDao.findProductIdsCreatedBefore(...)) is a pure delegation
+    // already covered by the ProductDao test; per docs/testing.md we only assert the service-specific
+    // guard clauses above.
 
     // ===== getProviderFilterableStatuses (pure enum-based whitelist) =====
 

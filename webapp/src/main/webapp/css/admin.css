@@ -247,6 +247,12 @@
   color: var(--color-text-subtle);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
+  /* The id is a controlled "#<number>" token — keep it on a single line and opt
+     out of the blanket `overflow-wrap: anywhere` guard so a longer id never
+     breaks mid-number into multiple rows (mirrors .admin-table__cell-actions).
+     The cell widens past 5rem if the number needs it. */
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .admin-table__cell-actions {

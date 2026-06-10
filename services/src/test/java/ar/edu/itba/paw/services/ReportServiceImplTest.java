@@ -955,4 +955,31 @@ public class ReportServiceImplTest {
                 () -> reportService.submitReport(reporterUserId, productId,
                         ReportReason.INAPPROPRIATE_CONTENT, "comment"));
     }
+
+    @Test
+    public void testCountReportsAwaitingProviderResponseWhenProviderIdNullReturnsZero() {
+        // 1. Arrange
+        final Long providerId = null;
+
+        // 2. Exercise
+        final long result = reportService.countReportsAwaitingProviderResponse(providerId);
+
+        // 3. Assert — the null guard short-circuits without touching the DAO.
+        Assertions.assertEquals(0L, result);
+    }
+
+    @Test
+    public void testCountReportsAwaitingProviderResponseWhenProviderIdPresentReturnsDaoCount() {
+        // 1. Arrange
+        final Long providerId = 42L;
+        final long expectedCount = 3L;
+        Mockito.when(reportDao.countAwaitingProviderResponseByProviderId(providerId))
+                .thenReturn(expectedCount);
+
+        // 2. Exercise
+        final long result = reportService.countReportsAwaitingProviderResponse(providerId);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedCount, result);
+    }
 }

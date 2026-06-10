@@ -291,21 +291,8 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional(readOnly = true)
     public Page<Product> getProductsByProvider(final Long userId, final int pageNumber) {
-        return getProductsByProvider(userId, Collections.emptyList(), Collections.emptyList(),
-                null, pageNumber);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Page<Product> getProductsByProvider(final Long userId, final List<ProductStatus> statuses,
-                                               final List<Category> categories, final String query,
-                                               final int pageNumber) {
         final int page = pageNumber >= 1 ? pageNumber : 1;
-        final String normalizedQuery = normalizeQuery(query);
-        final List<ProductStatus> normalizedStatuses = statuses != null ? statuses : Collections.emptyList();
-        final List<Category> normalizedCategories = categories != null ? categories : Collections.emptyList();
-        final Page<Product> partialPage = productDao.findByProvider(userId, normalizedStatuses,
-                normalizedCategories, normalizedQuery, page, MY_LISTINGS_PAGE_SIZE);
+        final Page<Product> partialPage = productDao.findByProvider(userId, page, MY_LISTINGS_PAGE_SIZE);
         if (partialPage.getContent().isEmpty()) {
             return partialPage;
         }
@@ -318,38 +305,6 @@ public class ProductServiceImpl implements ProductService {
                 .collect(Collectors.toList());
         hydrateRatings(products);
         return new Page<>(products, partialPage.getPageNumber(), partialPage.getPageSize(), partialPage.getTotalCount());
-    }
-
-    // Statuses a provider can filter by from the my-listings panel.
-    // DELETED is intentionally excluded — it is hidden from the panel entirely (DAO enforces this too).
-    private static final List<ProductStatus> PROVIDER_FILTERABLE_STATUSES =
-            List.of(ProductStatus.ACTIVE, ProductStatus.PAUSED, ProductStatus.PAUSED_NO_PICKUP_SPOT);
-
-    @Override
-    public List<ProductStatus> getProviderFilterableStatuses() {
-        return PROVIDER_FILTERABLE_STATUSES;
-    }
-
-    @Override
-    public List<ProductStatus> parseProviderStatusFilters(final List<String> slugs) {
-        if (slugs == null || slugs.isEmpty()) {
-            return Collections.emptyList();
-        }
-        // LinkedHashSet de-duplicates while preserving first-seen insertion order, so a slug repeated
-        // (in any case) resolves to its status exactly once.
-        final Set<ProductStatus> result = new LinkedHashSet<>();
-        for (final String slug : slugs) {
-            if (slug == null || slug.isBlank()) {
-                continue;
-            }
-            for (final ProductStatus s : PROVIDER_FILTERABLE_STATUSES) {
-                if (s.getSlug().equalsIgnoreCase(slug)) {
-                    result.add(s);
-                    break;
-                }
-            }
-        }
-        return new ArrayList<>(result);
     }
 
     @Override

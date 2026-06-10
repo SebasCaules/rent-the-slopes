@@ -178,63 +178,6 @@ public class ProductJpaDao implements ProductDao {
     }
 
     @Override
-    public Page<Product> findByProvider(final Long providerId, final List<ProductStatus> statuses,
-                                        final List<Category> categories, final String query,
-                                        final int pageNumber, final int pageSize) {
-        final StringBuilder where = new StringBuilder(
-                " WHERE p.provider.id = :providerId AND p.status <> :deleted");
-        if (statuses != null && !statuses.isEmpty()) {
-            where.append(" AND p.status IN :statuses");
-        }
-        if (categories != null && !categories.isEmpty()) {
-            where.append(" AND p.category IN :categories");
-        }
-        final boolean hasQuery = query != null && !query.isBlank();
-        final String escapedQuery;
-        if (hasQuery) {
-            escapedQuery = LikeEscaper.containsPattern(query.trim());
-            where.append(" AND LOWER(p.title) LIKE LOWER(:title) ESCAPE '\\'");
-        } else {
-            escapedQuery = null;
-        }
-
-        final javax.persistence.TypedQuery<Long> countQuery = em.createQuery(
-                "SELECT COUNT(p) FROM Product p" + where, Long.class);
-        applyProviderParams(countQuery, providerId, statuses, categories, hasQuery, escapedQuery);
-        final long total = countQuery.getSingleResult();
-        // Clamp an out-of-range page to the last page in a single pass (same contract as findByCriteria).
-        final int clampedPage = Pagination.clamp(pageNumber, total, pageSize);
-
-        final javax.persistence.TypedQuery<Long> idsQuery = em.createQuery(
-                "SELECT p.id FROM Product p" + where + " ORDER BY p.id ASC", Long.class);
-        applyProviderParams(idsQuery, providerId, statuses, categories, hasQuery, escapedQuery);
-        idsQuery.setFirstResult((clampedPage - 1) * pageSize);
-        idsQuery.setMaxResults(pageSize);
-        final List<Long> ids = idsQuery.getResultList();
-
-        return new Page<>(findByIdsOrdered(ids), clampedPage, pageSize, total);
-    }
-
-    private static void applyProviderParams(final javax.persistence.TypedQuery<?> q,
-                                            final Long providerId,
-                                            final List<ProductStatus> statuses,
-                                            final List<Category> categories,
-                                            final boolean hasQuery,
-                                            final String escapedQuery) {
-        q.setParameter("providerId", providerId);
-        q.setParameter("deleted", ProductStatus.DELETED);
-        if (statuses != null && !statuses.isEmpty()) {
-            q.setParameter("statuses", statuses);
-        }
-        if (categories != null && !categories.isEmpty()) {
-            q.setParameter("categories", categories);
-        }
-        if (hasQuery) {
-            q.setParameter("title", escapedQuery);
-        }
-    }
-
-    @Override
     public Page<Product> findByCriteria(final AdminProductCriteria criteria) {
         final ParamMap params = new ParamMap();
         final StringBuilder where = new StringBuilder(" WHERE p.status != ");

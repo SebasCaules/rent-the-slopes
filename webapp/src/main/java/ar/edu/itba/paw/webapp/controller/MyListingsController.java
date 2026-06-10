@@ -3,8 +3,6 @@ package ar.edu.itba.paw.webapp.controller;
 import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
-import ar.edu.itba.paw.models.enums.Category;
-import ar.edu.itba.paw.models.enums.ProductStatus;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
 import ar.edu.itba.paw.services.ReportService;
@@ -15,14 +13,8 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 @Controller
 public class MyListingsController {
@@ -39,32 +31,15 @@ public class MyListingsController {
         this.rentService = rentService;
     }
 
-    @ModelAttribute("filterableStatuses")
-    public List<ProductStatus> filterableStatuses() {
-        return productService.getProviderFilterableStatuses();
-    }
-
-    @ModelAttribute("categories")
-    public Category[] categories() {
-        return Category.values();
-    }
-
     @GetMapping("/my-listings")
     public ModelAndView myListings(
             @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
-            @RequestParam(value = "status",   required = false) final List<String> statusSlugs,
-            @RequestParam(value = "category", required = false) final List<String> categorySlugs,
-            @RequestParam(value = "search",   required = false) final String search,
             @RequestParam(value = "page", defaultValue = "1") final int pageNumber) {
 
-        final List<ProductStatus> statuses = productService.parseProviderStatusFilters(statusSlugs);
-        final List<Category>      categories = parseSlugs(categorySlugs, Category::tryFromSlug);
-
-        // Service normalizes the query (trim + null-on-empty) and clamps the page number.
-        // Two independent services: products (main listing) and reports (pending-response badge).
-        // They are orthogonal concerns; no MyListingsService wrapper is warranted.
-        final Page<Product> page = productService.getProductsByProvider(
-                loggedUser.getId(), statuses, categories, search, pageNumber);
+        // Service clamps the page number. Two independent services: products (main listing) and
+        // reports (pending-response badge). They are orthogonal concerns; no MyListingsService
+        // wrapper is warranted.
+        final Page<Product> page = productService.getProductsByProvider(loggedUser.getId(), pageNumber);
         final List<Product> publications = page.getContent();
         final long reportsAwaitingCount = reportService.countReportsAwaitingProviderResponse(loggedUser.getId());
 
@@ -74,33 +49,12 @@ public class MyListingsController {
         // hands it the page content.
         final Set<Long> staleProductIds = rentService.findStaleProductIds(publications);
 
-        final Set<String> selectedStatusSlugs = statuses.stream()
-                .map(ProductStatus::getSlug)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
-        final Set<String> selectedCategorySlugs = categories.stream()
-                .map(Category::getSlug)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
-
         final ModelAndView mav = new ModelAndView("my-listings/products");
         mav.addObject("page", page);
         mav.addObject("publications", publications);
         mav.addObject("reportsAwaitingCount", reportsAwaitingCount);
-        mav.addObject("selectedStatusSlugs",   selectedStatusSlugs);
-        mav.addObject("selectedCategorySlugs", selectedCategorySlugs);
-        mav.addObject("searchQuery",           search != null ? search : "");
         mav.addObject("staleProductIds",       staleProductIds);
         mav.addObject("staleCount",            (long) staleProductIds.size());
         return mav;
-    }
-
-    private static <E> List<E> parseSlugs(final List<String> slugs,
-                                          final Function<String, Optional<E>> parser) {
-        if (slugs == null || slugs.isEmpty()) return Collections.emptyList();
-        final List<E> result = new ArrayList<>();
-        for (final String slug : slugs) {
-            if (slug == null || slug.isBlank()) continue;
-            parser.apply(slug).ifPresent(result::add);
-        }
-        return result;
     }
 }

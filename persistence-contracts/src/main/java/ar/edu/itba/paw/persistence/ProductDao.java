@@ -45,21 +45,6 @@ public interface ProductDao { // Azu
 
     Page<Product> findByProvider(Long providerId, int pageNumber, int pageSize);
 
-    /**
-     * Filtered variant of {@link #findByProvider(Long, int, int)} for the provider's
-     * "my products" management panel. DELETED products are always excluded.
-     *
-     * @param statuses   if null or empty, no status filter is applied (other than excluding DELETED);
-     *                   otherwise only products with a status in the list are returned.
-     * @param categories if null or empty, no category filter is applied.
-     * @param query      if null/blank, no title filter is applied; otherwise products whose title
-     *                   contains the trimmed query (case-insensitive, with {@code %}/{@code _}
-     *                   escaped) are returned.
-     */
-    Page<Product> findByProvider(Long providerId, List<ProductStatus> statuses,
-                                 List<Category> categories, String query,
-                                 int pageNumber, int pageSize);
-
     /** Admin moderation listing — paginated, filtered, newest first. DELETED always excluded. */
     Page<Product> findByCriteria(AdminProductCriteria criteria);
 

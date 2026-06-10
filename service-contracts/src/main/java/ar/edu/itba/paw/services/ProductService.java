@@ -91,27 +91,6 @@ public interface ProductService {
 
     Page<Product> getProductsByProvider(Long userId, int pageNumber);
 
-    /**
-     * Filtered variant of {@link #getProductsByProvider(Long, int)} for the provider's
-     * "my products" management panel. Filters are independent and combinable; null/empty
-     * lists and blank queries mean "no filter for that dimension". DELETED is always hidden.
-     */
-    Page<Product> getProductsByProvider(Long userId, List<ProductStatus> statuses,
-                                        List<Category> categories, String query, int pageNumber);
-
-    /**
-     * Returns the full list of statuses a provider is allowed to filter by in the my-listings
-     * panel. DELETED is excluded — it is hidden from the panel entirely.
-     */
-    List<ProductStatus> getProviderFilterableStatuses();
-
-    /**
-     * Parses a list of status slugs from the provider's my-listings filter form, keeping only
-     * statuses that are valid filter options (ACTIVE, PAUSED). DELETED is
-     * always excluded — this is both a domain rule and a defence-in-depth guard.
-     */
-    List<ProductStatus> parseProviderStatusFilters(List<String> slugs);
-
     /** Admin moderation listing — paginated, filtered, newest first. DELETED always excluded. */
     Page<Product> findByCriteria(AdminProductCriteria criteria);
 

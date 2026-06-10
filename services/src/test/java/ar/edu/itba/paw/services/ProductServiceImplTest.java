@@ -420,8 +420,7 @@ public class ProductServiceImplTest {
         final Product shell = buildShell(PRODUCT_ID);
         final Image image = buildImage(1L);
         final Page<Product> daoPage = new Page<>(List.of(shell), 2, MY_LISTINGS_PAGE_SIZE, 15L);
-        Mockito.when(productDao.findByProvider(Mockito.eq(PROVIDER_ID), Mockito.<ProductStatus>anyList(), Mockito.<Category>anyList(),
-                Mockito.<String>isNull(), Mockito.eq(2), Mockito.eq(MY_LISTINGS_PAGE_SIZE))).thenReturn(daoPage);
+        Mockito.when(productDao.findByProvider(PROVIDER_ID, 2, MY_LISTINGS_PAGE_SIZE)).thenReturn(daoPage);
         Mockito.when(productImageService.findByProductIds(List.of(PRODUCT_ID)))
                 .thenReturn(Map.of(PRODUCT_ID, List.of(image.getId())));
         Mockito.when(priceService.getEffectivePricesMap(Mockito.anyCollection(), Mockito.any(LocalDate.class)))
@@ -440,8 +439,7 @@ public class ProductServiceImplTest {
     public void testGetProductsByProviderWhenNoProductsReturnsEmptyPage() {
         // 1. Arrange
         final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, MY_LISTINGS_PAGE_SIZE, 0L);
-        Mockito.when(productDao.findByProvider(Mockito.eq(PROVIDER_ID), Mockito.<ProductStatus>anyList(), Mockito.<Category>anyList(),
-                Mockito.<String>isNull(), Mockito.eq(1), Mockito.eq(MY_LISTINGS_PAGE_SIZE))).thenReturn(daoPage);
+        Mockito.when(productDao.findByProvider(PROVIDER_ID, 1, MY_LISTINGS_PAGE_SIZE)).thenReturn(daoPage);
 
         // 2. Exercise
         final Page<Product> result = productService.getProductsByProvider(PROVIDER_ID, 1);
@@ -455,8 +453,7 @@ public class ProductServiceImplTest {
     public void testGetProductsByProviderWhenPageNumberInvalidReturnsFirstPage() {
         // 1. Arrange
         final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, MY_LISTINGS_PAGE_SIZE, 0L);
-        Mockito.when(productDao.findByProvider(Mockito.eq(PROVIDER_ID), Mockito.<ProductStatus>anyList(), Mockito.<Category>anyList(),
-                Mockito.<String>isNull(), Mockito.eq(1), Mockito.eq(MY_LISTINGS_PAGE_SIZE))).thenReturn(daoPage);
+        Mockito.when(productDao.findByProvider(PROVIDER_ID, 1, MY_LISTINGS_PAGE_SIZE)).thenReturn(daoPage);
 
         // 2. Exercise
         final Page<Product> result = productService.getProductsByProvider(PROVIDER_ID, 0);
@@ -1991,79 +1988,6 @@ public class ProductServiceImplTest {
     // The post-guard path (return productDao.findProductIdsCreatedBefore(...)) is a pure delegation
     // already covered by the ProductDao test; per docs/testing.md we only assert the service-specific
     // guard clauses above.
-
-    // ===== getProviderFilterableStatuses (pure enum-based whitelist) =====
-
-    @Test
-    public void testGetProviderFilterableStatusesReturnsExactWhitelist() {
-        // 1. Arrange — pure method, no mocks. The whitelist excludes DELETED (hidden from the panel)
-        // and the system/admin-managed PENDING_LOCATION / UNDER_REVIEW.
-
-        // 2. Exercise
-        final List<ProductStatus> result = productService.getProviderFilterableStatuses();
-
-        // 3. Assert — full expected collection, compared exactly (and in order).
-        Assertions.assertEquals(
-                List.of(ProductStatus.ACTIVE, ProductStatus.PAUSED, ProductStatus.PAUSED_NO_PICKUP_SPOT),
-                result);
-    }
-
-    // ===== parseProviderStatusFilters (parsing: ignore invalid, keep order) =====
-
-    @Test
-    public void testParseProviderStatusFiltersWhenNullReturnsEmptyList() {
-        // 1. Arrange — null input short-circuits to an empty list.
-
-        // 2. Exercise
-        final List<ProductStatus> result = productService.parseProviderStatusFilters(null);
-
-        // 3. Assert
-        Assertions.assertTrue(result.isEmpty());
-    }
-
-    @Test
-    public void testParseProviderStatusFiltersWhenEmptyReturnsEmptyList() {
-        // 1. Arrange — empty input short-circuits to an empty list.
-
-        // 2. Exercise
-        final List<ProductStatus> result = productService.parseProviderStatusFilters(Collections.emptyList());
-
-        // 3. Assert
-        Assertions.assertTrue(result.isEmpty());
-    }
-
-    @Test
-    public void testParseProviderStatusFiltersWhenMixedValidInvalidAndBlankIgnoresNonMatches() {
-        // 1. Arrange — a mix of: a valid slug, a slug that exists but is NOT provider-filterable
-        // (deleted — must be dropped), a bogus slug, a null, and a blank. Only valid, filterable
-        // slugs survive, in input order.
-        final List<String> slugs = new ArrayList<>();
-        slugs.add("active");        // valid + filterable
-        slugs.add("deleted");       // valid status slug but NOT in the filterable whitelist -> dropped
-        slugs.add("not-a-status");  // bogus -> dropped
-        slugs.add(null);            // null -> skipped
-        slugs.add("   ");           // blank -> skipped
-        slugs.add("paused");        // valid + filterable
-
-        // 2. Exercise
-        final List<ProductStatus> result = productService.parseProviderStatusFilters(slugs);
-
-        // 3. Assert — only the filterable matches, in order.
-        Assertions.assertEquals(List.of(ProductStatus.ACTIVE, ProductStatus.PAUSED), result);
-    }
-
-    @Test
-    public void testParseProviderStatusFiltersWhenCaseInsensitiveAndDuplicatedDeduplicatesOccurrences() {
-        // 1. Arrange — slugs are matched case-insensitively; the parser de-duplicates while preserving
-        // first-seen order, so a repeated valid slug (in any case) yields the status exactly once.
-        final List<String> slugs = List.of("ACTIVE", "active");
-
-        // 2. Exercise
-        final List<ProductStatus> result = productService.parseProviderStatusFilters(slugs);
-
-        // 3. Assert — both occurrences collapse to a single ACTIVE.
-        Assertions.assertEquals(List.of(ProductStatus.ACTIVE), result);
-    }
 
     // ===== adminDeleteProduct (admin delete + auto-conclude pending reports) =====
 

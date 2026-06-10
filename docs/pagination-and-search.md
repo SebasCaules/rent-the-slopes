@@ -161,6 +161,40 @@ The shared maths lives in `ar.edu.itba.paw.models.Pagination` (`lastPage` / `cla
 utility reused by every DAO and by `Page.getTotalPages()`, so the formula is never duplicated. Never
 re-implement `Math.min(Math.max(...))` or `ceil(total/size)` inline.
 
+#### Both bounds belong to the DAO — the service does not even normalize `page < 1`
+
+`Pagination.clamp` is `Math.min(Math.max(requestedPage, 1), lastPage(total, size))` — it already pins the
+**lower** bound (`page < 1 → 1`) **and** the upper bound (`page > lastPage → lastPage`) in one call. Every
+paginated DAO calls it, so the lower-bound clamp is **not** a separate concern the service has to cover.
+
+A common misread is "the DAO only does the *upper*-bound clamp, so the service still has to floor `page`
+at 1". That is wrong: there is **one** clamp, it lives in the DAO, and it does both ends. The service must
+forward `criteria.getPageNumber()` **untouched**. Do not pre-normalize the page in the service (or the
+controller) with any of these idioms — they are redundant with `Pagination.clamp`, they re-implement the
+floor `Pagination` already owns, and they drift in spelling across the codebase:
+
+```java
+// WRONG — the service re-implements the lower-bound floor the DAO's Pagination.clamp already does
+final int page = Math.max(criteria.getPageNumber(), 1);
+final int page = criteria.getPageNumber() < 1 ? 1 : criteria.getPageNumber();
+final int page = pageNumber >= 1 ? pageNumber : 1;
+final int page = normalizePageNumber(raw.getPageNumber());   // private helper doing the same floor
+
+// RIGHT — forward the raw page number; the DAO clamps both bounds via Pagination.clamp
+return dao.findByCriteria(criteria.toBuilder().pageSize(PAGE_SIZE).build());
+```
+
+The service still owns its **page-size policy** (`.pageSize(PAGE_SIZE)`) and any **query normalization**
+(trim/blank-to-null) — those are not the clamp. It just stops touching `pageNumber`. If you ever need the
+floor/ceiling outside a DAO, call `Pagination.clamp` / `Pagination.lastPage`; never hand-roll
+`Math.max(page, 1)` or `ceil(total/size)`.
+
+> Tests: a service test must **not** assert that the service hands the DAO a floored page (e.g.
+> `argThat(c -> c.getPageNumber() == 1)` after passing `0`). That asserts the floor lives in the service —
+> the exact thing this rule forbids — and is also testing implementation via the mock. The clamp is covered
+> by the DAO pagination tests (scenarios 4 and 8 in `docs/testing.md`); the service test asserts only its
+> own contributions (page size, returned content, query normalization).
+
 ### Anti-patterns flagged by the cátedra
 
 - `pag=-1` returns 500 (no clamp).
@@ -173,3 +207,4 @@ re-implement `Math.min(Math.max(...))` or `ceil(total/size)` inline.
 - Listing all 1000 records and filtering in Java instead of in SQL.
 - Doing JOINs in Java (`for` loop calling `findById`) — N+1 queries.
 - Magic numbers for page size hardcoded across DAOs / controllers / JSPs (use a `private static final int DEFAULT_PAGE_SIZE = ...` in the service or a `@Value`).
+- Service (or controller) flooring the page with `Math.max(page, 1)` / `page < 1 ? 1` / a `normalizePageNumber` helper. The clamp is one call (`Pagination.clamp`) and it lives in the DAO — both bounds, including `< 1`. The service forwards the raw `pageNumber`.

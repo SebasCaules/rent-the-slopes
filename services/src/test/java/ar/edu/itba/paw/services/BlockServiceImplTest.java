@@ -1,7 +1,9 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Block;
+import ar.edu.itba.paw.models.BlockedDateRange;
 import ar.edu.itba.paw.models.Product;
+import ar.edu.itba.paw.models.enums.RentStatus;
 import ar.edu.itba.paw.persistence.BlockDao;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.InvalidBlockDateException;
@@ -163,5 +165,54 @@ public class BlockServiceImplTest {
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ResourceNotFoundException.class,
                 () -> blockService.deleteManualBlock(productId, blockId));
+    }
+
+    @Test
+    public void testGetBlockedDateRangesWhenRentAndManualBlocksExistReturnsAllRangesRentFirst() {
+        // 1. Arrange
+        final Long productId = 42L;
+        final Product product = Mockito.mock(Product.class);
+        final List<Long> rentedBlockIds = List.of(10L, 11L);
+        final LocalDate rentFrom = LocalDate.of(2026, 6, 1);
+        final LocalDate rentTo   = LocalDate.of(2026, 6, 5);
+        final LocalDate manualFrom = LocalDate.of(2026, 7, 10);
+        final LocalDate manualTo   = LocalDate.of(2026, 7, 12);
+        final Block rentBlock   = new Block(10L, rentFrom, rentTo, product);
+        final Block manualBlock = new Block(20L, manualFrom, manualTo, product);
+        Mockito.when(rentService.findRentedBlockIdsByProduct(productId)).thenReturn(rentedBlockIds);
+        Mockito.when(rentService.findBlocksByProductAndStatuses(
+                Mockito.eq(productId), Mockito.eq(RentStatus.occupyingDateStatuses())))
+                .thenReturn(List.of(rentBlock));
+        Mockito.when(blockDao.findManualByProduct(productId, rentedBlockIds))
+                .thenReturn(List.of(manualBlock));
+
+        // 2. Exercise
+        final List<BlockedDateRange> result = blockService.getBlockedDateRanges(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(2, result.size());
+        Assertions.assertEquals(rentFrom, result.get(0).getFrom());
+        Assertions.assertEquals(rentTo, result.get(0).getTo());
+        Assertions.assertEquals(manualFrom, result.get(1).getFrom());
+        Assertions.assertEquals(manualTo, result.get(1).getTo());
+    }
+
+    @Test
+    public void testGetBlockedDateRangesWhenNoBlocksReturnsEmptyList() {
+        // 1. Arrange
+        final Long productId = 42L;
+        final List<Long> rentedBlockIds = Collections.emptyList();
+        Mockito.when(rentService.findRentedBlockIdsByProduct(productId)).thenReturn(rentedBlockIds);
+        Mockito.when(rentService.findBlocksByProductAndStatuses(
+                Mockito.eq(productId), Mockito.eq(RentStatus.occupyingDateStatuses())))
+                .thenReturn(Collections.emptyList());
+        Mockito.when(blockDao.findManualByProduct(productId, rentedBlockIds))
+                .thenReturn(Collections.emptyList());
+
+        // 2. Exercise
+        final List<BlockedDateRange> result = blockService.getBlockedDateRanges(productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
     }
 }

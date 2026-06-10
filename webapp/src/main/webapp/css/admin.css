@@ -1947,6 +1947,30 @@ a.admin-status-badge {
   font-style: italic;
 }
 
+/* ---------------- publish-field component on admin pages ----------------
+   publish.css is not loaded on admin pages, so publish-field label and error-state
+   rules are missing. Restore them here so every <paw:text-input> on any admin page
+   matches the rest of the app. Border hover/focus states are already covered by
+   forms.css (.form-control:hover / :focus). */
+
+.publish-field__label {
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--prussian-blue);
+  margin-bottom: 0.45rem;
+}
+
+/* Red border + glow when input has a validation error.
+   Specificity (0,2,0) / (0,2,1) needed to beat forms.css's
+   .form-control:hover and :focus rules at (0,1,1). */
+.publish-field .publish-field__control--error,
+.publish-field .publish-field__control--error:hover,
+.publish-field .publish-field__control--error:focus,
+.publish-field .publish-field__control--error:focus-visible {
+  border-color: color-mix(in srgb, #dc3545 70%, white);
+  box-shadow: 0 0 0 0.18rem color-mix(in srgb, #dc3545 14%, transparent);
+}
+
 /* ---------------- Stacked form fields inside admin report sections ----------------
    Inline forms inside `.admin-report-section` (e.g. the "Resolver report" form on
    `/admin/reports/{id}`) reuse the `.publish-field` markup but are NOT inside a
@@ -4090,28 +4114,6 @@ a.admin-status-badge {
   min-width: 0;
 }
 
-.admin-create-panel__label {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.admin-create-panel__field .form-control {
-  border-radius: 0.6rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  transition:
-    border-color 190ms ease,
-    box-shadow 190ms ease,
-    background-color 190ms ease;
-}
-
-.admin-create-panel__field .form-control:focus {
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent);
-}
 
 .admin-create-panel__submit {
   display: flex;

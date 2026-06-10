@@ -436,11 +436,6 @@
                                      class="payment-proof-preview-img"
                                      src=""
                                      alt="${fn:escapeXml(previewAlt)}"/>
-                                <div id="payment-proof-preview-pdf"
-                                     class="payment-proof-pdf-placeholder is-hidden">
-                                    <i class="bi bi-file-earmark-pdf-fill" aria-hidden="true"></i>
-                                    <span id="payment-proof-pdf-name" class="payment-proof-pdf-name"></span>
-                                </div>
                                 <button type="button"
                                         id="payment-proof-preview-del"
                                         class="payment-proof-preview-del"
@@ -970,7 +965,6 @@
         var noImagesMsg = '<spring:message code="imageUpload.none" javaScriptEscape="true"/>';
         var previewWrap = document.getElementById("payment-proof-preview-wrap");
         var previewImg  = document.getElementById("payment-proof-preview-img");
-        var previewPdf  = document.getElementById("payment-proof-preview-pdf");
         var delBtn      = document.getElementById("payment-proof-preview-del");
         var submitBtn   = document.getElementById("btn-initiate-payment");
         var currentUrl  = null;
@@ -984,7 +978,6 @@
             proofInput.value = "";
             if (submitBtn)   { submitBtn.disabled = true; }
             if (previewImg)  { previewImg.src = ""; previewImg.classList.remove("is-hidden"); }
-            if (previewPdf)  { previewPdf.classList.add("is-hidden"); }
             if (previewWrap) { previewWrap.classList.add("is-hidden"); }
             var root    = proofInput.closest("[data-upload-root=\"true\"]");
             var summary = root ? root.querySelector("[data-upload-summary=\"true\"]") : null;
@@ -1009,24 +1002,18 @@
                 if (submitBtn) { submitBtn.disabled = false; }
                 if (summary)   { summary.textContent = file.name; }
                 if (file.type === "application/pdf") {
-                    if (previewImg) { previewImg.src = ""; previewImg.classList.add("is-hidden"); }
-                    if (previewPdf) {
-                        var nameEl = document.getElementById("payment-proof-pdf-name");
-                        if (nameEl) { nameEl.textContent = file.name; }
-                        previewPdf.classList.remove("is-hidden");
-                    }
+                    if (previewImg)  { previewImg.src = ""; previewImg.classList.add("is-hidden"); }
+                    if (previewWrap) { previewWrap.classList.add("is-hidden"); }
                 } else {
                     currentUrl = URL.createObjectURL(file);
-                    if (previewPdf) { previewPdf.classList.add("is-hidden"); }
-                    if (previewImg) { previewImg.src = currentUrl; previewImg.classList.remove("is-hidden"); }
+                    if (previewImg)  { previewImg.src = currentUrl; previewImg.classList.remove("is-hidden"); }
+                    if (previewWrap) { previewWrap.classList.remove("is-hidden"); }
                 }
-                if (previewWrap) { previewWrap.classList.remove("is-hidden"); }
             } else {
                 if (sizeError)   { sizeError.classList.add("is-hidden"); }
                 if (submitBtn)   { submitBtn.disabled = true; }
                 if (summary)     { summary.textContent = noImagesMsg; }
                 if (previewImg)  { previewImg.src = ""; previewImg.classList.remove("is-hidden"); }
-                if (previewPdf)  { previewPdf.classList.add("is-hidden"); }
                 if (previewWrap) { previewWrap.classList.add("is-hidden"); }
             }
         });

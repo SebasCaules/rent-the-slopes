@@ -352,25 +352,6 @@
   object-fit: contain;
   cursor: pointer;
 }
-.payment-proof-pdf-placeholder {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 18rem;
-  color: var(--bs-secondary-color);
-  font-size: 3.5rem;
-}
-.payment-proof-pdf-name {
-  font-size: 0.8rem;
-  margin-top: 0.5rem;
-  max-width: 90%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--bs-secondary-color);
-}
 
 /* === Inline PDF viewer for payment proof === */
 .payment-proof-frame {

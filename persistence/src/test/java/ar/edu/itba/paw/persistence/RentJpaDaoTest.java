@@ -14,6 +14,9 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.Rollback;
@@ -35,6 +38,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Rollback
 @Transactional
@@ -82,7 +87,18 @@ public class RentJpaDaoTest {
     private static final Long POPULATOR_ACTIVE_RENT_PRODUCT_ID = 24L;
     private static final Long POPULATOR_CANCELLED_RENT_PRODUCT_ID = 26L;
     private static final Long POPULATOR_PAYMENT_CANCELLED_RENT_PRODUCT_ID = 27L;
+    private static final Long POPULATOR_REJECTED_RENT_PRODUCT_ID = 29L;
+    private static final Long POPULATOR_EXPIRED_RENT_PRODUCT_ID = 31L;
     private static final Long POPULATOR_NO_RENT_PRODUCT_ID = 23L;
+    // Per-status conflict fixtures: each product carries one rent in the named status overlapping the
+    // conflict window. POPULATOR_ACTIVE_RENT_PRODUCT_ID (24) is the PAYMENT_PENDING case.
+    private static final Long POPULATOR_APPROVED_RENT_PRODUCT_ID = 34L;
+    private static final Long POPULATOR_PAYMENT_ACCEPTED_RENT_PRODUCT_ID = 25L;
+    private static final Long POPULATOR_PAYMENT_ACCEPTANCE_EXPIRED_RENT_PRODUCT_ID = 33L;
+    private static final Long POPULATOR_PENDING_RENT_PRODUCT_ID = 36L;
+    private static final Long POPULATOR_RETURN_PENDING_RENT_PRODUCT_ID = 37L;
+    private static final Long POPULATOR_RETURNED_RENT_PRODUCT_ID = 38L;
+    private static final Long POPULATOR_RETURN_LATE_RENT_PRODUCT_ID = 39L;
     // findBlocksByProductAndStatuses fixtures (each product has a single rent in the named status)
     private static final Set<RentStatus> BLOCKING_RENT_STATUSES = Set.of(
             RentStatus.PENDING, RentStatus.APPROVED,
@@ -167,24 +183,31 @@ public class RentJpaDaoTest {
                         + " AND pickup_spot_id = " + pickupSpotId));
     }
 
-    @Test
-    public void testHasConflictingRentWhenActiveRentOverlapsReturnsTrue() {
-        // 1. Arrange
-        final Long productId = POPULATOR_ACTIVE_RENT_PRODUCT_ID;
-        final LocalDate startDate = CONFLICT_TEST_START_DATE;
-        final LocalDate endDate = CONFLICT_TEST_END_DATE;
-
-        // 2. Exercise
-        final boolean result = rentDao.hasConflictingRent(productId, startDate, endDate);
-
-        // 3. Assert
-        Assertions.assertTrue(result);
+    // One rent per RentStatus overlapping the conflict window: only statuses that still occupy the
+    // dates (RentStatus.occupyingDateStatuses()) must conflict. A dead rent (REJECTED / CANCELLED /
+    // EXPIRED / PAYMENT_CANCELLED / PAYMENT_ACCEPTANCE_EXPIRED) keeps its block row but frees the dates.
+    private static Stream<Arguments> hasConflictingRentByStatusCases() {
+        return Stream.of(
+                Arguments.of(POPULATOR_PENDING_RENT_PRODUCT_ID, RentStatus.PENDING, true),
+                Arguments.of(POPULATOR_APPROVED_RENT_PRODUCT_ID, RentStatus.APPROVED, true),
+                Arguments.of(POPULATOR_ACTIVE_RENT_PRODUCT_ID, RentStatus.PAYMENT_PENDING, true),
+                Arguments.of(POPULATOR_PAYMENT_ACCEPTED_RENT_PRODUCT_ID, RentStatus.PAYMENT_ACCEPTED, true),
+                Arguments.of(POPULATOR_RETURN_PENDING_RENT_PRODUCT_ID, RentStatus.RETURN_PENDING, true),
+                Arguments.of(POPULATOR_RETURNED_RENT_PRODUCT_ID, RentStatus.RETURNED, true),
+                Arguments.of(POPULATOR_RETURN_LATE_RENT_PRODUCT_ID, RentStatus.RETURN_LATE, true),
+                Arguments.of(POPULATOR_REJECTED_RENT_PRODUCT_ID, RentStatus.REJECTED, false),
+                Arguments.of(POPULATOR_CANCELLED_RENT_PRODUCT_ID, RentStatus.CANCELLED, false),
+                Arguments.of(POPULATOR_PAYMENT_CANCELLED_RENT_PRODUCT_ID, RentStatus.PAYMENT_CANCELLED, false),
+                Arguments.of(POPULATOR_EXPIRED_RENT_PRODUCT_ID, RentStatus.EXPIRED, false),
+                Arguments.of(POPULATOR_PAYMENT_ACCEPTANCE_EXPIRED_RENT_PRODUCT_ID,
+                        RentStatus.PAYMENT_ACCEPTANCE_EXPIRED, false));
     }
 
-    @Test
-    public void testHasConflictingRentWhenOnlyCancelledRentOverlapsReturnsFalse() {
-        // 1. Arrange
-        final Long productId = POPULATOR_CANCELLED_RENT_PRODUCT_ID;
+    @ParameterizedTest(name = "{1} overlapping -> conflict={2}")
+    @MethodSource("hasConflictingRentByStatusCases")
+    public void testHasConflictingRentByRentStatus(final Long productId, final RentStatus status,
+                                                   final boolean expectedConflict) {
+        // 1. Arrange — productId carries exactly one rent in `status` overlapping the conflict window.
         final LocalDate startDate = CONFLICT_TEST_START_DATE;
         final LocalDate endDate = CONFLICT_TEST_END_DATE;
 
@@ -192,21 +215,9 @@ public class RentJpaDaoTest {
         final boolean result = rentDao.hasConflictingRent(productId, startDate, endDate);
 
         // 3. Assert
-        Assertions.assertFalse(result);
-    }
+        Assertions.assertEquals(expectedConflict, result);
 
-    @Test
-    public void testHasConflictingRentWhenOnlyCancelledPaymentRentOverlapsReturnsFalse() {
-        // 1. Arrange
-        final Long productId = POPULATOR_PAYMENT_CANCELLED_RENT_PRODUCT_ID;
-        final LocalDate startDate = CONFLICT_TEST_START_DATE;
-        final LocalDate endDate = CONFLICT_TEST_END_DATE;
 
-        // 2. Exercise
-        final boolean result = rentDao.hasConflictingRent(productId, startDate, endDate);
-
-        // 3. Assert
-        Assertions.assertFalse(result);
     }
 
     @Test

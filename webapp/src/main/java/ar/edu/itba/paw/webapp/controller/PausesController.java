@@ -13,7 +13,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -40,6 +42,20 @@ public class PausesController {
         this.productService = productService;
         this.rentService = rentService;
         this.objectMapper = objectMapper;
+    }
+
+    // productId is server-supplied context for @NonOverlappingPause (never user input).
+    @InitBinder("pauseForm")
+    public void initPauseFormBinder(final WebDataBinder binder) {
+        binder.setDisallowedFields("productId");
+    }
+
+    // Factory so the form carries productId (read by the overlap validator) before binding/validation.
+    @ModelAttribute("pauseForm")
+    public PauseForm pauseForm(@PathVariable("productId") final Long productId) {
+        final PauseForm form = new PauseForm();
+        form.setProductId(productId);
+        return form;
     }
 
     @PreAuthorize("@productAccessHandler.isOwner(authentication, #productId)")

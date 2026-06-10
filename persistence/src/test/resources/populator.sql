@@ -84,7 +84,14 @@ INSERT INTO products (id, provider_id, title, description, location_id, conditio
     (34, 5,  'Fixture Block Approved',                    '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
     -- C-01: ACTIVE product whose provider (user 12) is disabled — must be hidden from catalog and detail.
     -- Also doubles as the "recently published" fixture for the stale-publication guard (created_at far in the future).
-    (35, 12, 'Fixture Provider Disabled Active',          '[DESCRIPTION]', 1, 'NEW',      NULL,    '[BRAND]',     'UNISEX','SKIS',      'ACTIVE',  '2099-01-01 00:00:00');
+    (35, 12, 'Fixture Provider Disabled Active',          '[DESCRIPTION]', 1, 'NEW',      NULL,    '[BRAND]',     'UNISEX','SKIS',      'ACTIVE',  '2099-01-01 00:00:00'),
+    -- hasConflictingRent per-status fixtures: each product carries exactly one rent in the named
+    -- status overlapping the conflict window, so the DAO test can assert true/false per status.
+    -- DELETED keeps them out of catalog/count tests (status is irrelevant to hasConflictingRent).
+    (36, 5,  'Fixture Block Pending',                     '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
+    (37, 5,  'Fixture Block Return Pending',              '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
+    (38, 5,  'Fixture Block Returned',                    '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
+    (39, 5,  'Fixture Block Return Late',                 '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00');
 
 -- Pickup spots: catálogo por usuario (provider 1) con horario propio cada uno.
 --   - spots 1, 2, 4 activos; spot 3 soft-deleteado del catálogo (active = FALSE).
@@ -150,7 +157,11 @@ INSERT INTO prices (id, price_from, price_to, product_id, amount, currency, inse
     (41, '2020-01-01', NULL, 32, 100.00, 'ARS', '2025-01-01 00:00:00'),
     (42, '2020-01-01', NULL, 33, 100.00, 'ARS', '2025-01-01 00:00:00'),
     (43, '2020-01-01', NULL, 34, 100.00, 'ARS', '2025-01-01 00:00:00'),
-    (44, '2020-01-01', NULL, 35, 100.00, 'ARS', '2025-01-01 00:00:00');
+    (44, '2020-01-01', NULL, 35, 100.00, 'ARS', '2025-01-01 00:00:00'),
+    (45, '2020-01-01', NULL, 36, 100.00, 'ARS', '2025-01-01 00:00:00'),
+    (46, '2020-01-01', NULL, 37, 100.00, 'ARS', '2025-01-01 00:00:00'),
+    (47, '2020-01-01', NULL, 38, 100.00, 'ARS', '2025-01-01 00:00:00'),
+    (48, '2020-01-01', NULL, 39, 100.00, 'ARS', '2025-01-01 00:00:00');
 
 INSERT INTO blocks (id, block_from, block_to, product_id) VALUES
     (1, '2025-01-01', '2025-01-31', 1),
@@ -170,7 +181,11 @@ INSERT INTO blocks (id, block_from, block_to, product_id) VALUES
     (15, '2026-06-01', '2026-06-07', 34),
     (16, '2024-01-01', '2024-01-31', 1),
     (17, '2024-04-01', '2024-04-30', 1),
-    (18, '2024-07-01', '2024-07-31', 1);
+    (18, '2024-07-01', '2024-07-31', 1),
+    (19, '2026-06-01', '2026-06-07', 36),
+    (20, '2026-06-01', '2026-06-07', 37),
+    (21, '2026-06-01', '2026-06-07', 38),
+    (22, '2026-06-01', '2026-06-07', 39);
 
 INSERT INTO rents (id, product_id, block_id, renter_id, status, total_price, currency) VALUES
     (1, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
@@ -199,7 +214,11 @@ INSERT INTO rents (id, product_id, block_id, renter_id, status, total_price, cur
     (24, 16, 3, 3, 'PAYMENT_ACCEPTED', 100.00, 'ARS'),
     (25, 16, 3, 3, 'PAYMENT_ACCEPTED', 100.00, 'ARS'),
     (26, 16, 3, 3, 'RETURNED', 100.00, 'ARS'),
-    (27, 16, 3, 3, 'RETURNED', 100.00, 'ARS');
+    (27, 16, 3, 3, 'RETURNED', 100.00, 'ARS'),
+    (28, 36, 19, 4, 'PENDING', 100.00, 'ARS'),
+    (29, 37, 20, 4, 'RETURN_PENDING', 100.00, 'ARS'),
+    (30, 38, 21, 4, 'RETURNED', 100.00, 'ARS'),
+    (31, 39, 22, 4, 'RETURN_LATE', 100.00, 'ARS');
 
 UPDATE rents SET reminder_sent = TRUE WHERE id = 12;
 

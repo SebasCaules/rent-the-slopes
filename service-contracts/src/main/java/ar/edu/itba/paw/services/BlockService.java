@@ -19,4 +19,10 @@ public interface BlockService {
 
     /** Manual pauses projected as [from, to] date ranges, ready for the calendar widget. */
     List<BlockedDateRange> findManualBlockedRangesByProduct(Long productId);
+
+    /** Whether [from, to] would overlap a rent that still occupies the product's dates. */
+    boolean pauseOverlapsRent(Long productId, LocalDate from, LocalDate to);
+
+    /** Whether [from, to] would overlap an existing manual pause of the product. */
+    boolean pauseOverlapsExistingPause(Long productId, LocalDate from, LocalDate to);
 }

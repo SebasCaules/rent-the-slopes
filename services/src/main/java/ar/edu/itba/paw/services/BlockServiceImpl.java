@@ -93,18 +93,18 @@ public class BlockServiceImpl implements BlockService {
             throw new InvalidBlockDateException(blockFrom);
         }
         // A manual pause must not collide with the product's bookings or with another existing pause.
-        // Both checks use the canonical inclusive overlap test ([from, to] intersect): a range overlaps
-        // when it starts on/before the other's end AND ends on/after the other's start.
-        // (a) rents — delegate to the rent-owning service so the rent query stays in RentService/RentDao
-        //     (one table = one DAO) instead of querying rents from BlockDao.
-        if (rentService.hasConflictingRent(productId, blockFrom, blockTo)) {
+        // The same two checks back the @NonOverlappingPause form validator (which reports them inline);
+        // here they are re-run inside the write transaction as defense-in-depth against a TOCTOU race
+        // (validation runs outside this tx). (a) rents — delegated to the rent-owning service so the
+        // rent query stays in RentService/RentDao (one table = one DAO).
+        if (pauseOverlapsRent(productId, blockFrom, blockTo)) {
             LOGGER.warn("Manual block rejected productId={} from={} to={} reason=rent-overlap",
                     productId, blockFrom, blockTo);
             throw new ConflictException("Manual block for product " + productId
                     + " overlaps an existing rent");
         }
         // (b) other manual pauses of the same product.
-        if (overlapsExistingManualBlock(productId, blockFrom, blockTo)) {
+        if (pauseOverlapsExistingPause(productId, blockFrom, blockTo)) {
             LOGGER.warn("Manual block rejected productId={} from={} to={} reason=pause-overlap",
                     productId, blockFrom, blockTo);
             throw new ConflictException("Manual block for product " + productId
@@ -116,6 +116,21 @@ public class BlockServiceImpl implements BlockService {
         return block;
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public boolean pauseOverlapsRent(final Long productId, final LocalDate from, final LocalDate to) {
+        return rentService.hasConflictingRent(productId, from, to);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean pauseOverlapsExistingPause(final Long productId, final LocalDate from,
+                                              final LocalDate to) {
+        return overlapsExistingManualBlock(productId, from, to);
+    }
+
+    // Canonical inclusive overlap test ([from, to] intersect): a range overlaps when it starts on/before
+    // the other's end AND ends on/after the other's start.
     private boolean overlapsExistingManualBlock(final Long productId, final LocalDate blockFrom,
                                                 final LocalDate blockTo) {
         return findManualByProduct(productId).stream()

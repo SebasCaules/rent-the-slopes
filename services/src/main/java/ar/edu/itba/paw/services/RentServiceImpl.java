@@ -72,10 +72,9 @@ public class RentServiceImpl implements RentService{
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    private static final Set<RentStatus> CALENDAR_STATUSES = Collections.unmodifiableSet(
-            EnumSet.of(RentStatus.PENDING, RentStatus.APPROVED, RentStatus.PAYMENT_PENDING,
-                    RentStatus.PAYMENT_ACCEPTED, RentStatus.RETURN_PENDING,
-                    RentStatus.RETURNED, RentStatus.RETURN_LATE));
+    // The calendar paints exactly the statuses that occupy a date. Sourced from the single SSOT on
+    // RentStatus so the display and the overlap checks (hasConflictingRent) can never drift apart.
+    private static final Set<RentStatus> CALENDAR_STATUSES = RentStatus.occupyingDateStatuses();
 
     // H-78/H-79 — SSOT for the daily auto-expire job (Paso 1 of sendUpcomingRentReminders).
     // A rent that never reached PAYMENT_ACCEPTED by its block_from is auto-expired. This is the

@@ -54,15 +54,20 @@ public class RentJpaDao implements RentDao {
 
     @Override
     public boolean hasConflictingRent(final Long productId, final LocalDate startDate, final LocalDate endDate) {
+        // Only rents that actually occupy their dates conflict. A dead rent (REJECTED / CANCELLED /
+        // EXPIRED / PAYMENT_CANCELLED / PAYMENT_ACCEPTANCE_EXPIRED) keeps its block row but frees the
+        // dates, so it must NOT count here — otherwise the availability calendar (which paints only
+        // RentStatus.occupyingDateStatuses()) would show those dates as free while this check rejects
+        // them, producing a phantom 409. The two now share the same SSOT set.
         return em.createQuery(
                 "SELECT COUNT(r) FROM Rent r " +
                 "WHERE r.product.id = :productId " +
-                "AND r.status NOT IN :excluded " +
+                "AND r.status IN :occupying " +
                 "AND r.block.blockFrom <= :endDate " +
                 "AND r.block.blockTo >= :startDate",
                 Long.class)
                 .setParameter("productId", productId)
-                .setParameter("excluded", List.of(RentStatus.CANCELLED, RentStatus.PAYMENT_CANCELLED))
+                .setParameter("occupying", RentStatus.occupyingDateStatuses())
                 .setParameter("endDate", endDate)
                 .setParameter("startDate", startDate)
                 .getSingleResult() > 0;

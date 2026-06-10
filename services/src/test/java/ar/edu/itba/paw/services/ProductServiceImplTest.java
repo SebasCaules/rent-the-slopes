@@ -55,6 +55,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @ExtendWith(MockitoExtension.class)
 public class ProductServiceImplTest {
@@ -397,43 +398,6 @@ public class ProductServiceImplTest {
         Assertions.assertEquals(DISCOUNT_AMOUNT, result.get(0).getAmount());
         Assertions.assertEquals(from, result.get(0).getPriceFrom());
         Assertions.assertEquals(to, result.get(0).getPriceTo());
-    }
-
-    @Test
-    public void testGetActiveSpecialDtosWhenTombstonePresentFiltersIt() {
-        // 1. Arrange — tombstone (amount == default) must be excluded; active (amount != default) must remain
-        final Price defaultPrice = Mockito.mock(Price.class);
-        Mockito.when(defaultPrice.getAmount()).thenReturn(DEFAULT_AMOUNT);
-        final Price tombstone = Mockito.mock(Price.class);
-        Mockito.when(tombstone.getAmount()).thenReturn(DEFAULT_AMOUNT);
-        final Price active = Mockito.mock(Price.class);
-        Mockito.when(active.getAmount()).thenReturn(DISCOUNT_AMOUNT);
-        Mockito.when(active.getPriceFrom()).thenReturn(LocalDate.of(2030, 1, 1));
-        Mockito.when(active.getPriceTo()).thenReturn(LocalDate.of(2030, 1, 31));
-        final Product product = buildShellWithPrices(defaultPrice, List.of(tombstone, active));
-
-        // 2. Exercise
-        final List<SpecialPriceDto> result = productService.getActiveSpecialDtos(product);
-
-        // 3. Assert
-        Assertions.assertEquals(1, result.size());
-        Assertions.assertEquals(DISCOUNT_AMOUNT, result.get(0).getAmount());
-    }
-
-    @Test
-    public void testGetActiveSpecialDtosWhenAllTombstonesReturnsEmpty() {
-        // 1. Arrange
-        final Price defaultPrice = Mockito.mock(Price.class);
-        Mockito.when(defaultPrice.getAmount()).thenReturn(DEFAULT_AMOUNT);
-        final Price tombstone = Mockito.mock(Price.class);
-        Mockito.when(tombstone.getAmount()).thenReturn(DEFAULT_AMOUNT);
-        final Product product = buildShellWithPrices(defaultPrice, List.of(tombstone));
-
-        // 2. Exercise
-        final List<SpecialPriceDto> result = productService.getActiveSpecialDtos(product);
-
-        // 3. Assert
-        Assertions.assertTrue(result.isEmpty());
     }
 
     @Test

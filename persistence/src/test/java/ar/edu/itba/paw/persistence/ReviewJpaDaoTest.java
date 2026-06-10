@@ -50,6 +50,7 @@ public class ReviewJpaDaoTest {
     private static final Long POPULATOR_REVIEW_ID_1            = 1L;
     private static final Long POPULATOR_REVIEW_ID_2            = 2L;
     private static final Long POPULATOR_REVIEW_ID_3            = 3L;
+    private static final Long POPULATOR_REVIEW_ID_4            = 4L;  // review for rent 11 (product 15)
     private static final Long POPULATOR_REVIEW_ID_WITH_REPLY   = 5L;
 
     // ── Users ─────────────────────────────────────────────────────────────────
@@ -158,7 +159,7 @@ public class ReviewJpaDaoTest {
     public void testFindByProductIdWhenSecondPageButTotalLessThanOrEqualToPageSizeClampsToLastPage() {
         // 1. Arrange — product 15 has a single review (id 4); page 2 is out of range, so the DAO clamps
         // to the last page (1) and returns its content instead of an empty ghost page.
-        final Long productId = POPULATOR_ALREADY_REVIEWED_PRODUCT_ID;
+        final Long productId = POPULATOR_PRODUCT_WITH_ONE_REVIEW_ID;
         final int pageNumber = 2;
         final int lastPageNumber = 1;
         final List<Long> expectedReviewIds = List.of(POPULATOR_REVIEW_ID_4);

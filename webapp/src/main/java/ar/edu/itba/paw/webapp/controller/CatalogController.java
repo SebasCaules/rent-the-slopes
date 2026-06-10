@@ -59,23 +59,34 @@ public class CatalogController {
     private static final Map<String, String> SORT_OPTIONS_NO_RANGE  = buildSortOptionsMap(false);
     private static final Map<String, String> SORT_OPTIONS_WITH_RANGE = buildSortOptionsMap(true);
 
+    // Combined sort key the view posts back as orderBy+direction, split on the last '-' (see catalog.jsp).
+    private static final String SORT_SLUG_SEPARATOR  = "-";
+    private static final String SORT_MESSAGE_PREFIX  = "catalog.sort.";
+
     private static Map<String, String> buildSortOptionsMap(final boolean hasDateRange) {
         final Map<String, String> opts = new LinkedHashMap<>();
-        opts.put("title-asc",      "catalog.sort.title.asc");
-        opts.put("title-desc",     "catalog.sort.title.desc");
-        opts.put("condition-asc",  "catalog.sort.condition.asc");
-        opts.put("condition-desc", "catalog.sort.condition.desc");
+        putSortOption(opts, CatalogOrderBy.TITLE,     OrderDirection.ASC);
+        putSortOption(opts, CatalogOrderBy.TITLE,     OrderDirection.DESC);
+        putSortOption(opts, CatalogOrderBy.CONDITION, OrderDirection.ASC);
+        putSortOption(opts, CatalogOrderBy.CONDITION, OrderDirection.DESC);
         if (CatalogOrderBy.PRICE.isApplicableWithDateRange(hasDateRange)) {
-            opts.put("price-asc",  "catalog.sort.price.asc");
-            opts.put("price-desc", "catalog.sort.price.desc");
+            putSortOption(opts, CatalogOrderBy.PRICE, OrderDirection.ASC);
+            putSortOption(opts, CatalogOrderBy.PRICE, OrderDirection.DESC);
         }
         if (CatalogOrderBy.TOTAL_PRICE.isApplicableWithDateRange(hasDateRange)) {
-            opts.put("total-price-asc",  "catalog.sort.total-price.asc");
-            opts.put("total-price-desc", "catalog.sort.total-price.desc");
+            putSortOption(opts, CatalogOrderBy.TOTAL_PRICE, OrderDirection.ASC);
+            putSortOption(opts, CatalogOrderBy.TOTAL_PRICE, OrderDirection.DESC);
         }
-        opts.put("rating-desc",    "catalog.sort.rating.desc");
-        opts.put("rating-asc",     "catalog.sort.rating.asc");
+        putSortOption(opts, CatalogOrderBy.RATING, OrderDirection.DESC);
+        putSortOption(opts, CatalogOrderBy.RATING, OrderDirection.ASC);
         return Collections.unmodifiableMap(opts);
+    }
+
+    // Key (orderBy-direction) and message code derive from the enum slugs 
+    private static void putSortOption(final Map<String, String> opts,
+                                      final CatalogOrderBy orderBy, final OrderDirection direction) {
+        opts.put(orderBy.getSlug() + SORT_SLUG_SEPARATOR + direction.getSlug(),
+                 SORT_MESSAGE_PREFIX + orderBy.getSlug() + "." + direction.getSlug());
     }
 
     private static final double MIN_RATING_MIN  = 0.5;

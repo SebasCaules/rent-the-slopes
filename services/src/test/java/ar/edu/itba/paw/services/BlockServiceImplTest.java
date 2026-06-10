@@ -254,4 +254,47 @@ public class BlockServiceImplTest {
         // 3. Assert
         Assertions.assertTrue(result.isEmpty());
     }
+
+    @Test
+    public void testFindManualBlockedRangesByProductWhenManualBlocksExistReturnsMappedRangesInOrder() {
+        // 1. Arrange
+        final Long productId = 42L;
+        final Product product = Mockito.mock(Product.class);
+        final List<Long> rentedBlockIds = List.of(10L, 11L);
+        final LocalDate firstFrom  = LocalDate.of(2026, 7, 10);
+        final LocalDate firstTo    = LocalDate.of(2026, 7, 12);
+        final LocalDate secondFrom = LocalDate.of(2026, 8, 1);
+        final LocalDate secondTo   = LocalDate.of(2026, 8, 3);
+        final Block firstPause  = new Block(20L, firstFrom, firstTo, product);
+        final Block secondPause = new Block(21L, secondFrom, secondTo, product);
+        Mockito.when(rentService.findRentedBlockIdsByProduct(productId)).thenReturn(rentedBlockIds);
+        Mockito.when(blockDao.findManualByProduct(productId, rentedBlockIds))
+                .thenReturn(List.of(firstPause, secondPause));
+
+        // 2. Exercise
+        final List<BlockedDateRange> result = blockService.findManualBlockedRangesByProduct(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(2, result.size());
+        Assertions.assertEquals(firstFrom, result.get(0).getFrom());
+        Assertions.assertEquals(firstTo, result.get(0).getTo());
+        Assertions.assertEquals(secondFrom, result.get(1).getFrom());
+        Assertions.assertEquals(secondTo, result.get(1).getTo());
+    }
+
+    @Test
+    public void testFindManualBlockedRangesByProductWhenNoManualBlocksReturnsEmptyList() {
+        // 1. Arrange
+        final Long productId = 42L;
+        final List<Long> rentedBlockIds = Collections.emptyList();
+        Mockito.when(rentService.findRentedBlockIdsByProduct(productId)).thenReturn(rentedBlockIds);
+        Mockito.when(blockDao.findManualByProduct(productId, rentedBlockIds))
+                .thenReturn(Collections.emptyList());
+
+        // 2. Exercise
+        final List<BlockedDateRange> result = blockService.findManualBlockedRangesByProduct(productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
 }

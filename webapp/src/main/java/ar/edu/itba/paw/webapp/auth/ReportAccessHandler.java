@@ -2,8 +2,6 @@ package ar.edu.itba.paw.webapp.auth;
 
 import ar.edu.itba.paw.models.Report;
 import ar.edu.itba.paw.services.ReportService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
@@ -12,8 +10,6 @@ import java.util.Optional;
 
 @Component
 public class ReportAccessHandler {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(ReportAccessHandler.class);
 
     private final ReportService reportService;
 
@@ -31,10 +27,10 @@ public class ReportAccessHandler {
         final Report report = reportOpt.get();
         final Long ownerId = report.getProduct() != null && report.getProduct().getProvider() != null
                 ? report.getProduct().getProvider().getId() : null;
-        if (!userId.equals(ownerId)) {
-            LOGGER.warn("isProviderOfReport rejected reportId={} userId={} ownerId={}", reportId, userId, ownerId);
-            return false;
-        }
-        return true;
+        // Pure ownership query: reused both positively (provider responding to the admin) and
+        // negated (admin self-moderation gate / view flag), so a false is the normal legitimate
+        // path in the negated case — do not log it as a rejection. Access-denied (the actual
+        // authorization decision) is logged centrally by Spring Security.
+        return userId.equals(ownerId);
     }
 }

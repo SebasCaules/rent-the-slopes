@@ -35,6 +35,7 @@ import ar.edu.itba.paw.webapp.form.ResolveReportForm;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -414,6 +415,10 @@ public class AdminController {
         return mav;
     }
 
+    // Conflict of interest: an admin who is also the provider of the reported product cannot
+    // moderate their own report (judge-and-party). The role gate (/admin/** → ADMIN) lives in
+    // WebAuthConfig; this per-resource gate is the orthogonal ownership facet. 403 → error/403.
+    @PreAuthorize("!@reportAccessHandler.isProviderOfReport(authentication, #reportId)")
     @PostMapping("/reports/{reportId}/resolve")
     public ModelAndView resolveReport(@PathVariable("reportId") final Long reportId,
                                       @Valid @ModelAttribute("resolveReportForm") final ResolveReportForm form,
@@ -435,6 +440,7 @@ public class AdminController {
         return new ModelAndView("redirect:/admin/reports/" + reportId);
     }
 
+    @PreAuthorize("!@reportAccessHandler.isProviderOfReport(authentication, #reportId)")
     @PostMapping("/reports/{reportId}/start-review")
     public ModelAndView startReview(@PathVariable("reportId") final Long reportId,
                                     @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser,
@@ -452,6 +458,7 @@ public class AdminController {
     // The product service keeps adminEndReview for that internal cascade; it is not exposed as an
     // admin action of its own.
 
+    @PreAuthorize("!@reportAccessHandler.isProviderOfReport(authentication, #reportId)")
     @PostMapping("/reports/{reportId}/ask")
     public ModelAndView askProvider(@PathVariable("reportId") final Long reportId,
                                     @Valid @ModelAttribute("askProviderForm") final AskProviderForm form,
@@ -496,6 +503,7 @@ public class AdminController {
         return mav;
     }
 
+    @PreAuthorize("!@productAccessHandler.isOwner(authentication, #productId)")
     @PostMapping("/reports/by-product/{productId}/bulk-resolve")
     public ModelAndView bulkResolve(@PathVariable("productId") final Long productId,
                                     @Valid @ModelAttribute("bulkResolveReportsForm") final BulkResolveReportsForm form,

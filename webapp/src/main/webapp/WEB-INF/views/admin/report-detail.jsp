@@ -4,6 +4,7 @@
 <%@ taglib prefix="fn"     uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="form"   uri="http://www.springframework.org/tags/form" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="sec"    uri="http://www.springframework.org/security/tags" %>
 <%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
 
 <spring:message code="admin.report.detail.title"            arguments="${report.id}" var="pageTitle"/>
@@ -43,6 +44,10 @@
 <spring:message code="admin.report.detail.alreadyResolved.description"    var="heroTerminalText"/>
 <spring:message code="admin.report.detail.action.startReview"             var="startReviewLabel"/>
 <spring:message code="admin.report.detail.action.resolveInvestigation"    var="resolveInvestigationLabel"/>
+
+<%-- Conflict of interest (admin is the provider of the reported product) --%>
+<spring:message code="admin.report.detail.conflict.title" var="conflictTitle"/>
+<spring:message code="admin.report.detail.conflict.text"  var="conflictText"/>
 
 <!DOCTYPE html>
 <html lang="${pageContext.response.locale}">
@@ -90,8 +95,28 @@
 
         <paw:admin-tabs active="reports"/>
 
+        <%-- Conflict of interest: is the logged admin the provider of the reported product?
+             Resolved by the SAME access handler that backs the @PreAuthorize gate on the POST
+             endpoints, so the disabled-button rule has a single source of truth (no ID compare
+             in EL). ${report.id} is interpolated by the JSP before the SpEL string is evaluated. --%>
+        <sec:authorize access="@reportAccessHandler.isProviderOfReport(authentication, ${report.id})"
+                       var="isOwnReportedProduct"/>
+
         <%-- ============ HERO — start / active / terminal CTA ============ --%>
         <c:choose>
+            <%-- CONFLICT OF INTEREST: admin is the provider of the reported product. PENDING only
+                 (a terminal report has no actions to gate; the sections below don't render). --%>
+            <c:when test="${isOwnReportedProduct and report.status == 'PENDING'}">
+                <div class="report-hero report-hero--conflict">
+                    <div class="report-hero__icon" aria-hidden="true">
+                        <i class="bi bi-shield-slash"></i>
+                    </div>
+                    <div class="report-hero__content">
+                        <p class="report-hero__title"><c:out value="${conflictTitle}"/></p>
+                        <p class="report-hero__text"><c:out value="${conflictText}"/></p>
+                    </div>
+                </div>
+            </c:when>
             <%-- START: report PENDING, product present and not yet under review --%>
             <c:when test="${report.status == 'PENDING' and not empty report.product and report.product.status != 'UNDER_REVIEW'}">
                 <div class="report-hero report-hero--start">
@@ -329,6 +354,18 @@
                             <spring:message code="admin.report.detail.askProvider.subtitle"/>
                         </p>
 
+                        <c:if test="${isOwnReportedProduct}">
+                            <div class="admin-callout admin-callout--warning mb-3">
+                                <span class="admin-callout__icon" aria-hidden="true">
+                                    <i class="bi bi-shield-slash"></i>
+                                </span>
+                                <div class="admin-callout__body">
+                                    <p class="admin-callout__title"><c:out value="${conflictTitle}"/></p>
+                                    <p class="admin-callout__text"><c:out value="${conflictText}"/></p>
+                                </div>
+                            </div>
+                        </c:if>
+
                         <div class="admin-callout admin-callout--warning mb-3">
                             <span class="admin-callout__icon" aria-hidden="true">
                                 <i class="bi bi-exclamation-triangle"></i>
@@ -349,11 +386,12 @@
                         <form:form modelAttribute="askProviderForm" action="${askUrl}" method="post" id="ask-question-form" novalidate="novalidate">
                             <paw:text-input id="askQuestion" path="question" label="${askQuestionLabel}"
                                             placeholder="${askPlaceholder}" textarea="true" rows="4" maxlength="2000"
-                                            cssClass="mb-3"/>
+                                            cssClass="mb-3" disabled="${isOwnReportedProduct}"/>
                             <div class="d-flex justify-content-end">
                                 <spring:message code="admin.report.detail.askProvider.submit" var="askSubmitLabel"/>
                                 <paw:button text="${askSubmitLabel}" variant="primary" size="md"
-                                            type="button" onclick="confirmAskQuestion()"/>
+                                            type="button" onclick="confirmAskQuestion()"
+                                            disabled="${isOwnReportedProduct}"/>
                             </div>
                         </form:form>
                     </div>
@@ -367,6 +405,18 @@
                             <c:out value="${sectionResolve}"/>
                         </h2>
                         <p class="text-muted small mb-3"><c:out value="${sectionResolveSubtitle}"/></p>
+
+                        <c:if test="${isOwnReportedProduct}">
+                            <div class="admin-callout admin-callout--warning mb-3">
+                                <span class="admin-callout__icon" aria-hidden="true">
+                                    <i class="bi bi-shield-slash"></i>
+                                </span>
+                                <div class="admin-callout__body">
+                                    <p class="admin-callout__title"><c:out value="${conflictTitle}"/></p>
+                                    <p class="admin-callout__text"><c:out value="${conflictText}"/></p>
+                                </div>
+                            </div>
+                        </c:if>
 
                         <c:if test="${not empty report.adminQuestion and empty report.providerResponse}">
                             <div class="admin-callout admin-callout--warning mb-3">
@@ -390,13 +440,14 @@
                                  option reads as "pause product" instead of "product paused". --%>
                             <paw:dropdown id="resolutionField" path="resolution" label="${actionResolutionLabel}"
                                           options="${resolutionOptions}" optionMsgPrefix="report.resolution.action"
-                                          cssClass="mb-3"/>
+                                          cssClass="mb-3" disabled="${isOwnReportedProduct}"/>
                             <paw:text-input id="adminReason" path="reason" label="${actionReasonLabel}"
                                             placeholder="${actionReasonPlaceholder}" textarea="true" rows="3" maxlength="500"
-                                            cssClass="mb-3"/>
+                                            cssClass="mb-3" disabled="${isOwnReportedProduct}"/>
                             <div class="d-flex gap-2 justify-content-end">
                                 <paw:button text="${actionCancel}" variant="secondary" size="md" href="${reportsTabUrl}"/>
-                                <paw:button text="${actionSubmit}" variant="primary" size="md" type="submit"/>
+                                <paw:button text="${actionSubmit}" variant="primary" size="md" type="submit"
+                                            disabled="${isOwnReportedProduct}"/>
                             </div>
                         </form:form>
                     </div>

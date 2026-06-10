@@ -17,6 +17,7 @@ import ar.edu.itba.paw.services.dto.BulkResolutionResult;
 import ar.edu.itba.paw.services.dto.ProductReportSummary;
 import ar.edu.itba.paw.services.dto.RepeatedReportsView;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.services.util.LocaleUtils;
@@ -246,6 +247,7 @@ public class ReportServiceImpl implements ReportService {
                     reportId, adminId, report.getStatus());
             throw new ConflictException("Report " + reportId + " is not pending");
         }
+        assertNotSelfProvider(report, adminId);
         final Long productId = report.getProduct() != null ? report.getProduct().getId() : null;
         final User provider = report.getProduct() != null ? report.getProduct().getProvider() : null;
         final Long providerId = provider != null ? provider.getId() : null;
@@ -314,6 +316,7 @@ public class ReportServiceImpl implements ReportService {
                     reportId, adminId, report.getStatus());
             throw new ConflictException("Report " + reportId + " is not pending");
         }
+        assertNotSelfProvider(report, adminId);
         final String normalizedReason = normalizeAdminReason(adminReason);
         final User adminRef = userService.findById(adminId)
                 .orElseThrow(() -> new ResourceNotFoundException("Admin user not found: " + adminId));
@@ -424,6 +427,7 @@ public class ReportServiceImpl implements ReportService {
                     reportId, adminId);
             throw new ConflictException("Report " + reportId + " already has an admin question");
         }
+        assertNotSelfProvider(report, adminId);
         final User admin = userService.findById(adminId)
                 .orElseThrow(() -> new ResourceNotFoundException("Admin user not found: " + adminId));
         report.askProviderForInfo(cleanQuestion, admin, LocalDateTime.now());
@@ -542,6 +546,15 @@ public class ReportServiceImpl implements ReportService {
         final boolean productWasUnderReview = pending.get(0).getProduct() != null
                 && pending.get(0).getProduct().getStatus()
                         == ar.edu.itba.paw.models.enums.ProductStatus.UNDER_REVIEW;
+
+        // Defense in depth for the conflict-of-interest gate (authoritative barrier is the
+        // @PreAuthorize on AdminController.bulkResolve). An admin cannot bulk-resolve reports of
+        // their own product. Runs before any terminal action below.
+        if (providerId != null && providerId.equals(adminId)) {
+            LOGGER.warn("Self-moderation blocked (bulk) productId={} adminId={} (admin is provider)",
+                    productId, adminId);
+            throw new ForbiddenException("Admin " + adminId + " cannot moderate their own product's reports");
+        }
 
         // Apply the terminal action ONCE (each underlying call logs its own admin_action entry
         // and sends one email to the provider).
@@ -753,5 +766,19 @@ public class ReportServiceImpl implements ReportService {
         final String trimmed = input.trim();
         if (trimmed.isEmpty()) return null;
         return trimmed.length() > 500 ? trimmed.substring(0, 500) : trimmed;
+    }
+
+    // Defense in depth for the conflict-of-interest gate. The authoritative barrier is the
+    // declarative @PreAuthorize on AdminController (an admin who is the provider of the reported
+    // product gets a 403). This guard makes a forged POST that bypasses the view die at the
+    // service too. Throws ForbiddenException (→ 403) when the acting admin owns the product.
+    private void assertNotSelfProvider(final Report report, final Long adminId) {
+        final Long providerId = report.getProduct() != null && report.getProduct().getProvider() != null
+                ? report.getProduct().getProvider().getId() : null;
+        if (providerId != null && providerId.equals(adminId)) {
+            LOGGER.warn("Self-moderation blocked reportId={} adminId={} (admin is provider of reported product)",
+                    report.getId(), adminId);
+            throw new ForbiddenException("Admin " + adminId + " cannot moderate their own product's report");
+        }
     }
 }

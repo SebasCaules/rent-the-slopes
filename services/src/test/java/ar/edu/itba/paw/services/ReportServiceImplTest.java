@@ -11,6 +11,7 @@ import ar.edu.itba.paw.models.enums.ReportStatus;
 import ar.edu.itba.paw.models.enums.UserRole;
 import ar.edu.itba.paw.persistence.ReportDao;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import ar.edu.itba.paw.services.dto.ProductReportSummary;
@@ -1060,5 +1061,71 @@ public class ReportServiceImplTest {
         Assertions.assertEquals(byReason, result.getCountByReason());
         Assertions.assertEquals(firstReportedAt, result.getFirstReportedAt());
         Assertions.assertEquals(lastReportedAt, result.getLastReportedAt());
+    }
+
+    // ===== Conflict of interest: an admin who is the provider of the reported product cannot
+    // moderate it (defense in depth behind the @PreAuthorize gate on AdminController). =====
+
+    @Test
+    public void testResolveReportWhenAdminIsProviderThrowsForbidden() {
+        // 1. Arrange — the product's provider id equals the acting admin id.
+        final Long reportId = 70L;
+        final Long adminId = 1L;
+        final Long productId = 100L;
+        final Product ownProduct = buildProduct(productId, adminId);
+        final User reporter = buildUser(5L, "rep@example.com");
+        final Report report = new Report(ownProduct, reporter, ReportReason.MISLEADING_INFO, null, CREATED_AT);
+        Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ForbiddenException.class,
+                () -> reportService.resolveReport(adminId, reportId, ReportResolution.PRODUCT_PAUSED, "reason"));
+    }
+
+    @Test
+    public void testRejectReportWhenAdminIsProviderThrowsForbidden() {
+        // 1. Arrange
+        final Long reportId = 71L;
+        final Long adminId = 1L;
+        final Product ownProduct = buildProduct(100L, adminId);
+        final User reporter = buildUser(5L, "rep@example.com");
+        final Report report = new Report(ownProduct, reporter, ReportReason.OTHER, null, CREATED_AT);
+        Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ForbiddenException.class,
+                () -> reportService.rejectReport(adminId, reportId, "irrelevant"));
+    }
+
+    @Test
+    public void testAskProviderForInfoWhenAdminIsProviderThrowsForbidden() {
+        // 1. Arrange
+        final Long reportId = 72L;
+        final Long adminId = 1L;
+        final Product ownProduct = buildProduct(100L, adminId);
+        final User reporter = buildUser(5L, "rep@example.com");
+        final Report report = new Report(ownProduct, reporter, ReportReason.OTHER, null, CREATED_AT);
+        Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ForbiddenException.class,
+                () -> reportService.askProviderForInfo(adminId, reportId, "a long enough question here"));
+    }
+
+    @Test
+    public void testBulkResolveProductReportsWhenAdminIsProviderThrowsForbidden() {
+        // 1. Arrange — every pending report shares the same product, owned by the acting admin.
+        final Long adminId = 1L;
+        final Long productId = 202L;
+        final Product ownProduct = buildProduct(productId, adminId);
+        final User reporter = buildUser(11L, "r1@example.com");
+        final java.util.List<Report> pending = Collections.singletonList(
+                buildPendingReport(101L, ownProduct, reporter));
+        Mockito.when(reportDao.findPendingByProductId(productId)).thenReturn(pending);
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(ForbiddenException.class,
+                () -> reportService.bulkResolveProductReports(
+                        adminId, productId, ReportResolution.PRODUCT_PAUSED, "spam masivo"));
     }
 }

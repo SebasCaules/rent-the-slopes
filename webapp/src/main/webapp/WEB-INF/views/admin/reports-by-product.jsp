@@ -3,9 +3,12 @@
 <%@ taglib prefix="pawfn" uri="http://itba.edu.ar/paw/functions" %>
 <%@ taglib prefix="form"   uri="http://www.springframework.org/tags/form" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="sec"    uri="http://www.springframework.org/security/tags" %>
 <%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
 
 <spring:message code="admin.reports.byProduct.title"        var="pageTitle" arguments="${product.id}"/>
+<spring:message code="admin.report.detail.conflict.title"   var="conflictTitle"/>
+<spring:message code="admin.report.detail.conflict.text"    var="conflictText"/>
 <spring:message code="admin.reports.byProduct.summary.pending"   var="lblPending"/>
 <spring:message code="admin.reports.byProduct.summary.resolved"  var="lblResolved"/>
 <spring:message code="admin.reports.byProduct.summary.rejected"  var="lblRejected"/>
@@ -132,6 +135,12 @@
                     </div>
                 </c:if>
 
+                <%-- Conflict of interest: is the logged admin the provider of this product?
+                     Same access handler that backs the @PreAuthorize gate on the bulk-resolve
+                     endpoint, so the disabled-button rule has a single source of truth. --%>
+                <sec:authorize access="@productAccessHandler.isOwner(authentication, ${product.id})"
+                               var="isOwnProduct"/>
+
                 <%-- ========= Bulk action panel (only when pending > 0) ========= --%>
                 <div class="admin-report-section">
                     <h2 class="admin-report-section__title">
@@ -141,6 +150,17 @@
                     <c:choose>
                         <c:when test="${summary.pendingCount > 0}">
                             <p class="text-muted small mb-3"><c:out value="${lblBulkSubtitle}"/></p>
+                            <c:if test="${isOwnProduct}">
+                                <div class="admin-callout admin-callout--warning mb-3">
+                                    <span class="admin-callout__icon" aria-hidden="true">
+                                        <i class="bi bi-shield-slash"></i>
+                                    </span>
+                                    <div class="admin-callout__body">
+                                        <p class="admin-callout__title"><c:out value="${conflictTitle}"/></p>
+                                        <p class="admin-callout__text"><c:out value="${conflictText}"/></p>
+                                    </div>
+                                </div>
+                            </c:if>
                             <c:url var="bulkUrl" value="/admin/reports/by-product/${product.id}/bulk-resolve"/>
                             <form:form modelAttribute="bulkResolveReportsForm" action="${bulkUrl}" method="post" novalidate="novalidate">
                                 <%-- H-51: preserve the current page so a validation error re-renders the
@@ -150,19 +170,21 @@
                                      option reads as "pause product" instead of "product paused". --%>
                                 <paw:dropdown id="bulkResolutionField" path="resolution" label="${lblBulkResolutionLabel}"
                                               options="${resolutionOptions}" optionMsgPrefix="report.resolution.action"
-                                              cssClass="mb-3"/>
+                                              cssClass="mb-3" disabled="${isOwnProduct}"/>
                                 <paw:text-input id="bulkReasonField" path="reason" label="${lblBulkReasonLabel}"
                                                 textarea="true" rows="3" maxlength="500"
-                                                cssClass="mb-3"/>
+                                                cssClass="mb-3" disabled="${isOwnProduct}"/>
                                 <div class="form-check mb-3">
-                                    <form:checkbox path="confirmed" id="bulkConfirmedField" cssClass="form-check-input"/>
+                                    <form:checkbox path="confirmed" id="bulkConfirmedField" cssClass="form-check-input"
+                                                   disabled="${isOwnProduct}"/>
                                     <label for="bulkConfirmedField" class="form-check-label">
                                         <c:out value="${lblBulkConfirmation}"/>
                                     </label>
                                     <form:errors path="confirmed" cssClass="publish-field__error" element="p"/>
                                 </div>
                                 <div class="d-flex justify-content-end">
-                                    <paw:button text="${lblBulkSubmit}" variant="primary" size="md" type="submit"/>
+                                    <paw:button text="${lblBulkSubmit}" variant="primary" size="md" type="submit"
+                                                disabled="${isOwnProduct}"/>
                                 </div>
                             </form:form>
                         </c:when>

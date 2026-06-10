@@ -30,6 +30,7 @@ import ar.edu.itba.paw.services.dto.ProductPriceBundle;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.MissingPickupSpotException;
 import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
@@ -619,6 +620,14 @@ public class ProductServiceImpl implements ProductService {
         final Long productId = reported.getId();
         final Product product = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
+        // Defense in depth for the conflict-of-interest gate (authoritative barrier is the
+        // @PreAuthorize on AdminController.startReview). An admin cannot open an investigation on
+        // their own product. Runs before any status mutation below.
+        if (product.getProviderId() != null && product.getProviderId().equals(actorUserId)) {
+            LOGGER.warn("Self-moderation blocked (start-review) productId={} adminId={} (admin is provider)",
+                    productId, actorUserId);
+            throw new ForbiddenException("Admin " + actorUserId + " cannot start a review on their own product");
+        }
         if (product.getStatus() == ProductStatus.UNDER_REVIEW) {
             throw new ConflictException("Product " + productId + " is already under review");
         }

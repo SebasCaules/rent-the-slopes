@@ -238,6 +238,7 @@
 | [plan_admin-actions-filters.md](moderation/plan_admin-actions-filters.md) | Feature | Filtros en `/admin/actions` (actionType + targetType + rango de fechas) con el estilo visual de `/admin/reports`; 4 pasos bottom-up (DAO→service→controller→JSP), cada uno compila y testea |
 | [fix-f20-report-detail-date-formatting.md](moderation/fix-f20-report-detail-date-formatting.md) | Bug Fix | F-20: `fn:substring` de fechas en `report-detail.jsp` → `pawfn:fmtDateTime` (2 líneas: 422, 440) |
 | [plan_report-criteria.md](moderation/plan_report-criteria.md) | Refactor | `ReportCriteria` (estilo `CatalogCriteria`): consolida filtros sueltos de `findAll`; agrega búsqueda por título de producto y email del reportante |
+| [plan_admin-self-report-conflict-of-interest-guard.md](moderation/plan_admin-self-report-conflict-of-interest-guard.md) | Feature/Security | Un admin que es provider del producto reportado no puede resolver/preguntar/iniciar-revisión/bulk-resolve: `@PreAuthorize` negado (`isProviderOfReport`/`isOwner`) + defensa en profundidad (`ForbiddenException`) + botones deshabilitados con cartel de conflicto de interés en `report-detail.jsp` y `reports-by-product.jsp` |
 
 ---
 

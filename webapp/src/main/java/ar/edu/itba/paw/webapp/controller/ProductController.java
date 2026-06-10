@@ -11,6 +11,7 @@ import ar.edu.itba.paw.services.ReviewService;
 import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.exceptions.NoPriceForRentRangeException;
 import ar.edu.itba.paw.webapp.dto.QuoteResponse;
+import ar.edu.itba.paw.webapp.dto.SpecialPriceRangeJson;
 import ar.edu.itba.paw.webapp.form.RentForm;
 import ar.edu.itba.paw.webapp.form.ReportProductForm;
 import ar.edu.itba.paw.webapp.util.JsonUtils;
@@ -75,6 +76,7 @@ public class ProductController {
         final ModelAndView mav = new ModelAndView("products/detail");
         mav.addObject("publication", product);
         mav.addObject("blockedDatesJson", blockedDatesJson(id));
+        mav.addObject("specialPricesJson", specialPricesJson(product));
         mav.addObject("rentSent", rentSent);
         favoriteService.findFavoriteStatus(loggedUser != null ? loggedUser.getId() : null, id)
                 .ifPresent(fav -> mav.addObject("isFavorite", fav));
@@ -122,6 +124,7 @@ public class ProductController {
         final ModelAndView mav = new ModelAndView("products/detail");
         mav.addObject("publication", product);
         mav.addObject("blockedDatesJson", blockedDatesJson(id));
+        mav.addObject("specialPricesJson", specialPricesJson(product));
         // H-53: resolve isFavorite like the GET handler so the favourite toggle renders correctly when
         // the rent form re-renders on validation error (otherwise the heart state is lost).
         favoriteService.findFavoriteStatus(loggedUser != null ? loggedUser.getId() : null, id)
@@ -148,6 +151,14 @@ public class ProductController {
 
     private String blockedDatesJson(final Long productId) {
         return JsonUtils.writeArrayOrEmpty(objectMapper, blockService.getBlockedDateRanges(productId));
+    }
+
+    // The calendar's per-day price labels render the server-resolved special prices (deduped,
+    // tombstone-filtered, precedence already applied by Price.EFFECTIVE_ORDER in the service). The view/JS
+    // must not re-decide which price applies; it only renders these override segments over the default.
+    private String specialPricesJson(final Product product) {
+        return JsonUtils.writeArrayOrEmpty(objectMapper,
+                SpecialPriceRangeJson.listFrom(productService.getActiveSpecialDtos(product)));
     }
 
     // Optional prefill carried over from the catalog's date-range filter. These are GET query params

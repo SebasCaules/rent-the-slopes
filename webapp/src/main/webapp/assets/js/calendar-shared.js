@@ -109,11 +109,16 @@
     },
 
     /**
-     * Find the effective price for a given ISO date, checking special-price ranges
-     * before falling back to the default price.
-     * Returns null when hasPricing is false or defaultPrice is null.
+     * Presentation-only lookup of the price label to show for a calendar day.
+     *
+     * This does NOT decide which price applies — that business rule ("special overrides
+     * default", dedup, tombstone removal, precedence among edited prices) is owned by the
+     * server (Price.EFFECTIVE_ORDER + ProductService.getActiveSpecialDtos). The `specialPrices`
+     * passed in are the already-resolved, non-overlapping override segments; here we only render
+     * the one covering the date (a containment check, like blocked/rented ranges), and otherwise
+     * show the product's default price. Returns null when defaultPrice is null.
      */
-    effectivePriceAt: function (isoDate, specialPrices, defaultPrice) {
+    priceForDate: function (isoDate, specialPrices, defaultPrice) {
       for (var i = 0; i < specialPrices.length; i++) {
         var p = specialPrices[i];
         if (p.from <= isoDate && p.to >= isoDate) { return parseFloat(p.amount); }
@@ -149,7 +154,7 @@
      * zero, NaN, or null (or if the cell is disabled).
      */
     appendPriceSpan: function (cell, isoDate, specialPrices, defaultPrice, currencySymbol) {
-      var amount = this.effectivePriceAt(isoDate, specialPrices, defaultPrice);
+      var amount = this.priceForDate(isoDate, specialPrices, defaultPrice);
       if (amount === null || isNaN(amount) || amount <= 0) { return; }
       cell.classList.add("calendar-picker__day--has-price");
       var priceSpan = document.createElement("span");

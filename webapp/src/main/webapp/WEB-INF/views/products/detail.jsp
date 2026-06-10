@@ -92,13 +92,11 @@
     </c:if>
 
     <%--
-        Special-price rows are carried as a JSON string for the calendar/modal
-        tags. Each field is escaped with <c:out> instead of interpolating raw EL
-        (${sp.priceFrom} / ${sp.amount}) into the literal: the values are
-        controlled (LocalDate ISO + BigDecimal), but escaping keeps any value
-        from ever reaching a <script> unescaped.
+        Special-price rows for the calendar's per-day price labels are carried as a JSON string
+        in ${specialPricesJson}, built server-side (ProductController) from the resolved special
+        prices (deduped, tombstone-filtered, precedence applied by Price.EFFECTIVE_ORDER). The
+        calendar JS only renders these override segments — it does not decide which price applies.
     --%>
-    <c:set var="specialPricesJson"><c:forEach var="sp" items="${publication.effectiveSpecialPrices}" varStatus="loop"><c:choose><c:when test="${loop.first}">[</c:when><c:otherwise>,</c:otherwise></c:choose>{"from":"<c:out value='${sp.priceFrom}'/>","to":"<c:out value='${sp.priceTo}'/>","amount":"<c:out value='${sp.amount}'/>"}<c:if test="${loop.last}">]</c:if></c:forEach><c:if test="${empty publication.effectiveSpecialPrices}">[]</c:if></c:set>
 
     <spring:message code="product.detail.owner.edit"                 var="ownerEditLabel"/>
     <spring:message code="product.pauses.manage"                     var="ownerPausesLabel"/>

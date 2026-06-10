@@ -6,6 +6,7 @@ import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.services.BlockService;
 import ar.edu.itba.paw.services.ProductService;
 import ar.edu.itba.paw.services.RentService;
+import ar.edu.itba.paw.webapp.dto.SpecialPriceRangeJson;
 import ar.edu.itba.paw.webapp.util.JsonUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,11 +54,18 @@ public class ProductAvailabilityController {
         final String rentedRangesJson = JsonUtils.writeArrayOrEmpty(objectMapper, toRanges(rents));
         final String pausedRangesJson = JsonUtils.writeArrayOrEmpty(objectMapper, toPauseRanges(pauseBlocks));
 
+        // Per-day price labels render the server-resolved special prices (deduped, tombstone-filtered,
+        // precedence applied by Price.EFFECTIVE_ORDER). The JS only renders these segments; it does not
+        // re-decide which price applies.
+        final String specialPricesJson = JsonUtils.writeArrayOrEmpty(objectMapper,
+                SpecialPriceRangeJson.listFrom(productService.getActiveSpecialDtos(product)));
+
         final ModelAndView mav = new ModelAndView("products/availability");
         mav.addObject("product", product);
         mav.addObject("rents", rents);
         mav.addObject("rentedRangesJson", rentedRangesJson);
         mav.addObject("pausedRangesJson", pausedRangesJson);
+        mav.addObject("specialPricesJson", specialPricesJson);
         return mav;
     }
 

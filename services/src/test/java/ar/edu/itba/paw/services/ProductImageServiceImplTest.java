@@ -193,4 +193,117 @@ public class ProductImageServiceImplTest {
         // 3. Assert
         Assertions.assertEquals(expected, result);
     }
+
+    // --- attachImageIds ---
+
+    @Test
+    public void testAttachImageIdsWhenValidIdsReturnsSameIdsInOrder() {
+        // 1. Arrange
+        final List<Long> inputIds = Arrays.asList(EXISTING_IMAGE_ID_1, EXISTING_IMAGE_ID_3, EXISTING_IMAGE_ID_2);
+        final List<Long> expectedIds = Arrays.asList(EXISTING_IMAGE_ID_1, EXISTING_IMAGE_ID_3, EXISTING_IMAGE_ID_2);
+        
+        // 2. Exercise
+        final List<Long> result = productImageService.attachImageIds(PRODUCT_ID, inputIds);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedIds, result);
+    }
+
+    @Test
+    public void testAttachImageIdsWhenNullInputReturnsEmpty() {
+        // 1. Arrange
+        // 2. Exercise
+        final List<Long> result = productImageService.attachImageIds(PRODUCT_ID, null);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testAttachImageIdsWhenEmptyInputReturnsEmpty() {
+        // 1. Arrange
+        // 2. Exercise
+        final List<Long> result = productImageService.attachImageIds(PRODUCT_ID, Collections.emptyList());
+        
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    // --- findCoverImageIdsByProductIds ---
+
+    @Test
+    public void testFindCoverImageIdsByProductIdsWhenProductsHaveImagesReturnsCovers() {
+        // 1. Arrange
+        final List<Long> productIds = Arrays.asList(PRODUCT_ID, 2L);
+        final Map<Long, List<Long>> imagesByProduct = Map.of(
+                PRODUCT_ID, Arrays.asList(EXISTING_IMAGE_ID_1, EXISTING_IMAGE_ID_2),
+                2L, Arrays.asList(EXISTING_IMAGE_ID_3));
+        Mockito.when(productImageDao.findByProductIds(productIds)).thenReturn(imagesByProduct);
+
+        // 2. Exercise
+        final Map<Long, Long> result = productImageService.findCoverImageIdsByProductIds(productIds);
+
+        // 3. Assert
+        final Map<Long, Long> expected = Map.of(
+                PRODUCT_ID, EXISTING_IMAGE_ID_1, // First image is the cover
+                2L, EXISTING_IMAGE_ID_3);       // First image is the cover
+        Assertions.assertEquals(expected, result);
+    }
+
+    @Test
+    public void testFindCoverImageIdsByProductIdsWhenProductsHaveNoImagesReturnsEmptyMap() {
+        // 1. Arrange
+        final List<Long> productIds = Arrays.asList(PRODUCT_ID, 2L);
+        final Map<Long, List<Long>> imagesByProduct = Map.of(
+                PRODUCT_ID, Collections.emptyList(), // No images for this product
+                2L, Arrays.asList());               // Empty list for this product
+        Mockito.when(productImageDao.findByProductIds(productIds)).thenReturn(imagesByProduct);
+
+        // 2. Exercise
+        final Map<Long, Long> result = productImageService.findCoverImageIdsByProductIds(productIds);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty()); // Products with no images should not appear in result
+    }
+
+    @Test
+    public void testFindCoverImageIdsByProductIdsWhenProductsHaveNullImageListsAlsoSkipped() {
+        // 1. Arrange
+        final List<Long> productIds = Arrays.asList(PRODUCT_ID, 2L, 3L);
+        final Map<Long, List<Long>> imagesByProduct = new java.util.HashMap<>();
+        imagesByProduct.put(PRODUCT_ID, Arrays.asList(EXISTING_IMAGE_ID_1, EXISTING_IMAGE_ID_2)); // Has images
+        imagesByProduct.put(2L, Collections.emptyList());                                        // No images for this product
+        imagesByProduct.put(3L, null);                                                          // Null list for this product
+        Mockito.when(productImageDao.findByProductIds(productIds)).thenReturn(imagesByProduct);
+
+        // 2. Exercise
+        final Map<Long, Long> result = productImageService.findCoverImageIdsByProductIds(productIds);
+
+        // 3. Assert
+        final Map<Long, Long> expected = Map.of(
+                PRODUCT_ID, EXISTING_IMAGE_ID_1); // Only products with images should appear in result
+        Assertions.assertEquals(expected, result);
+    }
+
+    @Test
+    public void testFindCoverImageIdsByProductIdsWhenEmptyInputReturnsEmptyMap() {
+        // 1. Arrange
+        final List<Long> emptyProductIds = Collections.emptyList();
+
+        // 2. Exercise
+        final Map<Long, Long> result = productImageService.findCoverImageIdsByProductIds(emptyProductIds);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindCoverImageIdsByProductIdsWhenNullInputReturnsEmptyMap() {
+        // 1. Arrange
+        // 2. Exercise
+        final Map<Long, Long> result = productImageService.findCoverImageIdsByProductIds(null);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
 }

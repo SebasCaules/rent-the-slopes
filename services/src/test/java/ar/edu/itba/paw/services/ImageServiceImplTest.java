@@ -188,4 +188,133 @@ public class ImageServiceImplTest {
     // findViewableById was removed: the per-resource access decision now lives declaratively at the
     // web layer (ImageAccessHandler via @PreAuthorize on ImageController). The service exposes only
     // isProtected (a passthrough to the DAO — covered by ImageJpaDaoTest, not here per docs/testing.md).
+
+    @Test
+    public void testCopyImagesWhenValidIdsReturnsNewIds() {
+        // 1. Arrange
+        final List<Long> sourceImageIds = Arrays.asList(1L, 2L, 3L);
+        final List<Long> expectedNewIds = Arrays.asList(10L, 11L, 12L);
+        Mockito.when(imageDao.copyImages(sourceImageIds)).thenReturn(expectedNewIds);
+
+        // 2. Exercise
+        final List<Long> result = imageService.copyImages(sourceImageIds);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedNewIds, result);
+    }
+
+    @Test
+    public void testCopyImagesWhenNullInputReturnsEmpty() {
+        // 1. Arrange
+        // 2. Exercise
+        final List<Long> result = imageService.copyImages(null);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testCopyImagesWhenEmptyInputReturnsEmpty() {
+        // 1. Arrange
+        final List<Long> emptyList = Collections.emptyList();
+
+        // 2. Exercise
+        final List<Long> result = imageService.copyImages(emptyList);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testDetectContentTypeWhenPngBytesReturnsPng() {
+        // 1. Arrange
+        final byte[] pngBytes = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+
+        // 2. Exercise
+        final String result = imageService.detectContentType(pngBytes);
+
+        // 3. Assert
+        Assertions.assertEquals("image/png", result);
+    }
+
+    @Test
+    public void testDetectContentTypeWhenJpegBytesReturnsJpeg() {
+        // 1. Arrange
+        final byte[] jpegBytes = new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00};
+
+        // 2. Exercise
+        final String result = imageService.detectContentType(jpegBytes);
+
+        // 3. Assert
+        Assertions.assertEquals("image/jpeg", result);
+    }
+
+    @Test
+    public void testDetectContentTypeWhenGifBytesReturnsGif() {
+        // 1. Arrange
+        final byte[] gifBytes = new byte[]{0x47, 0x49, 0x46, 0x38, 0x39, 0x61};
+
+        // 2. Exercise
+        final String result = imageService.detectContentType(gifBytes);
+
+        // 3. Assert
+        Assertions.assertEquals("image/gif", result);
+    }
+
+    @Test
+    public void testDetectContentTypeWhenWebpBytesReturnsWebp() {
+        // 1. Arrange
+        final byte[] webpBytes = new byte[]{
+            0x52, 0x49, 0x46, 0x46, // "RIFF"
+            0x00, 0x00, 0x00, 0x00, // Size (doesn't matter for detection)
+            0x57, 0x45, 0x42, 0x50  // "WEBP"
+        };
+
+        // 2. Exercise
+        final String result = imageService.detectContentType(webpBytes);
+
+        // 3. Assert
+        Assertions.assertEquals("image/webp", result);
+    }
+
+    @Test
+    public void testDetectContentTypeWhenPdfBytesReturnsPdf() {
+        // 1. Arrange
+        final byte[] pdfBytes = new byte[]{0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E}; // "%PDF-1."
+
+        // 2. Exercise
+        final String result = imageService.detectContentType(pdfBytes);
+
+        // 3. Assert
+        Assertions.assertEquals("application/pdf", result);
+    }
+
+    @Test
+    public void testDetectContentTypeWhenInvalidBytesReturnsOctetStream() {
+        // 1. Arrange
+        final byte[] invalidBytes = new byte[]{0x00, 0x01, 0x02}; // Less than 4 bytes
+
+        // 2. Exercise
+        final String result = imageService.detectContentType(invalidBytes);
+
+        // 3. Assert
+        Assertions.assertEquals("application/octet-stream", result);
+    }
+
+    @Test
+    public void testDetectContentTypeWhenNullOrEmptyReturnsOctetStream() {
+        // 1. Test null input
+        // 2. Exercise
+        final String resultNull = imageService.detectContentType(null);
+
+        // 3. Assert
+        Assertions.assertEquals("application/octet-stream", resultNull);
+
+        // 1. Test empty input
+        // 2. Exercise
+        final String resultEmpty = imageService.detectContentType(new byte[]{});
+
+        // 3. Assert
+        Assertions.assertEquals("application/octet-stream", resultEmpty);
+    }
 }

@@ -30,6 +30,8 @@
         <spring:message code="myListings.report.respond.privacyNote"  var="mlrPrivacyNote"/>
         <spring:message code="myListings.report.respond.submit"       var="mlrSubmit"/>
         <spring:message code="myListings.report.respond.back"         var="mlrBack"/>
+        <spring:message code="myListings.report.respond.conflict.title" var="mlrConflictTitle"/>
+        <spring:message code="validation.report.respond.alreadyDone"  var="mlrConflictText"/>
 
         <c:url var="backUrl" value="/my-listings/reports"/>
         <paw:page-header
@@ -77,6 +79,22 @@
                         <i class="bi bi-reply" aria-hidden="true"></i>
                         <c:out value="${mlrResponseLabel}"/>
                     </h2>
+
+                    <c:if test="${respondConflict}">
+                        <div class="admin-callout admin-callout--warning mb-3">
+                            <span class="admin-callout__icon" aria-hidden="true">
+                                <i class="bi bi-exclamation-triangle"></i>
+                            </span>
+                            <div class="admin-callout__body">
+                                <p class="admin-callout__title">
+                                    <c:out value="${mlrConflictTitle}"/>
+                                </p>
+                                <p class="admin-callout__text">
+                                    <c:out value="${mlrConflictText}"/>
+                                </p>
+                            </div>
+                        </div>
+                    </c:if>
 
                     <div class="admin-callout mb-3">
                         <span class="admin-callout__icon" aria-hidden="true">

@@ -639,12 +639,6 @@ public class ReportServiceImplTest {
         // 1. Arrange
         final Long adminId = 10L;
         final Long productId = 100L;
-        final Product product = buildProduct(productId, 99L);
-        final User admin = buildUser(adminId, "admin@example.com");
-        final User reporter = buildUser(5L, "rep@example.com");
-        final Report report = new Report(product, reporter, ReportReason.OTHER, null, CREATED_AT);
-        Mockito.when(reportDao.findPendingByProductId(productId)).thenReturn(java.util.Collections.singletonList(report));
-        Mockito.when(productService.getProductByIdForUpdate(productId)).thenReturn(product);
 
         // 2. Exercise & 3. Assert — auto-only resolution can never be applied manually by an admin.
         Assertions.assertThrows(ConflictException.class,

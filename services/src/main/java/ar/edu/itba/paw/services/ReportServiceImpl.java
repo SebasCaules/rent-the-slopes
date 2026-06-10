@@ -236,10 +236,11 @@ public class ReportServiceImpl implements ReportService {
         if (resolution == null) {
             throw new MissingRequiredFieldException("resolution");
         }
-        if (resolution == ReportResolution.PROVIDER_DELETED_PRODUCT) {
-            // Auto-only resolution: applied when the provider deletes the product, never by an admin.
-            LOGGER.warn("Report resolve rejected reportId={} actor={} reason=auto-only-resolution",
-                    reportId, adminId);
+        if (!resolution.isAdminSelectable()) {
+            // Auto-only resolution (e.g. PROVIDER_DELETED_PRODUCT): applied when the provider deletes
+            // the product, never selectable by an admin. Defense in depth for @AdminSelectableResolution.
+            LOGGER.warn("Report resolve rejected reportId={} actor={} reason=auto-only-resolution resolution={}",
+                    reportId, adminId, resolution);
             throw new ConflictException("Resolution " + resolution + " is auto-applied only");
         }
         if (resolution == ReportResolution.NO_ACTION) {
@@ -519,6 +520,15 @@ public class ReportServiceImpl implements ReportService {
         }
         if (resolution == null) {
             throw new MissingRequiredFieldException("resolution");
+        }
+        if (!resolution.isAdminSelectable()) {
+            // Auto-only resolution (e.g. PROVIDER_DELETED_PRODUCT) is never admin-selectable. Without
+            // this guard a forged POST falls through the switch's default branch, taking no terminal
+            // action yet still marking every pending report RESOLVED with that label. Defense in depth
+            // for @AdminSelectableResolution; mirrors the resolveReport guard.
+            LOGGER.warn("Bulk resolve rejected productId={} actor={} reason=non-admin-selectable resolution={}",
+                    productId, adminId, resolution);
+            throw new ConflictException("Resolution " + resolution + " is auto-applied only");
         }
         // Serialize concurrent bulk resolutions of the SAME product: take a pessimistic write lock on
         // the product before reading its pending reports. Two admins acting at once would otherwise both

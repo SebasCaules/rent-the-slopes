@@ -1,5 +1,7 @@
 package ar.edu.itba.paw.models.enums;
 
+import java.util.Arrays;
+
 public enum ReportResolution implements HasMessageCode {
     NO_ACTION,
     PRODUCT_PAUSED,
@@ -13,12 +15,22 @@ public enum ReportResolution implements HasMessageCode {
         return "report.resolution." + name();
     }
 
+    // The single source of truth for "an admin may apply this resolution manually". Currently the
+    // only auto-only resolution is PROVIDER_DELETED_PRODUCT (set when the provider deletes the
+    // product). Shared by the dropdown (adminSelectable()), the form validator
+    // (@AdminSelectableResolution) and the service guards (ReportServiceImpl.resolveReport /
+    // bulkResolveProductReports) so a forged POST can never apply an auto-only resolution.
+    public boolean isAdminSelectable() {
+        return this != PROVIDER_DELETED_PRODUCT;
+    }
+
     /**
-     * Resolutions an admin may pick manually in the resolve form. {@link #PROVIDER_DELETED_PRODUCT}
-     * is auto-applied when the provider deletes the product and is never admin-selectable, so it is
-     * excluded here to keep it out of the dropdown.
+     * Resolutions an admin may pick manually in the resolve form, derived from
+     * {@link #isAdminSelectable()} so the dropdown and the validation rule can never drift.
      */
     public static ReportResolution[] adminSelectable() {
-        return new ReportResolution[]{ NO_ACTION, PRODUCT_PAUSED, PRODUCT_DELETED, USER_DEACTIVATED };
+        return Arrays.stream(values())
+                .filter(ReportResolution::isAdminSelectable)
+                .toArray(ReportResolution[]::new);
     }
 }

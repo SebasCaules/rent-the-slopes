@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.webapp.form;
 
 import ar.edu.itba.paw.models.enums.ReportResolution;
+import ar.edu.itba.paw.webapp.validation.annotations.AdminSelectableResolution;
 
 import javax.validation.constraints.AssertTrue;
 import javax.validation.constraints.NotNull;
@@ -9,6 +10,7 @@ import javax.validation.constraints.Size;
 public class BulkResolveReportsForm {
 
     @NotNull
+    @AdminSelectableResolution
     private ReportResolution resolution;
 
     @Size(max = 500)

@@ -559,12 +559,16 @@
 <div id="product-price-data"
      data-quote-url="${productQuoteUrl}"
      data-product-id="${publication.id}"
+     data-currency-symbol="<c:out value='${detailCurrencySym}'/>"
      hidden></div>
 <script>
 (function () {
     var priceData = document.getElementById('product-price-data').dataset;
     var quoteUrl  = priceData.quoteUrl;
     var productId = priceData.productId;
+    // Currency symbol comes from a JSP-rendered i18n data-attr (H-64): the /quote JSON no longer
+    // carries it, so reading quote.currencySymbol gave "undefined" in the summary.
+    var currencySymbol = priceData.currencySymbol || '';
     var storageKey = 'paw.rent.dates.' + productId;
 
     var summaryEl  = document.getElementById('price-summary');
@@ -632,7 +636,7 @@
                     return;
                 }
                 var totalDays = quote.segments.reduce(function (s, seg) { return s + seg.days; }, 0);
-                var sym = quote.currencySymbol;
+                var sym = currencySymbol;
                 var singleSegment = quote.segments.length === 1;
                 var perDay = singleSegment
                     ? Number(quote.segments[0].pricePerDay)

@@ -956,6 +956,20 @@ button.admin-role-badge {
   border: 1px solid var(--color-border);
 }
 
+/* Standardize the input + placeholder size across every filter control
+   (text inputs, selects and the date-range calendar input) so the panel reads
+   uniformly regardless of the Bootstrap size class each control happens to use. */
+.admin-filters .form-control,
+.admin-filters .form-select,
+.admin-filters .calendar-picker__input {
+  font-size: 0.875rem;
+}
+
+.admin-filters .form-control::placeholder,
+.admin-filters .calendar-picker__input::placeholder {
+  font-size: 0.875rem;
+}
+
 /* ---------------- Status badge (product status) ---------------- */
 
 .admin-status-badge {

@@ -144,7 +144,7 @@
                         </c:forEach>
                     </select>
                 </div>
-                <div class="col-md-4 admin-filters__date-range">
+                <div class="col-md-3 admin-filters__date-range">
                     <paw:calendar
                             id="filterReportsDateRange"
                             label="${filterDateRangeLabel}"
@@ -169,7 +169,7 @@
                         </c:if>
                     </spring:bind>
                 </div>
-                <div class="col-md-2">
+                <div class="col-auto ms-auto">
                     <span class="form-label small fw-semibold admin-filters__label-spacer" aria-hidden="true">&nbsp;</span>
                     <div class="admin-filters__actions">
                         <paw:button text="${filterApplyLabel}" variant="primary" size="sm" type="submit" iconClass="bi-funnel-fill"/>

@@ -17,6 +17,7 @@ public enum CategoryGroup implements HasSlug, HasMessageCode {
         return slug;
     }
 
+    @Override
     public String getMessageCode() {
         return "enum.category-group." + slug;
     }

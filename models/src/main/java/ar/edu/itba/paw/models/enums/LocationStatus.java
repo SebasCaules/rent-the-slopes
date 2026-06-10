@@ -5,6 +5,7 @@ public enum LocationStatus implements HasMessageCode {
     PENDING,
     REJECTED;
 
+    @Override
     public String getMessageCode() {
         return "enum.location-status." + name().toLowerCase();
     }

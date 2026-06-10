@@ -8,6 +8,7 @@ public enum ReportReason implements HasMessageCode {
     SPAM_DUPLICATE,
     OTHER;
 
+    @Override
     public String getMessageCode() {
         return "report.reason." + name();
     }

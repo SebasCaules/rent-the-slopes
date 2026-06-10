@@ -1,8 +1,6 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.AdminAction;
-import ar.edu.itba.paw.models.AdminActionCriteria;
-import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.AdminActionTargetType;
 import ar.edu.itba.paw.models.enums.AdminActionType;
@@ -94,36 +92,9 @@ public class AdminActionServiceImplTest {
                 () -> adminActionService.log(ADMIN_USER_ID, ACTION_TYPE, TARGET_TYPE, targetId, REASON));
     }
 
-    @Test
-    public void testFindByCriteriaWhenPageNegativeNormalizesToOne() {
-        // 1. Arrange — negative page; service normalizes to 1 before calling the DAO.
-        final int negativePage = -5;
-        final Page<AdminAction> expectedPage = new Page<>(List.of(), 1, 20, 0L);
-        Mockito.when(adminActionDao.findByCriteria(Mockito.any())).thenReturn(expectedPage);
-        final AdminActionCriteria criteria = AdminActionCriteria.builder().pageNumber(negativePage).build();
-
-        // 2. Exercise
-        final Page<AdminAction> result = adminActionService.findByCriteria(criteria);
-
-        // 3. Assert
-        Assertions.assertEquals(1, result.getPageNumber());
-        Assertions.assertEquals(0L, result.getTotalCount());
-    }
-
-    @Test
-    public void testFindByCriteriaWhenPageZeroNormalizesToOne() {
-        // 1. Arrange — zero page; service normalizes to 1 before calling the DAO.
-        final int zeroPage = 0;
-        final Page<AdminAction> expectedPage = new Page<>(List.of(), 1, 20, 0L);
-        Mockito.when(adminActionDao.findByCriteria(Mockito.any())).thenReturn(expectedPage);
-        final AdminActionCriteria criteria = AdminActionCriteria.builder().pageNumber(zeroPage).build();
-
-        // 2. Exercise
-        final Page<AdminAction> result = adminActionService.findByCriteria(criteria);
-
-        // 3. Assert
-        Assertions.assertEquals(1, result.getPageNumber());
-    }
+    // No page-clamp test here: the page clamp (both bounds) lives in AdminActionJpaDao via
+    // Pagination.clamp and is covered by the DAO pagination tests. findByCriteria only injects the
+    // page-size policy and forwards the criteria, so there is no service-level clamp to assert.
 
     @Test
     public void testFindReportTimelineIncludesActionsInWindowAndExcludesOutside() {

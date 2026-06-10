@@ -11,6 +11,7 @@ public enum ReportResolution implements HasMessageCode {
     // pending report on that product is concluded with this resolution. See adminSelectable().
     PROVIDER_DELETED_PRODUCT;
 
+    @Override
     public String getMessageCode() {
         return "report.resolution." + name();
     }

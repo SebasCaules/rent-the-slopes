@@ -14,6 +14,7 @@ public enum PaymentMethod implements HasMessageCode {
     UPLOAD,
     CASH;
 
+    @Override
     public String getMessageCode() {
         return "enum.payment-method." + name().toLowerCase();
     }

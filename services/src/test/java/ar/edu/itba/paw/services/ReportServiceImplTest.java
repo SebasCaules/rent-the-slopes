@@ -13,6 +13,7 @@ import ar.edu.itba.paw.persistence.ReportDao;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
 import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+import ar.edu.itba.paw.services.dto.ProductReportSummary;
 import ar.edu.itba.paw.services.dto.RepeatedReportsView;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -954,5 +955,85 @@ public class ReportServiceImplTest {
         Assertions.assertThrows(ResourceNotFoundException.class,
                 () -> reportService.submitReport(reporterUserId, productId,
                         ReportReason.INAPPROPRIATE_CONTENT, "comment"));
+    }
+
+    @Test
+    public void testCountReportsAwaitingProviderResponseWhenProviderIdNullReturnsZero() {
+        // 1. Arrange
+        final Long providerId = null;
+
+        // 2. Exercise
+        final long result = reportService.countReportsAwaitingProviderResponse(providerId);
+
+        // 3. Assert — the null guard short-circuits without touching the DAO.
+        Assertions.assertEquals(0L, result);
+    }
+
+    @Test
+    public void testCountReportsAwaitingProviderResponseWhenProviderIdPresentReturnsDaoCount() {
+        // 1. Arrange
+        final Long providerId = 42L;
+        final long expectedCount = 3L;
+        Mockito.when(reportDao.countAwaitingProviderResponseByProviderId(providerId))
+                .thenReturn(expectedCount);
+
+        // 2. Exercise
+        final long result = reportService.countReportsAwaitingProviderResponse(providerId);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedCount, result);
+    }
+
+    // ===== getProductReportSummary =====
+
+    @Test
+    public void testGetProductReportSummaryWhenProductIdNullReturnsEmptySummary() {
+        // 1. Arrange
+        final Long productId = null;
+
+        // 2. Exercise
+        final ProductReportSummary result = reportService.getProductReportSummary(productId);
+
+        // 3. Assert — the null guard short-circuits to an empty summary without touching the DAO.
+        Assertions.assertEquals(0L, result.getPendingCount());
+        Assertions.assertEquals(0L, result.getResolvedCount());
+        Assertions.assertEquals(0L, result.getRejectedCount());
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertEquals(Collections.emptyMap(), result.getCountByReason());
+        Assertions.assertNull(result.getFirstReportedAt());
+        Assertions.assertNull(result.getLastReportedAt());
+    }
+
+    @Test
+    public void testGetProductReportSummaryWhenProductIdPresentMapsDaoAggregates() {
+        // 1. Arrange — the three DAO aggregates map positionally into the summary:
+        // byStatus = [pending, resolved, rejected]; firstLast = [firstReportedAt, lastReportedAt].
+        final Long productId = 100L;
+        final long pendingCount = 4L;
+        final long resolvedCount = 2L;
+        final long rejectedCount = 1L;
+        final LocalDateTime firstReportedAt = LocalDateTime.of(2026, 1, 1, 9, 0);
+        final LocalDateTime lastReportedAt = LocalDateTime.of(2026, 2, 1, 18, 30);
+        final java.util.Map<ReportReason, Long> byReason = new java.util.HashMap<>();
+        byReason.put(ReportReason.SPAM_DUPLICATE, 3L);
+        byReason.put(ReportReason.MISLEADING_INFO, 2L);
+        byReason.put(ReportReason.OTHER, 2L);
+        Mockito.when(reportDao.countByStatusForProduct(productId))
+                .thenReturn(new long[] { pendingCount, resolvedCount, rejectedCount });
+        Mockito.when(reportDao.countByReasonForProduct(productId)).thenReturn(byReason);
+        Mockito.when(reportDao.firstAndLastReportedAt(productId))
+                .thenReturn(new LocalDateTime[] { firstReportedAt, lastReportedAt });
+
+        // 2. Exercise
+        final ProductReportSummary result = reportService.getProductReportSummary(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(pendingCount, result.getPendingCount());
+        Assertions.assertEquals(resolvedCount, result.getResolvedCount());
+        Assertions.assertEquals(rejectedCount, result.getRejectedCount());
+        Assertions.assertEquals(pendingCount + resolvedCount + rejectedCount, result.getTotalCount());
+        Assertions.assertEquals(byReason, result.getCountByReason());
+        Assertions.assertEquals(firstReportedAt, result.getFirstReportedAt());
+        Assertions.assertEquals(lastReportedAt, result.getLastReportedAt());
     }
 }

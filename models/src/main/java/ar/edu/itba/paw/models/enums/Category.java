@@ -32,6 +32,7 @@ public enum Category implements HasSlug, HasMessageCode {
         return slug;
     }
 
+    @Override
     public String getMessageCode() {
         return "enum.category." + slug;
     }

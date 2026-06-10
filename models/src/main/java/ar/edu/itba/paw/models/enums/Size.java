@@ -51,6 +51,7 @@ public enum Size implements HasSlug, HasMessageCode {
         return slug;
     }
 
+    @Override
     public String getMessageCode() {
         return "enum.size." + slug;
     }

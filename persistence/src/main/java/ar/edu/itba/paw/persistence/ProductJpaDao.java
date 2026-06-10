@@ -4,6 +4,7 @@ import ar.edu.itba.paw.models.AdminProductCriteria;
 import ar.edu.itba.paw.models.CatalogCriteria;
 import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.Pagination;
 import ar.edu.itba.paw.models.PriceRange;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.User;
@@ -262,8 +263,7 @@ public class ProductJpaDao implements ProductDao {
         final long total = ((Number) countQuery.getSingleResult()).longValue();
 
         final int pageSize = criteria.getPageSize();
-        final int lastPage = total == 0L ? 1 : (int) Math.ceil((double) total / pageSize);
-        final int clampedPage = Math.min(criteria.getPageNumber(), lastPage);
+        final int clampedPage = Pagination.clamp(criteria.getPageNumber(), total, pageSize);
 
         final Query idsQuery = em.createNativeQuery(
                 "SELECT p.id FROM products p" + joinStr + whereStr + " ORDER BY p.id DESC");
@@ -577,11 +577,9 @@ public class ProductJpaDao implements ProductDao {
         return ((Number) countQuery.getSingleResult()).longValue();
     }
 
-    // Clamp an out-of-range page to [1, lastPage]. The lower bound (page >= 1) is already
-    // normalized by the service before the DAO is called.
+    // Clamp an out-of-range page to [1, lastPage].
     private static int clampPage(final CatalogCriteria criteria, final long total) {
-        final int lastPage = total == 0 ? 1 : (int) Math.ceil((double) total / criteria.getPageSize());
-        return Math.min(criteria.getPageNumber(), lastPage);
+        return Pagination.clamp(criteria.getPageNumber(), total, criteria.getPageSize());
     }
 
     private static String buildPriceJoinIfNeeded(final CatalogCriteria criteria) {

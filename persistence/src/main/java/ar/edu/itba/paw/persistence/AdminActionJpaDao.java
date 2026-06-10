@@ -3,6 +3,7 @@ package ar.edu.itba.paw.persistence;
 import ar.edu.itba.paw.models.AdminAction;
 import ar.edu.itba.paw.models.AdminActionCriteria;
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.Pagination;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.AdminActionTargetType;
 import ar.edu.itba.paw.models.enums.AdminActionType;
@@ -79,9 +80,7 @@ public class AdminActionJpaDao implements AdminActionDao {
         final Long total = countQuery.getSingleResult();
         final long totalCount = total != null ? total : 0L;
         // Clamp an out-of-range page to the last page: ?page=999 renders results instead of a ghost page.
-        // Lower bound (page >= 1) is already normalized by the service.
-        final int lastPage    = totalCount == 0L ? 1 : (int) Math.ceil((double) totalCount / pageSize);
-        final int clampedPage = Math.min(pageNumber, lastPage);
+        final int clampedPage = Pagination.clamp(pageNumber, totalCount, pageSize);
         if (totalCount == 0L) {
             return new Page<>(Collections.emptyList(), clampedPage, pageSize, totalCount);
         }

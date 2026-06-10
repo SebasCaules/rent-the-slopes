@@ -2,6 +2,7 @@ package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.Pagination;
 import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.DeactivationSource;
 import ar.edu.itba.paw.models.enums.UserRole;
@@ -180,9 +181,8 @@ public class UserJpaDao implements UserDao {
 
         // Clamp an out-of-range page to the last available page (matches the catalog's findByCriteria):
         // the count is already known, so an out-of-range page renders the last page with results instead
-        // of an empty state. The lower bound (page >= 1) is already normalized by the service.
-        final int lastPage = (int) Math.ceil((double) totalCount / pageSize);
-        final int clampedPage = Math.min(pageNumber, lastPage);
+        // of an empty state.
+        final int clampedPage = Pagination.clamp(pageNumber, totalCount, pageSize);
         final int offset = (clampedPage - 1) * pageSize;
 
         // Patron 1+1 (wiki sec 6): native query para los IDs paginados.

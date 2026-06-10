@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.Pagination;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.ProductReportCount;
 import ar.edu.itba.paw.models.ProviderReportCount;
@@ -90,8 +91,7 @@ public class ReportJpaDao implements ReportDao {
         final long totalCount = total != null ? total : 0L;
         // Clamp an out-of-range page to the last available page: ?page=999 renders the last page
         // with results instead of a ghost empty page. Lower bound (page >= 1) is normalized by the service.
-        final int lastPage = totalCount == 0L ? 1 : (int) Math.ceil((double) totalCount / pageSize);
-        final int clampedPage = Math.min(pageNumber, lastPage);
+        final int clampedPage = Pagination.clamp(pageNumber, totalCount, pageSize);
         if (totalCount == 0L) {
             return new Page<>(Collections.emptyList(), clampedPage, pageSize, totalCount);
         }
@@ -131,8 +131,7 @@ public class ReportJpaDao implements ReportDao {
         final long totalCount = total != null ? total : 0L;
         // Clamp an out-of-range page to the last page: an out-of-range page renders the last page
         // with results instead of a ghost empty page.
-        final int lastPage = totalCount == 0L ? 1 : (int) Math.ceil((double) totalCount / pageSize);
-        final int clampedPage = Math.min(pageNumber, lastPage);
+        final int clampedPage = Pagination.clamp(pageNumber, totalCount, pageSize);
         if (totalCount == 0L) {
             return new Page<>(Collections.emptyList(), clampedPage, pageSize, totalCount);
         }
@@ -213,9 +212,10 @@ public class ReportJpaDao implements ReportDao {
             return Collections.emptyList();
         }
         return em.createQuery(
-                "SELECT DISTINCT r FROM Report r " +
+                "SELECT r FROM Report r " +
+                        "JOIN FETCH r.product p " +
                         "JOIN FETCH r.reporter " +
-                        "WHERE r.product.id IN :pids " +
+                        "WHERE p.id IN :pids " +
                         "ORDER BY r.createdAt DESC, r.id DESC",
                 Report.class)
                 .setParameter("pids", productIds)
@@ -228,7 +228,7 @@ public class ReportJpaDao implements ReportDao {
             return Collections.emptyList();
         }
         return em.createQuery(
-                "SELECT DISTINCT r FROM Report r " +
+                "SELECT r FROM Report r " +
                         "JOIN FETCH r.product p " +
                         "JOIN FETCH r.reporter " +
                         "WHERE p.provider.id IN :uids " +
@@ -254,8 +254,7 @@ public class ReportJpaDao implements ReportDao {
         final long totalCount = total != null ? total : 0L;
         // Clamp an out-of-range page to the last page: an out-of-range page renders the last page
         // with results instead of a ghost empty page.
-        final int lastPage = totalCount == 0L ? 1 : (int) Math.ceil((double) totalCount / pageSize);
-        final int clampedPage = Math.min(pageNumber, lastPage);
+        final int clampedPage = Pagination.clamp(pageNumber, totalCount, pageSize);
         if (totalCount == 0L) {
             return new Page<>(Collections.emptyList(), clampedPage, pageSize, totalCount);
         }

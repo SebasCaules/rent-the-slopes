@@ -85,23 +85,16 @@
 </filter-mapping>
 
 <!--
- MultipartFilter must run BEFORE springSecurityFilterChain so that multipart
- parameters (incl. the CSRF token) are parsed before Spring Security's CsrfFilter
- inspects the request. Without this, multipart POSTs (e.g. uploading a payment
- proof) get a 403 because the CSRF token in the body is not yet readable.
+ No MultipartFilter on purpose. Its only reason was to parse multipart bodies BEFORE Spring
+ Security's CsrfFilter could read the CSRF token (otherwise multipart POSTs 403'd). CSRF is
+ disabled in this project (WebAuthConfig.filterChain → .csrf(disable)), so that reason is void.
+ With no filter, the DispatcherServlet resolves multipart via the `multipartResolver` bean
+ (WebConfig), so a too-large upload throws MaxUploadSizeExceededException INSIDE the dispatcher
+ and is mapped to error/413 by GlobalExceptionHandler. A MultipartFilter would throw that
+ exception in the filter chain instead, where @ControllerAdvice cannot catch it (the upload then
+ fell through to a wrong error page instead of 413). Do not re-add it unless CSRF is re-enabled,
+ and if so, also map the exception via <error-page> since the filter bypasses GlobalExceptionHandler.
  -->
-<filter>
-    <filter-name>multipartFilter</filter-name>
-    <filter-class>org.springframework.web.multipart.support.MultipartFilter</filter-class>
-    <init-param>
-        <param-name>multipartResolverBeanName</param-name>
-        <param-value>multipartResolver</param-value>
-    </init-param>
-</filter>
-<filter-mapping>
-    <filter-name>multipartFilter</filter-name>
-    <url-pattern>/*</url-pattern>
-</filter-mapping>
 
 <filter>
     <filter-name>springSecurityFilterChain</filter-name>

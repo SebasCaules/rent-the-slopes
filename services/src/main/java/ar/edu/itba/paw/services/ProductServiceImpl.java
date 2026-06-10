@@ -271,11 +271,8 @@ public class ProductServiceImpl implements ProductService {
     @Transactional(readOnly = true)
     public Page<Product> findByCriteria(final AdminProductCriteria criteria) {
         final int pageNumber = Math.max(criteria.getPageNumber(), 1);
-        final AdminProductCriteria normalized = AdminProductCriteria.builder()
-                .status(criteria.getStatus())
-                .category(criteria.getCategory())
-                .titleQuery(criteria.getTitleQuery())
-                .providerQuery(criteria.getProviderQuery())
+        // Inject the service-owned page-size policy; all other filters carry over unchanged.
+        final AdminProductCriteria normalized = criteria.toBuilder()
                 .pageNumber(pageNumber)
                 .pageSize(ADMIN_PRODUCTS_PAGE_SIZE)
                 .build();
@@ -863,21 +860,13 @@ public class ProductServiceImpl implements ProductService {
         // already shows the matching dropdown option; here we make the DAO query coherent regardless.
         final CatalogOrderBy effectiveOrderBy = effectiveCatalogOrderBy(raw.getOrderBy(), dateFilterActive);
 
-        final CatalogCriteria normalized = CatalogCriteria.builder()
-                .locationIds(raw.getLocationIds())
-                .categoryFilters(raw.getCategoryFilters())
-                .genders(raw.getGenders())
-                .conditions(raw.getConditions())
-                .currencies(raw.getCurrencies())
-                .priceRanges(raw.getPriceRanges())
+        // Carry over the raw filters; override only what this method normalizes (cleaned query,
+        // clamped page, service page-size policy, sort coherent with the date-range state).
+        final CatalogCriteria normalized = raw.toBuilder()
                 .query(query)
                 .pageNumber(pageNumber)
                 .pageSize(CATALOG_PAGE_SIZE)
                 .orderBy(effectiveOrderBy)
-                .direction(raw.getDirection())
-                .minRating(raw.getMinRating())
-                .dateFrom(dateFrom)
-                .dateTo(dateTo)
                 .build();
 
         // TOTAL_PRICE sort: a single DAO query orders by the range total AND returns that total per page

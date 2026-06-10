@@ -142,14 +142,8 @@ public class ReportServiceImpl implements ReportService {
     @Override
     @Transactional(readOnly = true)
     public Page<Report> findByCriteria(final ReportCriteria criteria) {
-        final ReportCriteria normalized = ReportCriteria.builder()
-                .status(criteria.getStatus())
-                .reason(criteria.getReason())
-                .fromDate(criteria.getFromDate())
-                .toDate(criteria.getToDate())
-                .productQuery(criteria.getProductQuery())
-                .reporterQuery(criteria.getReporterQuery())
-                .pageNumber(criteria.getPageNumber())
+        // Inject the service-owned page-size policy; all other filters carry over unchanged.
+        final ReportCriteria normalized = criteria.toBuilder()
                 .pageSize(REPORTS_PAGE_SIZE)
                 .build();
         return reportDao.findByCriteria(normalized);

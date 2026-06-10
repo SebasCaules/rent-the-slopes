@@ -62,12 +62,9 @@ public class AdminActionServiceImpl implements AdminActionService {
     public Page<AdminAction> findByCriteria(final AdminActionCriteria criteria) {
         // Clamp page < 1 to 1; upper-bound clamping (page > totalPages) is handled in the DAO.
         final int normalizedPage = criteria.getPageNumber() < 1 ? 1 : criteria.getPageNumber();
+        // Inject the service-owned page-size policy; all other filters carry over unchanged.
         return adminActionDao.findByCriteria(
-                AdminActionCriteria.builder()
-                        .actionType(criteria.getActionType())
-                        .fromDate(criteria.getFromDate())
-                        .toDate(criteria.getToDate())
-                        .actorQuery(criteria.getActorQuery())
+                criteria.toBuilder()
                         .pageNumber(normalizedPage)
                         .pageSize(PAGE_SIZE)
                         .build());

@@ -56,20 +56,20 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidRentStateException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public ModelAndView handleInvalidRentState(final InvalidRentStateException ex) {
-        return new ModelAndView("error/400");
+        return new ModelAndView("error/409");
     }
 
     @ExceptionHandler(RentPeriodNotEndedException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public ModelAndView handleRentPeriodNotEnded(final RentPeriodNotEndedException ex) {
-        return new ModelAndView("error/400");
+        return new ModelAndView("error/409");
     }
 
     @ExceptionHandler(ProviderCbuRequiredException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public ModelAndView handleProviderCbuRequired(final ProviderCbuRequiredException ex) {
         LOGGER.warn("Approve rejected because provider has no CBU: {}", ex.getMessage());
-        return new ModelAndView("error/400");
+        return new ModelAndView("error/409");
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
@@ -106,7 +106,7 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.CONFLICT)
     public ModelAndView handleNoPriceForRentRange(final NoPriceForRentRangeException ex) {
         LOGGER.warn("Rent rejected because product has no effective price for the requested range: {}", ex.getMessage());
-        return new ModelAndView("error/400");
+        return new ModelAndView("error/409");
     }
 
     @ExceptionHandler(ForbiddenException.class)
@@ -147,7 +147,7 @@ public class GlobalExceptionHandler {
         // Fallback for callers that don't pass through the profile flow (which translates this into a
         // flash error). The profile flow catches it before it ever reaches here.
         LOGGER.warn("Pickup spot removal rejected: {}", ex.getMessage());
-        return new ModelAndView("error/400");
+        return new ModelAndView("error/409");
     }
 
     @ExceptionHandler(AlreadyReviewedException.class)

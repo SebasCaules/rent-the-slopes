@@ -54,6 +54,33 @@ public class CatalogCriteria {
         return new Builder();
     }
 
+    /**
+     * Returns a Builder pre-populated with this criteria's values, so a caller can derive a
+     * modified copy (e.g. the service injecting its page-size policy or normalizing the sort)
+     * without re-copying every field by hand — which would silently drop any field a future
+     * change forgets to carry over. The collection fields are already immutable; build() copies
+     * them again defensively, which is cheap (List.copyOf returns the same instance for an
+     * already-immutable list).
+     */
+    public Builder toBuilder() {
+        final Builder b = new Builder();
+        b.locationIds     = this.locationIds;
+        b.categoryFilters = this.categoryFilters;
+        b.genders         = this.genders;
+        b.conditions      = this.conditions;
+        b.currencies      = this.currencies;
+        b.priceRanges     = this.priceRanges;
+        b.query           = this.query;
+        b.pageNumber      = this.pageNumber;
+        b.pageSize        = this.pageSize;
+        b.orderBy         = this.orderBy;
+        b.direction       = this.direction;
+        b.minRating       = this.minRating;
+        b.dateFrom        = this.dateFrom;
+        b.dateTo          = this.dateTo;
+        return b;
+    }
+
     private static Map<Category, Set<Size>> copyCategoryAndSizeFilters(final Map<Category, Set<Size>> source) {
         if (source == null || source.isEmpty()) {
             return Collections.emptyMap();

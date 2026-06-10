@@ -26,6 +26,22 @@ public class AdminProductCriteria {
         return new Builder();
     }
 
+    /**
+     * Returns a Builder pre-populated with this criteria's values, so a caller can derive a
+     * modified copy (e.g. the service injecting its page-size policy) without re-copying every
+     * field by hand — which would silently drop any field a future change forgets to carry over.
+     */
+    public Builder toBuilder() {
+        final Builder b = new Builder();
+        b.status        = this.status;
+        b.category      = this.category;
+        b.titleQuery    = this.titleQuery;
+        b.providerQuery = this.providerQuery;
+        b.pageNumber    = this.pageNumber;
+        b.pageSize      = this.pageSize;
+        return b;
+    }
+
     public ProductStatus getStatus()        { return status; }
     public Category      getCategory()      { return category; }
     public String        getTitleQuery()    { return titleQuery; }

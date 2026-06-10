@@ -120,7 +120,7 @@
                         <c:url var="editUrl" value="/products/${publication.id}/edit" />
                         <c:set var="isStale" value="${staleProductIds.contains(publication.id)}"/>
 
-                        <div class="col-12 col-md-6 col-xl-4">
+                        <div class="col-12 col-md-6 col-xl-3">
                             <paw:product-card
                                     publication="${publication}"
                                     price="${publication.effectivePrice}"

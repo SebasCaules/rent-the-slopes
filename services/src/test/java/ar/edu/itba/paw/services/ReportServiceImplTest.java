@@ -1005,6 +1005,31 @@ public class ReportServiceImplTest {
     }
 
     @Test
+    public void testGetProductReportSummaryWhenProductHasNoReportsReturnsZeroedSummary() {
+        // 1. Arrange — productId is present (so the null guard is NOT taken), but the product has no
+        // reports: the DAO returns zero counts, an empty reason map and null first/last timestamps.
+        // This exercises the DAO mapping branch and verifies it tolerates the null timestamps.
+        final Long productId = 999L;
+        Mockito.when(reportDao.countByStatusForProduct(productId))
+                .thenReturn(new long[] { 0L, 0L, 0L });
+        Mockito.when(reportDao.countByReasonForProduct(productId)).thenReturn(Collections.emptyMap());
+        Mockito.when(reportDao.firstAndLastReportedAt(productId))
+                .thenReturn(new LocalDateTime[] { null, null });
+
+        // 2. Exercise
+        final ProductReportSummary result = reportService.getProductReportSummary(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(0L, result.getPendingCount());
+        Assertions.assertEquals(0L, result.getResolvedCount());
+        Assertions.assertEquals(0L, result.getRejectedCount());
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertEquals(Collections.emptyMap(), result.getCountByReason());
+        Assertions.assertNull(result.getFirstReportedAt());
+        Assertions.assertNull(result.getLastReportedAt());
+    }
+
+    @Test
     public void testGetProductReportSummaryWhenProductIdPresentMapsDaoAggregates() {
         // 1. Arrange — the three DAO aggregates map positionally into the summary:
         // byStatus = [pending, resolved, rejected]; firstLast = [firstReportedAt, lastReportedAt].

@@ -81,8 +81,8 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public Page<User> searchPaginated(final String query, final int pageNumber) {
-        final int normalizedPage = pageNumber < 1 ? 1 : pageNumber;
-        return userDao.searchPaginated(query, normalizedPage, USERS_SEARCH_PAGE_SIZE);
+        // Forward the raw page number; the DAO clamps both bounds via Pagination.clamp.
+        return userDao.searchPaginated(query, pageNumber, USERS_SEARCH_PAGE_SIZE);
     }
 
     @Override

@@ -270,10 +270,9 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional(readOnly = true)
     public Page<Product> findByCriteria(final AdminProductCriteria criteria) {
-        final int pageNumber = Math.max(criteria.getPageNumber(), 1);
-        // Inject the service-owned page-size policy; all other filters carry over unchanged.
+        // Inject the service-owned page-size policy; all other filters (including the raw page number)
+        // carry over unchanged. The page clamp (both bounds) lives in the DAO via Pagination.clamp.
         final AdminProductCriteria normalized = criteria.toBuilder()
-                .pageNumber(pageNumber)
                 .pageSize(ADMIN_PRODUCTS_PAGE_SIZE)
                 .build();
         final Page<Product> partialPage = productDao.findByCriteria(normalized);
@@ -291,8 +290,8 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional(readOnly = true)
     public Page<Product> getProductsByProvider(final Long userId, final int pageNumber) {
-        final int page = pageNumber >= 1 ? pageNumber : 1;
-        final Page<Product> partialPage = productDao.findByProvider(userId, page, MY_LISTINGS_PAGE_SIZE);
+        // Forward the raw page number; the DAO clamps both bounds via Pagination.clamp.
+        final Page<Product> partialPage = productDao.findByProvider(userId, pageNumber, MY_LISTINGS_PAGE_SIZE);
         if (partialPage.getContent().isEmpty()) {
             return partialPage;
         }
@@ -804,7 +803,6 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional(readOnly = true)
     public Page<CatalogItem> searchCatalog(final CatalogCriteria raw) {
-        final int pageNumber = normalizePageNumber(raw.getPageNumber());
         final String query = normalizeQuery(raw.getQuery());
 
         final LocalDate dateFrom = raw.getDateFrom();
@@ -815,11 +813,11 @@ public class ProductServiceImpl implements ProductService {
         // already shows the matching dropdown option; here we make the DAO query coherent regardless.
         final CatalogOrderBy effectiveOrderBy = effectiveCatalogOrderBy(raw.getOrderBy(), dateFilterActive);
 
-        // Carry over the raw filters; override only what this method normalizes (cleaned query,
-        // clamped page, service page-size policy, sort coherent with the date-range state).
+        // Carry over the raw filters (including the raw page number); override only what this method
+        // normalizes (cleaned query, service page-size policy, sort coherent with the date-range state).
+        // The page clamp (both bounds) lives in the DAO via Pagination.clamp; the service never clamps.
         final CatalogCriteria normalized = raw.toBuilder()
                 .query(query)
-                .pageNumber(pageNumber)
                 .pageSize(CATALOG_PAGE_SIZE)
                 .orderBy(effectiveOrderBy)
                 .build();
@@ -1022,10 +1020,6 @@ public class ProductServiceImpl implements ProductService {
         // so future consumers see the real value rather than null).
         rebuilt.setCreatedAt(shell.getCreatedAt());
         return rebuilt;
-    }
-
-    private int normalizePageNumber(final int pageNumber) {
-        return pageNumber >= 1 ? pageNumber : 1;
     }
 
     private String normalizeQuery(final String query) {

@@ -449,18 +449,10 @@ public class ProductServiceImplTest {
         Assertions.assertEquals(0L, result.getTotalCount());
     }
 
-    @Test
-    public void testGetProductsByProviderWhenPageNumberInvalidReturnsFirstPage() {
-        // 1. Arrange
-        final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, MY_LISTINGS_PAGE_SIZE, 0L);
-        Mockito.when(productDao.findByProvider(PROVIDER_ID, 1, MY_LISTINGS_PAGE_SIZE)).thenReturn(daoPage);
-
-        // 2. Exercise
-        final Page<Product> result = productService.getProductsByProvider(PROVIDER_ID, 0);
-
-        // 3. Assert
-        Assertions.assertEquals(1, result.getPageNumber());
-    }
+    // No invalid-page test here: getProductsByProvider forwards the raw page number and the clamp
+    // (both bounds) lives in ProductJpaDao.findByProvider via Pagination.clamp, covered by the DAO
+    // pagination tests. The service test asserts only the service's own work (page-size policy,
+    // hydration) in the happy-path test above.
 
     @Test
     public void testCreateProductWhenValidReturnsProduct() {
@@ -983,19 +975,21 @@ public class ProductServiceImplTest {
     }
 
     @Test
-    public void testSearchCatalogWhenInputNeedsNormalizationReturnsNormalizedPage() {
-        // 1. Arrange — the DAO stub only matches when the service has already normalized the
-        // criteria (trimmed blank query to null, clamped page 0 to 1). If normalization fails
-        // the stub returns null and the assert below catches it (NullPointerException).
+    public void testSearchCatalogWhenQueryBlankNormalizesQueryAndForwardsRawPage() {
+        // 1. Arrange — the DAO stub only matches when the service trimmed the blank query to null and
+        // forwarded the page number UNCHANGED (the page clamp lives in the DAO via Pagination.clamp, so
+        // the service must not floor/ceil it). If normalization fails the stub returns null and the
+        // assert below catches it (NullPointerException).
+        final int rawPage = 3;
         final CatalogCriteria input = CatalogCriteria.builder()
                 .query("   ")
-                .pageNumber(0)
+                .pageNumber(rawPage)
                 .orderBy(CatalogOrderBy.PRICE)
                 .direction(OrderDirection.DESC)
                 .build();
-        final Page<Product> daoPage = new Page<>(Collections.emptyList(), 1, CATALOG_PAGE_SIZE, 0L);
+        final Page<Product> daoPage = new Page<>(Collections.emptyList(), rawPage, CATALOG_PAGE_SIZE, 0L);
         Mockito.when(productDao.findByCriteria(Mockito.<CatalogCriteria>argThat(c ->
-                c != null && c.getQuery() == null && c.getPageNumber() == 1)))
+                c != null && c.getQuery() == null && c.getPageNumber() == rawPage)))
                 .thenReturn(daoPage);
 
         // 2. Exercise
@@ -1273,18 +1267,8 @@ public class ProductServiceImplTest {
         Assertions.assertTrue(result.getContent().isEmpty());
     }
 
-    @Test
-    public void testFindByCriteriaAdminClampsInvalidPageToOne() {
-        // 1. Arrange
-        final Page<Product> empty = new Page<>(Collections.emptyList(), 1, 12, 0L);
-        Mockito.when(productDao.findByCriteria(Mockito.any(AdminProductCriteria.class))).thenReturn(empty);
-
-        // 2. Exercise
-        final Page<Product> result = productService.findByCriteria(AdminProductCriteria.builder().pageNumber(0).build());
-
-        // 3. Assert
-        Assertions.assertEquals(1, result.getPageNumber());
-    }
+    // No invalid-page test here: findByCriteria forwards the raw page number and the clamp (both bounds)
+    // lives in ProductJpaDao.findByCriteria via Pagination.clamp, covered by the DAO pagination tests.
 
     @Test
     public void testFindByCriteriaAdminWhenProductsExistEnrichesWithImages() {

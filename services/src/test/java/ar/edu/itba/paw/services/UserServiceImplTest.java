@@ -1484,7 +1484,7 @@ public class UserServiceImplTest {
         Assertions.assertEquals(expected, result);
     }
 
-    // ===== searchPaginated (normalización de página + page size fijo de 20) =====
+    // ===== searchPaginated (forwards the raw page + page size fijo de 20) =====
 
     @Test
     public void testSearchPaginatedWhenPageIsValidPassesNormalizedPageAndReturnsPage() {
@@ -1508,27 +1508,9 @@ public class UserServiceImplTest {
         Assertions.assertEquals(content, result.getContent());
     }
 
-    @Test
-    public void testSearchPaginatedWhenPageBelowOneClampsToFirstPageAndReturnsPage() {
-        // 1. Arrange — a page < 1 must be normalized to 1 before hitting the DAO (no 500, no empty page)
-        final String query = "[QUERY]";
-        final int requestedPage = -3;
-        final int normalizedPage = 1;
-        final int expectedPageSize = 20;
-        final User u1 = User.withCredentials(1L, "[NAME1]", "[SURNAME1]", "user1@example.com", "[PASS]", null);
-        final List<User> content = List.of(u1);
-        final Page<User> daoPage = new Page<>(content, normalizedPage, expectedPageSize, 1L);
-        Mockito.when(userDao.searchPaginated(query, normalizedPage, expectedPageSize)).thenReturn(daoPage);
-
-        // 2. Exercise
-        final Page<User> result = userService.searchPaginated(query, requestedPage);
-
-        // 3. Assert
-        Assertions.assertEquals(normalizedPage, result.getPageNumber());
-        Assertions.assertEquals(expectedPageSize, result.getPageSize());
-        Assertions.assertEquals(1L, result.getTotalCount());
-        Assertions.assertEquals(content, result.getContent());
-    }
+    // No page < 1 clamp test here: searchPaginated forwards the raw page number and the clamp (both
+    // bounds) lives in UserJpaDao.searchPaginated via Pagination.clamp, covered by the DAO pagination
+    // tests. The service only injects its fixed page size, asserted in the test above.
 
     // ===== completeGuestRegistration (hashing en registro guest) =====
 

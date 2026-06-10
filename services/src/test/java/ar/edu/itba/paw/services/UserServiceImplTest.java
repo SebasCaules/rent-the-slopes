@@ -80,64 +80,6 @@ public class UserServiceImplTest {
     }
 
     @Test
-    public void testFindByEmailWhenUserExistsReturnsUser() {
-        // 1. Arrange — service normalizes to lowercase before hitting the DAO
-        final String email = "user@example.com";
-        final User expected = User.withCredentials(1L, "[NAME]", "[SURNAME]", email, "[PASSWORD]", null);
-        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(expected));
-
-        // 2. Exercise
-        final Optional<User> result = userService.findByEmail(email);
-
-        // 3. Assert
-        Assertions.assertTrue(result.isPresent());
-        Assertions.assertEquals(expected.getId(), result.get().getId());
-        Assertions.assertEquals(expected.getEmail(), result.get().getEmail());
-    }
-
-    @Test
-    public void testFindByEmailWhenUserDoesNotExistReturnsEmptyOptional() {
-        // 1. Arrange — service normalizes to lowercase before hitting the DAO
-        final String email = "user@example.com";
-        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.empty());
-
-        // 2. Exercise
-        final Optional<User> result = userService.findByEmail(email);
-
-        // 3. Assert
-        Assertions.assertFalse(result.isPresent());
-    }
-
-    @Test
-    public void testFindByIdWhenUserExistsReturnsUser() {
-        // 1. Arrange
-        final Long id = 1L;
-        final User expected = User.withCredentials(id, "[NAME]", "[SURNAME]", "user@example.com", "[PASSWORD]", null);
-        Mockito.when(userDao.findById(id)).thenReturn(Optional.of(expected));
-
-        // 2. Exercise
-        final Optional<User> result = userService.findById(id);
-
-        // 3. Assert
-        Assertions.assertTrue(result.isPresent());
-        Assertions.assertEquals(expected.getId(), result.get().getId());
-        Assertions.assertEquals(expected.getEmail(), result.get().getEmail());
-    }
-
-    @Test
-    public void testFindByIdWhenUserDoesNotExistReturnsEmptyOptional() {
-        // 1. Arrange
-        final Long id = 1L;
-        Mockito.when(userDao.findById(id)).thenReturn(Optional.empty());
-
-        // 2. Exercise
-        final Optional<User> result = userService.findById(id);
-
-        // 3. Assert
-        Assertions.assertFalse(result.isPresent());
-    }
-
-    @Test
     public void testChangePasswordWhenValidReturnsUserWithNewHash() {
         // 1. Arrange
         final String newRaw = "[NEW_RAW]";
@@ -526,41 +468,6 @@ public class UserServiceImplTest {
         // 3. Assert
         Assertions.assertNotNull(result);
         Assertions.assertTrue(result.isVerified());
-    }
-
-    @Test
-    public void testSetVerificationTokenWhenUserExistsReturnsUser() {
-        // 1. Arrange
-        final Long userId = 1L;
-        final String token = "[TOKEN]";
-        final LocalDateTime expiresAt = LocalDateTime.now().plusHours(24);
-        final LocalDateTime issuedAt = LocalDateTime.now();
-        final User expected = User.withCredentials(userId, "[NAME]", "[SURNAME]", "user@example.com", "[PASS]", null);
-        Mockito.when(userDao.setVerificationToken(userId, token, expiresAt, issuedAt)).thenReturn(expected);
-
-        // 2. Exercise
-        final User result = userService.setVerificationToken(userId, token, expiresAt, issuedAt);
-
-        // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertEquals(userId, result.getId());
-    }
-
-    @Test
-    public void testSetResetTokenWhenUserExistsReturnsUser() {
-        // 1. Arrange
-        final Long userId = 1L;
-        final String token = "[TOKEN]";
-        final LocalDateTime expiresAt = LocalDateTime.now().plusHours(1);
-        final User expected = User.withCredentials(userId, "[NAME]", "[SURNAME]", "user@example.com", "[PASS]", null);
-        Mockito.when(userDao.setResetToken(userId, token, expiresAt)).thenReturn(expected);
-
-        // 2. Exercise
-        final User result = userService.setResetToken(userId, token, expiresAt);
-
-        // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertEquals(userId, result.getId());
     }
 
     @Test

@@ -129,6 +129,17 @@ public class ImageJpaDao implements ImageDao {
     }
 
     @Override
+    public Boolean isProtected(final Long imageId) {
+        // Selects only the boolean column, never the BLOB, so the web-layer access decision can run
+        // without materialising the image bytes. Empty result (unknown image) maps to null.
+        final List<Boolean> rows = em.createQuery(
+                        "SELECT i.isProtected FROM Image i WHERE i.id = :id", Boolean.class)
+                .setParameter("id", imageId)
+                .getResultList();
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    @Override
     public void deleteById(final Long imageId) {
         final Image image = em.find(Image.class, imageId);
         if (image != null) {

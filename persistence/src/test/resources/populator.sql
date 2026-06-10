@@ -4,7 +4,8 @@ INSERT INTO images (id, bytes, protected) VALUES
     (3, X'010203', FALSE),
     (4, X'040506', FALSE),
     (5, X'070809', FALSE),
-    (6, X'0A0B0C', FALSE);
+    (6, X'0A0B0C', FALSE),
+    (7, X'0D0E0F', TRUE);   -- protected fixture (no product_images/review_images ref): isProtected DAO test
 
 INSERT INTO users (
     id, name, surname, email, password, verified,

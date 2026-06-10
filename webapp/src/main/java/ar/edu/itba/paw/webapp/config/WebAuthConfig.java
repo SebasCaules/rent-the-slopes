@@ -75,9 +75,9 @@ public class WebAuthConfig {
             .authorizeHttpRequests(auth -> auth
                 // /images/** is permitAll at the URL layer because viewing a public image must
                 // not require authentication. The per-resource ACL (image's `protected` flag +
-                // image_access grants) is enforced inside ImageService.findViewableById, which
-                // throws ResourceNotFoundException (404) or ForbiddenException (403) so the
-                // controller stays pure orchestration and the decision lives in one place.
+                // image_access grants) is enforced declaratively by @PreAuthorize on
+                // ImageController.getImage (backed by ImageAccessHandler) → 403 for a protected
+                // image without a grant; an unknown image falls through to 404 in the controller.
                 .requestMatchers("/images/**").permitAll()
                 .requestMatchers("/.well-known/**").permitAll()
                 // Error pages

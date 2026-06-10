@@ -1,8 +1,6 @@
 package ar.edu.itba.paw.services;
 
 import ar.edu.itba.paw.models.Image;
-import ar.edu.itba.paw.services.exceptions.ForbiddenException;
-import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 
 import java.util.Collection;
 import java.util.List;
@@ -25,27 +23,15 @@ public interface ImageService {
 
     Optional<Image> findById(Long id);
 
-    /**
-     * Resolves an image for viewing by a specific user, enforcing the per-resource ACL:
-     * <ul>
-     *     <li>image does not exist  → {@link ResourceNotFoundException} (404)</li>
-     *     <li>image is not protected → returned (public asset, e.g. product photos)</li>
-     *     <li>image is protected and {@code viewerUserId} has no grant (includes anonymous
-     *         {@code null}) → {@link ForbiddenException} (403)</li>
-     *     <li>image is protected and {@code viewerUserId} has a grant → returned</li>
-     * </ul>
-     * The same HTTP semantics that {@code GlobalExceptionHandler} maps for both exceptions
-     * are preserved: 404 for unknown resources, 403 for unauthorized access (no info leak
-     * about whether the image exists vs. is protected without access).
-     *
-     * @param imageId      the image id (required)
-     * @param viewerUserId the id of the user attempting to view the image; {@code null} for
-     *                     anonymous requests
-     * @return the image when viewable
-     */
-    Image findViewableById(Long imageId, Long viewerUserId);
-
     boolean hasAccess(Long imageId, Long userId);
+
+    /**
+     * Metadata-only check of an image's {@code protected} flag, without loading its BLOB. Returns
+     * {@code null} when the image does not exist. Consumed by the web-layer access decision
+     * ({@code ImageAccessHandler} via {@code @PreAuthorize}) so it can rule on visibility — public
+     * image → anyone; protected image → only a viewer with a grant — without materialising the bytes.
+     */
+    Boolean isProtected(Long imageId);
 
     void deleteById(Long id);
 

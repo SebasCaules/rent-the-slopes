@@ -36,6 +36,8 @@ public class ImageJpaDaoTest {
     private static final String POPULATOR_IMAGE_BYTES_HEX = "X'0A141E'";       // image id=2
     private static final String POPULATOR_IMAGE_2_BYTES_HEX = "X'040506'";     // image id=4
     private static final Long NON_EXISTENT_IMAGE_ID = 999L;
+    private static final Long PROTECTED_IMAGE_ID = 7L;     // populator: protected = TRUE
+    private static final Long PUBLIC_IMAGE_ID = POPULATOR_IMAGE_ID;   // image id=2, protected = FALSE
     private static final Long POPULATOR_USER_ID_WITH_ACCESS = 1L;
     private static final Long POPULATOR_USER_ID_WITHOUT_ACCESS = 2L;
 
@@ -154,6 +156,42 @@ public class ImageJpaDaoTest {
 
         // 3. Assert
         Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testIsProtectedWhenImageIsProtectedReturnsTrue() {
+        // 1. Arrange
+        final Long imageId = PROTECTED_IMAGE_ID;
+
+        // 2. Exercise
+        final Boolean result = imageDao.isProtected(imageId);
+
+        // 3. Assert
+        Assertions.assertEquals(Boolean.TRUE, result);
+    }
+
+    @Test
+    public void testIsProtectedWhenImageIsPublicReturnsFalse() {
+        // 1. Arrange
+        final Long imageId = PUBLIC_IMAGE_ID;
+
+        // 2. Exercise
+        final Boolean result = imageDao.isProtected(imageId);
+
+        // 3. Assert
+        Assertions.assertEquals(Boolean.FALSE, result);
+    }
+
+    @Test
+    public void testIsProtectedWhenImageDoesNotExistReturnsNull() {
+        // 1. Arrange
+        final Long imageId = NON_EXISTENT_IMAGE_ID;
+
+        // 2. Exercise
+        final Boolean result = imageDao.isProtected(imageId);
+
+        // 3. Assert
+        Assertions.assertNull(result);
     }
 
     @Test

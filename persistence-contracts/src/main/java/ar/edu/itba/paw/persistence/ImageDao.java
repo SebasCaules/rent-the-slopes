@@ -23,6 +23,14 @@ public interface ImageDao { // Tiago
     void grantAccess(Long imageId, Long userId);
     void grantAccess(Long imageId, Collection<Long> userIds);
     boolean hasAccess(Long imageId, Long userId);
+
+    /**
+     * Metadata-only lookup of an image's {@code protected} flag, without loading its (potentially
+     * multi-MB) BLOB. Returns {@code null} when no image with that id exists. Used by the web-layer
+     * access decision (the {@code @PreAuthorize} handler) so it can decide visibility without
+     * materialising the bytes.
+     */
+    Boolean isProtected(Long imageId);
     void deleteById(Long imageId);
     void deleteByIds(Collection<Long> imageIds);
 }

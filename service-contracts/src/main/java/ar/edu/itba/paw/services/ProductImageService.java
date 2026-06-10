@@ -23,8 +23,8 @@ public interface ProductImageService {
      * Returns the product's image ids in display order WITHOUT loading the image BLOB bytes.
      * The product detail/aggregate and the publish/edit/replicate form prefill use them only to render
      * {@code /images/{id}} URLs / the existing-image order — reading the blobs there is pure wasted IO.
-     * Serving an image's bytes is {@code ImageController}'s job via {@code ImageService.findViewableById}
-     * (one image at a time). Empty list when the product has no images.
+     * Serving an image's bytes is {@code ImageController}'s job via {@code ImageService.findById}
+     * (one image at a time, gated by {@code @PreAuthorize}). Empty list when the product has no images.
      */
     List<Long> getImageIdsByProductId(Long productId);
 

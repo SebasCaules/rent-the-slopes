@@ -304,7 +304,7 @@
                     <input class="form-check-input product-card-status-toggle" type="checkbox" role="switch"
                            id="status-toggle-${resolvedId}"
                            data-pc-product-id="${resolvedId}"
-                           onchange="pcSubmitToggleForm(event)" />
+                           onchange="confirmActivateProductFromInput(event)" />
                     <label class="form-check-label product-card-status-label" for="status-toggle-${resolvedId}">
                         <c:out value="${pcStatusPaused}"/>
                     </label>
@@ -405,16 +405,17 @@
         imgs[next].classList.add('product-card__image--active');
     };
 
-    window.pcSubmitToggleForm = function (e) {
-        var productId = e.currentTarget.getAttribute('data-pc-product-id');
-        var form = document.getElementById('toggle-status-form-' + productId);
-        if (form) form.submit();
-    };
-
     window.confirmPauseProductFromInput = function (e) {
         var productId = e.currentTarget.getAttribute('data-pc-product-id');
         if (typeof window.confirmPauseProduct === 'function') {
             window.confirmPauseProduct(productId);
+        }
+    };
+
+    window.confirmActivateProductFromInput = function (e) {
+        var productId = e.currentTarget.getAttribute('data-pc-product-id');
+        if (typeof window.confirmActivateProduct === 'function') {
+            window.confirmActivateProduct(productId);
         }
     };
 

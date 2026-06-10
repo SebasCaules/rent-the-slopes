@@ -47,6 +47,10 @@
         <spring:message code="myListings.pause.body"    var="mlPauseBody"/>
         <spring:message code="myListings.pause.confirm" var="mlPauseConfirm"/>
         <spring:message code="myListings.pause.cancel"  var="mlPauseCancel"/>
+        <spring:message code="myListings.activate.title"   var="mlActivateTitle"/>
+        <spring:message code="myListings.activate.body"    var="mlActivateBody"/>
+        <spring:message code="myListings.activate.confirm" var="mlActivateConfirm"/>
+        <spring:message code="myListings.activate.cancel"  var="mlActivateCancel"/>
 
         <c:url var="moderationInboxUrl" value="/my-listings/reports"/>
         <c:url var="myListingsUrl" value="/my-listings"/>
@@ -256,6 +260,12 @@
                    confirmText="${mlPauseConfirm}"
                    cancelText="${mlPauseCancel}" />
 
+<span id="activate-confirm-body-text" class="visually-hidden"><c:out value="${mlActivateBody}"/></span>
+<paw:confirm-modal modalId="activate-product-confirm-modal"
+                   title="${mlActivateTitle}"
+                   confirmText="${mlActivateConfirm}"
+                   cancelText="${mlActivateCancel}" />
+
 <script>
 (function () {
     var modalEl    = document.getElementById('delete-product-confirm-modal');
@@ -313,6 +323,45 @@
         if (pendingFormId) {
             var toggle = document.getElementById(pendingFormId.replace('toggle-status-form-', 'status-toggle-'));
             if (toggle) toggle.checked = true;
+        }
+        pendingFormId = null;
+    });
+    confirmBtn.addEventListener('click', function () {
+        if (!pendingFormId) return;
+        var form = document.getElementById(pendingFormId);
+        if (form) {
+            confirmBtn.disabled = true;
+            form.submit();
+        }
+    });
+}());
+</script>
+
+<script>
+(function () {
+    var modalEl    = document.getElementById('activate-product-confirm-modal');
+    if (!modalEl) return;
+    var bodyEl     = document.getElementById('activate-product-confirm-modal-body');
+    var confirmBtn = document.getElementById('activate-product-confirm-modal-confirm-btn');
+    var iconBg     = document.getElementById('activate-product-confirm-modal-icon-bg');
+    var iconEl     = document.getElementById('activate-product-confirm-modal-icon');
+    var bsModal    = new bootstrap.Modal(modalEl);
+
+    iconBg.classList.add('modal-icon-bg--success');
+    iconEl.className = 'bi bi-play-circle modal-icon--success';
+    bodyEl.textContent      = document.getElementById('activate-confirm-body-text').textContent;
+
+    var pendingFormId = null;
+    window.confirmActivateProduct = function (productId) {
+        var toggle = document.getElementById('status-toggle-' + productId);
+        if (toggle) toggle.checked = false;
+        pendingFormId = 'toggle-status-form-' + productId;
+        bsModal.show();
+    };
+    modalEl.addEventListener('hidden.bs.modal', function () {
+        if (pendingFormId) {
+            var toggle = document.getElementById(pendingFormId.replace('toggle-status-form-', 'status-toggle-'));
+            if (toggle) toggle.checked = false;
         }
         pendingFormId = null;
     });

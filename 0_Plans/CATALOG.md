@@ -60,6 +60,7 @@
 | [fix-m-h3-03-services-pom-persistence-dep.md](cross-cutting/fix-m-h3-03-services-pom-persistence-dep.md) | Bug Fix | M-H3-03: quitar dep compile de `persistence` en `services/pom.xml` (solo `persistence-contracts`) |
 | [fix-b-h3-01-htmlutils-spring-web.md](cross-cutting/fix-b-h3-01-htmlutils-spring-web.md) | Bug Fix | B-H3-01: `HtmlUtils.htmlEscape` → impl local en `EmailServiceImpl`; quitar `spring-web` de `services/pom.xml` |
 | [fix-f23-hardcoded-spanish-in-forms.md](cross-cutting/fix-f23-hardcoded-spanish-in-forms.md) | Bug Fix | F-23: "Ocurrio un error..." hardcodeado en `PublishProductForm`+`ReviewForm` → `throw new ImageProcessingException(ex)` |
+| [plan_pagination-clamp-helper.md](cross-cutting/plan_pagination-clamp-helper.md) | Refactor | `Pagination` util en `models` (SSOT de `lastPage`/`clamp`): dedup de la fórmula `ceil(total/size)` en 8 sitios + unifica los 5 spellings de clamp. 5 fases (0-3 behavior-identical sin tocar tests; 4 opcional = converge los 2 contratos de DAO + arregla el bug latente de `findByProvider`) |
 
 ---
 

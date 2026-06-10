@@ -22,7 +22,7 @@ public class Page<T> {
     public int getPageSize()     { return pageSize; }
     public long getTotalCount()  { return totalCount; }
 
-    public int getTotalPages()       { return totalCount == 0 ? 1 : (int) Math.ceil((double) totalCount / pageSize); }
+    public int getTotalPages()       { return Pagination.lastPage(totalCount, pageSize); }
     public boolean hasPreviousPage() { return pageNumber > 1; }
     public boolean hasNextPage()     { return pageNumber < getTotalPages(); }
 }

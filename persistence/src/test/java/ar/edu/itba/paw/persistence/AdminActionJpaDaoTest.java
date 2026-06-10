@@ -21,8 +21,11 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Rollback
 @Transactional
@@ -64,10 +67,11 @@ public class AdminActionJpaDaoTest {
     private static final Long PRODUCT_DELETED_ACTION_ID = 5L;
     private static final Long USER_REACTIVATED_ACTION_ID = 6L;
 
-    private static final Long PRODUCT_TARGET_ID      = 14L;
-    private static final Long REPORT_TARGET_ID       = 3L;
-    private static final Long USER_TARGET_ID         = 4L;
-    private static final Long NON_EXISTENT_TARGET_ID = 9999L;
+    private static final Long PRODUCT_TARGET_ID       = 14L;
+    private static final Long OTHER_PRODUCT_TARGET_ID = 16L;
+    private static final Long REPORT_TARGET_ID        = 3L;
+    private static final Long USER_TARGET_ID          = 4L;
+    private static final Long NON_EXISTENT_TARGET_ID  = 9999L;
     private static final Long NON_EXISTENT_ACTION_ID = 9999L;
     private static final long TOTAL_ACTIONS          = 6L;
 
@@ -78,6 +82,15 @@ public class AdminActionJpaDaoTest {
 
     private String sqlString(final String value) {
         return "'" + value.replace("'", "''") + "'";
+    }
+
+    // Collapses the grouped result into targetId -> ordered action ids, so an exact
+    // map comparison validates both the grouping and the newest-first order per target.
+    private Map<Long, List<Long>> toIdsByTarget(final Map<Long, List<AdminAction>> grouped) {
+        return grouped.entrySet().stream()
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        entry -> entry.getValue().stream().map(AdminAction::getId).toList()));
     }
 
     private AdminActionCriteria.Builder baseCriteria() {
@@ -542,6 +555,83 @@ public class AdminActionJpaDaoTest {
 
         // 2. Exercise
         final List<AdminAction> result = adminActionDao.findByTarget(targetType, targetId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    // ---------------------------------------------------------------------
+    // findByTargets
+    // ---------------------------------------------------------------------
+
+    @Test
+    public void testFindByTargetsWhenTargetsHaveAndLackActionsReturnsOnlyMatchedTargets() {
+        // 1. Arrange — PRODUCT targets: 14 has actions [4, 1], 16 has [5], 9999 has none.
+        // The map must group the matched targets and omit the unmatched one entirely.
+        final AdminActionTargetType targetType = AdminActionTargetType.PRODUCT;
+        final Collection<Long> targetIds = List.of(PRODUCT_TARGET_ID, OTHER_PRODUCT_TARGET_ID, NON_EXISTENT_TARGET_ID);
+        final Map<Long, List<Long>> expected = Map.of(
+                PRODUCT_TARGET_ID, List.of(PRODUCT_RESUMED_ACTION_ID, PRODUCT_PAUSED_ACTION_ID),
+                OTHER_PRODUCT_TARGET_ID, List.of(PRODUCT_DELETED_ACTION_ID));
+
+        // 2. Exercise
+        final Map<Long, List<AdminAction>> result = adminActionDao.findByTargets(targetType, targetIds);
+
+        // 3. Assert
+        Assertions.assertEquals(expected, toIdsByTarget(result));
+        Assertions.assertFalse(result.containsKey(NON_EXISTENT_TARGET_ID));
+    }
+
+    @Test
+    public void testFindByTargetsWhenTargetHasMultipleActionsPreservesNewestFirstOrder() {
+        // 1. Arrange — product 14 has id=4(2025-02-10) and id=1(2025-01-15); the per-target
+        // list must be newest-first → [4, 1].
+        final AdminActionTargetType targetType = AdminActionTargetType.PRODUCT;
+        final Collection<Long> targetIds = List.of(PRODUCT_TARGET_ID);
+        final Map<Long, List<Long>> expected = Map.of(
+                PRODUCT_TARGET_ID, List.of(PRODUCT_RESUMED_ACTION_ID, PRODUCT_PAUSED_ACTION_ID));
+
+        // 2. Exercise
+        final Map<Long, List<AdminAction>> result = adminActionDao.findByTargets(targetType, targetIds);
+
+        // 3. Assert
+        Assertions.assertEquals(expected, toIdsByTarget(result));
+    }
+
+    @Test
+    public void testFindByTargetsWhenTargetIdsEmptyReturnsEmptyMap() {
+        // 1. Arrange
+        final AdminActionTargetType targetType = AdminActionTargetType.PRODUCT;
+        final Collection<Long> targetIds = List.of();
+
+        // 2. Exercise
+        final Map<Long, List<AdminAction>> result = adminActionDao.findByTargets(targetType, targetIds);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindByTargetsWhenTargetIdsIsNullReturnsEmptyMap() {
+        // 1. Arrange
+        final AdminActionTargetType targetType = AdminActionTargetType.PRODUCT;
+        final Collection<Long> targetIds = null;
+
+        // 2. Exercise
+        final Map<Long, List<AdminAction>> result = adminActionDao.findByTargets(targetType, targetIds);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindByTargetsWhenTargetTypeIsNullReturnsEmptyMap() {
+        // 1. Arrange
+        final AdminActionTargetType targetType = null;
+        final Collection<Long> targetIds = List.of(PRODUCT_TARGET_ID, OTHER_PRODUCT_TARGET_ID);
+
+        // 2. Exercise
+        final Map<Long, List<AdminAction>> result = adminActionDao.findByTargets(targetType, targetIds);
 
         // 3. Assert
         Assertions.assertTrue(result.isEmpty());

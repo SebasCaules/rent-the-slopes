@@ -5,13 +5,20 @@ import ar.edu.itba.paw.services.exceptions.IdentityConflictException;
 import ar.edu.itba.paw.webapp.form.RegisterForm;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.servlet.ModelAndView;
 
 import javax.servlet.http.HttpServletRequest;
 
+// @Order ensures this scoped advice is consulted before the global GlobalExceptionHandler, whose
+// catch-all @ExceptionHandler(RuntimeException.class) would otherwise shadow this handler (they tie
+// at LOWEST_PRECEDENCE and component-scan order is non-deterministic), turning the identity-conflict
+// re-render into a generic error/500. Same pattern as ReportControllerAdvice.
 @ControllerAdvice(assignableTypes = LoginController.class)
+@Order(Ordered.HIGHEST_PRECEDENCE)
 public class LoginControllerAdvice {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LoginControllerAdvice.class);

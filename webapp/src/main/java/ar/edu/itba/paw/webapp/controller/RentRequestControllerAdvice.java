@@ -6,6 +6,8 @@ import ar.edu.itba.paw.webapp.auth.AuthSupport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -16,7 +18,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import javax.servlet.http.HttpServletRequest;
 import java.util.Map;
 
+// @Order ensures this scoped advice is consulted before the global GlobalExceptionHandler, which
+// also declares @ExceptionHandler(InvalidRentStateException.class). Without it the two tie at
+// LOWEST_PRECEDENCE and the (non-deterministic) component-scan order lets GlobalExceptionHandler's
+// generic error/400 page shadow this dashboard redirect. Same pattern as ReportControllerAdvice.
 @ControllerAdvice(assignableTypes = RentRequestController.class)
+@Order(Ordered.HIGHEST_PRECEDENCE)
 public class RentRequestControllerAdvice {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RentRequestControllerAdvice.class);

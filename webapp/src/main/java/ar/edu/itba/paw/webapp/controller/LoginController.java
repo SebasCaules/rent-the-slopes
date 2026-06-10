@@ -49,17 +49,27 @@ public class LoginController {
     @GetMapping("/login")
     public ModelAndView login(@ModelAttribute("loginForm") final LoginForm form,
                               @ModelAttribute("forgotPasswordForm") final ForgotPasswordForm forgotForm,
+                              @RequestParam(value = "next", required = false) final String next,
+                              final HttpServletRequest request,
                               @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
+        // ?next= carries an email link's protected destination through login (stateless). Sanitized to a
+        // safe context-relative path; redirect: re-adds the context path. Already-logged-in users skip the
+        // form and go straight to the destination (one invisible hop).
+        final String safeNext = AuthSupport.sanitizeInternalPath(next, request);
         if (loggedUser != null) {
-            return new ModelAndView("redirect:/");
+            return new ModelAndView("redirect:" + (safeNext != null ? safeNext : "/"));
         }
-        return new ModelAndView("auth/login");
+        final ModelAndView mav = new ModelAndView("auth/login");
+        mav.addObject("next", safeNext);
+        return mav;
     }
 
     @GetMapping("/register")
     public ModelAndView registerForm(@ModelAttribute("registerForm") final RegisterForm form,
                                      @RequestParam(value = "email", required = false) final String emailParam,
                                      @RequestParam(value = "token", required = false) final String tokenParam,
+                                     @RequestParam(value = "next", required = false) final String next,
+                                     final HttpServletRequest request,
                                      @ModelAttribute(value = "loggedUser", binding = false) final User loggedUser) {
         if (loggedUser != null) {
             return new ModelAndView("redirect:/");
@@ -72,17 +82,19 @@ public class LoginController {
         if (tokenParam != null && !tokenParam.isEmpty() && (form.getAdminInviteToken() == null || form.getAdminInviteToken().isEmpty())) {
             form.setAdminInviteToken(tokenParam);
         }
-        return showRegister(form);
+        return showRegister(form, AuthSupport.sanitizeInternalPath(next, request));
     }
 
     @PostMapping("/register")
     public ModelAndView register(@Valid @ModelAttribute("registerForm") final RegisterForm form,
                                  final BindingResult errors,
+                                 @RequestParam(value = "next", required = false) final String next,
                                  final HttpServletRequest request,
                                  final HttpServletResponse response,
                                  final Locale locale) {
+        final String safeNext = AuthSupport.sanitizeInternalPath(next, request);
         if (errors.hasErrors()) {
-            return showRegister(form);
+            return showRegister(form, safeNext);
         }
 
         final RegistrationOutcome outcome = userService.completeRegistration(
@@ -92,6 +104,8 @@ public class LoginController {
 
         if (outcome.requiresVerification()) {
             emailVerificationService.issueToken(outcome.getUser().getId());
+            // The destination cannot survive the email-verification round-trip, so it is dropped here;
+            // a brand-new guest has no protected email links yet, making this combination irrelevant.
             return new ModelAndView("redirect:/verify-email/sent?email=" +
                     URLEncoder.encode(outcome.getUser().getEmail(), StandardCharsets.UTF_8));
         }
@@ -100,13 +114,15 @@ public class LoginController {
         // H-05: a freshly completed registration is enabled, so autoLogin normally succeeds; the false
         // branch is defense in depth (never land a disabled account as logged in).
         final boolean loggedIn = AuthSupport.autoLogin(userDetailsService, outcome.getUser().getEmail(), request, response);
-        return new ModelAndView("redirect:" + (loggedIn ? "/" : "/login"));
+        final String destination = loggedIn ? (safeNext != null ? safeNext : "/") : "/login";
+        return new ModelAndView("redirect:" + destination);
     }
 
-    ModelAndView showRegister(final RegisterForm form) {
+    ModelAndView showRegister(final RegisterForm form, final String next) {
         final ModelAndView mav = new ModelAndView("auth/register");
         mav.addObject("identityChoiceExisting", IdentityChoice.EXISTING.getValue());
         mav.addObject("identityChoiceNew", IdentityChoice.NEW.getValue());
+        mav.addObject("next", next);
         return mav;
     }
 }

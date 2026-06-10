@@ -14,6 +14,8 @@ import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
 /**
@@ -53,6 +55,15 @@ public class LoginFailureHandler implements AuthenticationFailureHandler {
 
     private String resolveFailureUrl(final HttpServletRequest request,
                                      final AuthenticationException exception) {
+        // Carry the email link's ?next= destination across a failed attempt so a wrong-password retry
+        // still lands the user where the email intended (the hidden field is in the submitted POST).
+        final String base = resolveBaseFailureUrl(request, exception);
+        final String safeNext = AuthSupport.sanitizeInternalPath(request.getParameter("next"), request);
+        return safeNext == null ? base : base + "&next=" + URLEncoder.encode(safeNext, StandardCharsets.UTF_8);
+    }
+
+    private String resolveBaseFailureUrl(final HttpServletRequest request,
+                                         final AuthenticationException exception) {
         if (!(exception instanceof DisabledException)) {
             return "/login?error=true";
         }

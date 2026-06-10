@@ -6,7 +6,9 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 
 <c:url var="registerUrl" value="/register" />
-<c:url var="loginUrl" value="/login" />
+<c:url var="loginUrl" value="/login">
+    <c:if test="${not empty next}"><c:param name="next" value="${next}" /></c:if>
+</c:url>
 
 <spring:message code="auth.register.title" var="pageTitle" />
 <spring:message code="auth.register.name" var="nameLabel" />
@@ -55,6 +57,10 @@
 
                     <form:hidden path="identityChoice" />
                     <form:hidden path="adminInviteToken" />
+                    <%-- Carries the email link's protected destination through registration (stateless ?next=). --%>
+                    <c:if test="${not empty next}">
+                        <input type="hidden" name="next" value="<c:out value='${next}'/>" />
+                    </c:if>
 
                     <div class="publish-grid publish-grid--two mb-1">
                         <paw:text-input path="name" id="reg-name" label="${nameLabel}" maxlength="${80}" charCount="${false}" />

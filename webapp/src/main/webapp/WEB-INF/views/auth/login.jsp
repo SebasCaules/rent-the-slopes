@@ -6,7 +6,9 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 
 <c:url var="loginUrl" value="/login" />
-<c:url var="registerUrl" value="/register" />
+<c:url var="registerUrl" value="/register">
+    <c:if test="${not empty next}"><c:param name="next" value="${next}" /></c:if>
+</c:url>
 <c:url var="forgotUrl" value="/forgot-password" />
 
 <spring:message code="auth.login.title" var="pageTitle" />
@@ -122,6 +124,11 @@
                 </c:if>
 
                 <form:form modelAttribute="loginForm" action="${loginUrl}" method="post">
+
+                    <%-- Carries the email link's protected destination through login (stateless ?next=). --%>
+                    <c:if test="${not empty next}">
+                        <input type="hidden" name="next" value="<c:out value='${next}'/>" />
+                    </c:if>
 
                     <div class="mb-3">
                         <paw:text-input path="email" id="login-email" label="${emailLabel}" type="email" autocomplete="email" maxlength="${255}" charCount="${false}" />

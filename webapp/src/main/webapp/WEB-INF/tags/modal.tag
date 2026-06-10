@@ -83,40 +83,53 @@
                     <form:errors path="endDate" cssClass="publish-field__error" element="p" />
                 </div>
 
-                <%-- Pickup spot selection: radio buttons when multiple spots; hidden field when only one --%>
+                <%-- Pickup spot selection: selectable tiles that mirror .pickup-spot-option in the
+                     publish form so the reservation modal reads as part of the same product flow
+                     (accent selected state, custom check indicator, theme-aware tokens, dark mode).
+                     A single pre-selected tile (auto-bound via a hidden field) when there is only
+                     one spot; a native single-select radio group, each radio hidden behind a tile,
+                     when there are several. --%>
                 <c:if test="${not empty pickupSpots}">
                     <div class="mb-3 publish-field">
                         <label class="publish-field__label"><c:out value="${modalPickupSpotLabel}"/></label>
                         <c:choose>
                             <c:when test="${fn:length(pickupSpots) == 1}">
-                                <%-- Single spot: auto-select silently --%>
+                                <%-- Single spot: auto-select silently; render it as a settled,
+                                     accent-tinted tile so the user sees where they'll pick up. --%>
                                 <c:set var="singleSpot" value="${pickupSpots[0]}"/>
                                 <form:hidden path="pickupSpotId" value="${singleSpot.id}"/>
-                                <div class="modal-pickup-spot modal-pickup-spot--single">
-                                    <span class="modal-pickup-spot__icon" aria-hidden="true"><i class="bi bi-geo-alt-fill"></i></span>
-                                    <span class="modal-pickup-spot__text">
-                                        <span class="modal-pickup-spot__desc"><c:out value="${singleSpot.description}"/></span>
-                                        <c:if test="${not empty singleSpot.availabilityFrom}">
-                                            <span class="modal-pickup-spot__schedule">
-                                                <i class="bi bi-clock" aria-hidden="true"></i>
-                                                <spring:message code="product.pickupSpots.schedule">
-                                                    <spring:argument value="${singleSpot.availabilityFrom}"/>
-                                                    <spring:argument value="${singleSpot.availabilityTo}"/>
-                                                </spring:message>
+                                <div class="modal-pickup-spots">
+                                    <div class="modal-pickup-spot modal-pickup-spot--single">
+                                        <span class="modal-pickup-spot__indicator" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                                        <span class="modal-pickup-spot__body">
+                                            <span class="modal-pickup-spot__desc">
+                                                <i class="bi bi-geo-alt-fill modal-pickup-spot__pin" aria-hidden="true"></i><c:out value="${singleSpot.description}"/>
                                             </span>
-                                        </c:if>
-                                    </span>
+                                            <c:if test="${not empty singleSpot.availabilityFrom}">
+                                                <span class="modal-pickup-spot__schedule">
+                                                    <i class="bi bi-clock" aria-hidden="true"></i>
+                                                    <spring:message code="product.pickupSpots.schedule">
+                                                        <spring:argument value="${singleSpot.availabilityFrom}"/>
+                                                        <spring:argument value="${singleSpot.availabilityTo}"/>
+                                                    </spring:message>
+                                                </span>
+                                            </c:if>
+                                        </span>
+                                    </div>
                                 </div>
                             </c:when>
                             <c:otherwise>
-                                <%-- Multiple spots: radio group --%>
-                                <div class="modal-pickup-spots" role="group">
+                                <%-- Multiple spots: native radio group (single-select via shared name),
+                                     each radio visually hidden behind a styled tile. --%>
+                                <div class="modal-pickup-spots" role="radiogroup">
                                     <c:forEach var="spot" items="${pickupSpots}">
                                         <label class="modal-pickup-spot modal-pickup-spot--radio">
                                             <form:radiobutton path="pickupSpotId" value="${spot.id}" cssClass="modal-pickup-spot__radio"/>
-                                            <span class="modal-pickup-spot__icon" aria-hidden="true"><i class="bi bi-geo-alt-fill"></i></span>
-                                            <span class="modal-pickup-spot__text">
-                                                <span class="modal-pickup-spot__desc"><c:out value="${spot.description}"/></span>
+                                            <span class="modal-pickup-spot__indicator" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                                            <span class="modal-pickup-spot__body">
+                                                <span class="modal-pickup-spot__desc">
+                                                    <i class="bi bi-geo-alt-fill modal-pickup-spot__pin" aria-hidden="true"></i><c:out value="${spot.description}"/>
+                                                </span>
                                                 <c:if test="${not empty spot.availabilityFrom}">
                                                     <span class="modal-pickup-spot__schedule">
                                                         <i class="bi bi-clock" aria-hidden="true"></i>

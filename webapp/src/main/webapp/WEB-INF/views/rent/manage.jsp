@@ -219,7 +219,10 @@
 <spring:message code="${step2RejectedKey}" var="step2BadgeRejected"/>
 <spring:message code="manage.step3.panel.proof"     var="step3ProofLabel"/>
 <spring:message code="manage.step3.panel.no_proof"  var="step3NoProof"/>
-<spring:message code="manage.step3.panel.cbu"       var="step3CbuLabel"/>
+<%-- The CBU shown in the payment snapshot is the provider's own. Label it "Tu CBU" for the
+     provider and "CBU del proveedor" for the renter so each viewer reads it correctly. --%>
+<c:set var="step3CbuKey" value="${view.viewerProvider ? 'manage.step3.panel.cbu.own' : 'manage.step3.panel.cbu'}"/>
+<spring:message code="${step3CbuKey}" var="step3CbuLabel"/>
 <spring:message code="manage.step3.panel.cancelled_title" var="step3CancelledTitle"/>
 <spring:message code="manage.step3.panel.cancelled_body"  var="step3CancelledBody"/>
 <spring:message code="manage.step4.panel.completed" var="step4Completed"/>

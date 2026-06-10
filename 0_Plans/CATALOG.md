@@ -61,6 +61,7 @@
 | [fix-b-h3-01-htmlutils-spring-web.md](cross-cutting/fix-b-h3-01-htmlutils-spring-web.md) | Bug Fix | B-H3-01: `HtmlUtils.htmlEscape` → impl local en `EmailServiceImpl`; quitar `spring-web` de `services/pom.xml` |
 | [fix-f23-hardcoded-spanish-in-forms.md](cross-cutting/fix-f23-hardcoded-spanish-in-forms.md) | Bug Fix | F-23: "Ocurrio un error..." hardcodeado en `PublishProductForm`+`ReviewForm` → `throw new ImageProcessingException(ex)` |
 | [plan_pagination-clamp-helper.md](cross-cutting/plan_pagination-clamp-helper.md) | Refactor | `Pagination` util en `models` (SSOT de `lastPage`/`clamp`): dedup de la fórmula `ceil(total/size)` en 8 sitios + unifica los 5 spellings de clamp. 5 fases (0-3 behavior-identical sin tocar tests; 4 opcional = converge los 2 contratos de DAO + arregla el bug latente de `findByProvider`) |
+| [plan_email-links-context-and-fallback.md](cross-cutting/plan_email-links-context-and-fallback.md) | Feature/Refactor | Links de mail protegidos van por `/login?next=<dest>` (stateless: sobrevive sesión expirada / detour de registro); `next` threadeado por login/register + `InvalidSessionStrategy` que preserva el query; success handler lee `next` antes del `SavedRequest`. Además `{FALLBACK_BLOCK}` (clave `email.fallback.prompt` es/en/fr) en los 29 templates con botón: "¿No ves el botón? copiá este enlace" siempre visible |
 
 ---
 

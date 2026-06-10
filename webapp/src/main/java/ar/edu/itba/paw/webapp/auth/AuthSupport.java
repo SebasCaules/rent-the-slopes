@@ -79,7 +79,24 @@ public final class AuthSupport {
         return true;
     }
 
+    /**
+     * Validates {@code url} as a safe internal redirect target and returns it as a full
+     * context-absolute path ({@code contextPath + path}), or {@code null} when it is unsafe
+     * (external host, protocol-relative, an auth endpoint, etc.). Used by the login success handler
+     * for {@code window.location.replace}, which needs the context-absolute form.
+     */
     public static String sanitizeInternalUrl(final String url, final HttpServletRequest request) {
+        final String relative = sanitizeInternalPath(url, request);
+        return relative == null ? null : request.getContextPath() + relative;
+    }
+
+    /**
+     * Same validation as {@link #sanitizeInternalUrl} but returns the path <em>relative</em> to the
+     * context (always starting with {@code "/"}, never including the context path), or {@code null}
+     * when unsafe. Used where Spring's {@code redirect:} prefix re-adds the context path itself
+     * (controllers) and for the value re-posted via the login form's hidden {@code next} field.
+     */
+    public static String sanitizeInternalPath(final String url, final HttpServletRequest request) {
         if (url == null || url.isEmpty()) return null;
         final String contextPath = request.getContextPath();
         String path;
@@ -101,11 +118,11 @@ public final class AuthSupport {
         if (path.isEmpty()) return null;
         final String withoutCtx = contextPath.isEmpty() || !path.startsWith(contextPath)
                 ? path : path.substring(contextPath.length());
-        if (withoutCtx.startsWith("/login") || withoutCtx.startsWith("/register") || 
+        if (withoutCtx.startsWith("/login") || withoutCtx.startsWith("/register") ||
             withoutCtx.startsWith("/logout") || withoutCtx.startsWith("/account/reactivate") ||
             withoutCtx.startsWith("/verify-email") || withoutCtx.startsWith("/forgot-password") ||
             withoutCtx.startsWith("/reset-password")) return null;
         if (withoutCtx.startsWith("/.well-known/")) return null;
-        return path.startsWith(contextPath) ? path : contextPath + path;
+        return withoutCtx;
     }
 }

@@ -23,6 +23,7 @@ import org.springframework.util.StreamUtils;
 import javax.mail.MessagingException;
 import javax.mail.internet.MimeMessage;
 import java.io.IOException;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -226,7 +227,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{PRICE_PER_DAY}",        escapeHtml(cleanPricePerDay))
                     .replace("{TOTAL_PRICE}",          escapeHtml(cleanTotalPrice))
                     .replace("{INTERESTED_INCLUSIVE}", interestedInclusive)
-                    .replace("{MANAGE_URL}",           escapeHtml(cleanManageUrl));
+                    .replace("{MANAGE_URL}",           wrapProtected(cleanManageUrl))
+                    .replace("{FALLBACK_BLOCK}",       renderFallbackBlock(wrapProtected(cleanManageUrl), locale));
 
             return send(cleanSellerEmail, t("email.rent-request.subject", locale, cleanDisplayName + " " + cleanRenterSurname), body);
         } catch (final InvalidEmailException e) {
@@ -310,7 +312,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{DECISION_MSG}",    decisionMsg)
                     .replace("{SELLER_INCLUSIVE}", sellerInclusive)
                     .replace("{NEXT_STEPS}",      nextStepsRaw)
-                    .replace("{MANAGE_URL}",      escapeHtml(cleanManageUrl));
+                    .replace("{MANAGE_URL}",      wrapProtected(cleanManageUrl))
+                    .replace("{FALLBACK_BLOCK}",  renderFallbackBlock(wrapProtected(cleanManageUrl), locale));
 
             final String subjectKey = accepted ? "email.rent-decision.subject.accepted" : "email.rent-decision.subject.rejected";
             return send(cleanRenterEmail, t(subjectKey, locale, cleanProductTitle), body);
@@ -380,7 +383,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{TOTAL_DAYS}",    String.valueOf(totalDays))
                     .replace("{PRICE_PER_DAY}", escapeHtml(cleanPricePerDay))
                     .replace("{TOTAL_PRICE}",   escapeHtml(cleanTotalPrice))
-                    .replace("{MANAGE_URL}",    escapeHtml(cleanManageUrl));
+                    .replace("{MANAGE_URL}",    wrapProtected(cleanManageUrl))
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(wrapProtected(cleanManageUrl), locale));
 
             return send(cleanProviderEmail, t("email.payment-initiated.subject", locale, cleanProductTitle), body);
         } catch (final InvalidEmailException e) {
@@ -442,7 +446,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{TOTAL_DAYS}",    String.valueOf(totalDays))
                     .replace("{PRICE_PER_DAY}", escapeHtml(cleanPricePerDay))
                     .replace("{TOTAL_PRICE}",   escapeHtml(cleanTotalPrice))
-                    .replace("{MANAGE_URL}",    escapeHtml(cleanManageUrl));
+                    .replace("{MANAGE_URL}",    wrapProtected(cleanManageUrl))
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(wrapProtected(cleanManageUrl), locale));
 
             return send(cleanRenterEmail, t("email.payment-accepted.subject", locale, cleanProductTitle), body);
         } catch (final InvalidEmailException e) {
@@ -518,7 +523,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{TOTAL_DAYS}",       String.valueOf(totalDays))
                     .replace("{PRICE_PER_DAY}",    escapeHtml(cleanPricePerDay))
                     .replace("{TOTAL_PRICE}",      escapeHtml(cleanTotalPrice))
-                    .replace("{MANAGE_URL}",       escapeHtml(cleanManageUrl));
+                    .replace("{MANAGE_URL}",       wrapProtected(cleanManageUrl))
+                    .replace("{FALLBACK_BLOCK}",   renderFallbackBlock(wrapProtected(cleanManageUrl), locale));
 
             return send(cleanRecipientEmail, t("email.rent-cancelled.subject", locale, cleanProductTitle), body);
         } catch (final InvalidEmailException e) {
@@ -589,7 +595,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{TOTAL_DAYS}",    String.valueOf(totalDays))
                     .replace("{PRICE_PER_DAY}", escapeHtml(cleanPricePerDay))
                     .replace("{TOTAL_PRICE}",   escapeHtml(cleanTotalPrice))
-                    .replace("{MANAGE_URL}",    escapeHtml(cleanManageUrl));
+                    .replace("{MANAGE_URL}",    wrapProtected(cleanManageUrl))
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(wrapProtected(cleanManageUrl), locale));
 
             return send(cleanProviderEmail, t("email.payment-cancelled.subject", locale, cleanProductTitle), body);
         } catch (final InvalidEmailException e) {
@@ -681,7 +688,8 @@ public class EmailServiceImpl implements EmailService {
                 .replace("{TOTAL_DAYS}",    String.valueOf(totalDays))
                 .replace("{PRICE_PER_DAY}", escapeHtml(pricePerDay))
                 .replace("{TOTAL_PRICE}",   escapeHtml(totalPrice))
-                .replace("{MANAGE_URL}",    escapeHtml(manageUrl));
+                .replace("{MANAGE_URL}",    wrapProtected(manageUrl))
+                .replace("{FALLBACK_BLOCK}", renderFallbackBlock(wrapProtected(manageUrl), locale));
 
         return send(toEmail, t("email.rent-reminder.subject", locale, productTitle), body);
     }
@@ -767,7 +775,8 @@ public class EmailServiceImpl implements EmailService {
                 .replace("{TOTAL_DAYS}",    String.valueOf(totalDays))
                 .replace("{PRICE_PER_DAY}", escapeHtml(pricePerDay))
                 .replace("{TOTAL_PRICE}",   escapeHtml(totalPrice))
-                .replace("{MANAGE_URL}",    escapeHtml(manageUrl));
+                .replace("{MANAGE_URL}",    wrapProtected(manageUrl))
+                .replace("{FALLBACK_BLOCK}", renderFallbackBlock(wrapProtected(manageUrl), locale));
 
         return send(toEmail, t("email.return-reminder.subject", locale, productTitle), body);
     }
@@ -852,7 +861,8 @@ public class EmailServiceImpl implements EmailService {
                 .replace("{TOTAL_DAYS}",    String.valueOf(totalDays))
                 .replace("{PRICE_PER_DAY}", escapeHtml(pricePerDay))
                 .replace("{TOTAL_PRICE}",   escapeHtml(totalPrice))
-                .replace("{MANAGE_URL}",    escapeHtml(manageUrl));
+                .replace("{MANAGE_URL}",    wrapProtected(manageUrl))
+                .replace("{FALLBACK_BLOCK}", renderFallbackBlock(wrapProtected(manageUrl), locale));
 
         return send(toEmail, t("email.return-late.subject", locale, productTitle), body);
     }
@@ -930,7 +940,8 @@ public class EmailServiceImpl implements EmailService {
                 .replace("{TOTAL_DAYS}",    String.valueOf(totalDays))
                 .replace("{PRICE_PER_DAY}", escapeHtml(pricePerDay))
                 .replace("{TOTAL_PRICE}",   escapeHtml(totalPrice))
-                .replace("{MANAGE_URL}",    escapeHtml(manageUrl));
+                .replace("{MANAGE_URL}",    wrapProtected(manageUrl))
+                .replace("{FALLBACK_BLOCK}", renderFallbackBlock(wrapProtected(manageUrl), locale));
 
         return send(toEmail, t("email.rent-expired.subject", locale, productTitle), body);
     }
@@ -987,7 +998,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{TOTAL_DAYS}",     String.valueOf(totalDays))
                     .replace("{PRICE_PER_DAY}",  escapeHtml(cleanPricePerDay))
                     .replace("{TOTAL_PRICE}",    escapeHtml(cleanTotalPrice))
-                    .replace("{MANAGE_URL}",     escapeHtml(cleanManageUrl));
+                    .replace("{MANAGE_URL}",     wrapProtected(cleanManageUrl))
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(wrapProtected(cleanManageUrl), locale));
 
             return send(cleanProviderEmail, t("email.return-initiated.subject", locale, cleanProductTitle), body);
         } catch (final InvalidEmailException e) {
@@ -1048,7 +1060,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{TOTAL_DAYS}",     String.valueOf(totalDays))
                     .replace("{PRICE_PER_DAY}",  escapeHtml(cleanPricePerDay))
                     .replace("{TOTAL_PRICE}",    escapeHtml(cleanTotalPrice))
-                    .replace("{MANAGE_URL}",     escapeHtml(cleanManageUrl));
+                    .replace("{MANAGE_URL}",     wrapProtected(cleanManageUrl))
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(wrapProtected(cleanManageUrl), locale));
 
             return send(cleanRenterEmail, t("email.return-confirmed.subject", locale, cleanProductTitle), body);
         } catch (final InvalidEmailException e) {
@@ -1083,7 +1096,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_EXPIRES}",   escapeHtml(t("email.verify.body.expires", resolvedLocale, ttlHours)))
                     .replace("{T_IGNORE}",    escapeHtml(t("email.verify.body.ignore",  resolvedLocale)))
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright",    resolvedLocale)))
-                    .replace("{VERIFY_URL}",  cleanUrl);
+                    .replace("{VERIFY_URL}",  cleanUrl)
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(cleanUrl, resolvedLocale));
 
             return send(cleanTo, t("email.verify.subject", resolvedLocale), body);
         } catch (final InvalidEmailException e) {
@@ -1117,7 +1131,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_VALIDITY}",  escapeHtml(t("email.reset.validity", resolvedLocale)))
                     .replace("{T_IGNORE}",    escapeHtml(t("email.reset.ignore",   resolvedLocale)))
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright", resolvedLocale)))
-                    .replace("{RESET_URL}",   cleanUrl);
+                    .replace("{RESET_URL}",   cleanUrl)
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(cleanUrl, resolvedLocale));
 
             return send(cleanTo, t("email.reset.subject", resolvedLocale), body);
         } catch (final InvalidEmailException e) {
@@ -1151,7 +1166,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_VALIDITY}",  escapeHtml(t("email.reset.validity",       resolvedLocale)))
                     .replace("{T_IGNORE}",    escapeHtml(t("email.reset.admin.ignore",   resolvedLocale)))
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright",     resolvedLocale)))
-                    .replace("{RESET_URL}",   cleanUrl);
+                    .replace("{RESET_URL}",   cleanUrl)
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(cleanUrl, resolvedLocale));
 
             return send(cleanTo, t("email.reset.subject", resolvedLocale), body);
         } catch (final InvalidEmailException e) {
@@ -1185,7 +1201,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_CTA}",       escapeHtml(t("email.admin-promoted.cta",      resolvedLocale)))
                     .replace("{T_FOOTER}",    escapeHtml(t("email.admin-promoted.footer",   resolvedLocale)))
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright",        resolvedLocale)))
-                    .replace("{ADMIN_URL}",   adminUrl);
+                    .replace("{ADMIN_URL}",   wrapProtected(adminUrl))
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(wrapProtected(adminUrl), resolvedLocale));
 
             return send(cleanEmail, t("email.admin-promoted.subject", resolvedLocale), body);
         } catch (final InvalidEmailException e) {
@@ -1218,7 +1235,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_CTA}",        escapeHtml(t("email.admin-invite.cta",       resolvedLocale)))
                     .replace("{T_FOOTER}",     escapeHtml(t("email.admin-invite.footer",    resolvedLocale)))
                     .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright",       resolvedLocale)))
-                    .replace("{REGISTER_URL}", cleanUrl);
+                    .replace("{REGISTER_URL}", cleanUrl)
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(cleanUrl, resolvedLocale));
 
             return send(cleanEmail, t("email.admin-invite.subject", resolvedLocale), body);
         } catch (final InvalidEmailException e) {
@@ -1255,7 +1273,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_NEXT_STEPS}", escapeHtml(t("email.product-removed.next-steps", resolvedLocale)))
                     .replace("{T_CTA}",        escapeHtml(t("email.product-removed.cta",        resolvedLocale)))
                     .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright",           resolvedLocale)))
-                    .replace("{LISTINGS_URL}", listingsUrl);
+                    .replace("{LISTINGS_URL}", wrapProtected(listingsUrl))
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(wrapProtected(listingsUrl), resolvedLocale));
 
             return send(cleanEmail, t("email.product-removed.subject", resolvedLocale, cleanTitle), body);
         } catch (final InvalidEmailException e) {
@@ -1292,7 +1311,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_NEXT_STEPS}", escapeHtml(t("email.product-paused.next-steps", resolvedLocale)))
                     .replace("{T_CTA}",        escapeHtml(t("email.product-paused.cta",        resolvedLocale)))
                     .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright",          resolvedLocale)))
-                    .replace("{LISTINGS_URL}", listingsUrl);
+                    .replace("{LISTINGS_URL}", wrapProtected(listingsUrl))
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(wrapProtected(listingsUrl), resolvedLocale));
 
             return send(cleanEmail, t("email.product-paused.subject", resolvedLocale, cleanTitle), body);
         } catch (final InvalidEmailException e) {
@@ -1328,7 +1348,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_BODY}",       t("email.product-resumed.body",                 resolvedLocale, escapeHtml(cleanTitle)))
                     .replace("{T_CTA}",        escapeHtml(t("email.product-resumed.cta",       resolvedLocale)))
                     .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright",          resolvedLocale)))
-                    .replace("{LISTINGS_URL}", listingsUrl);
+                    .replace("{LISTINGS_URL}", wrapProtected(listingsUrl))
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(wrapProtected(listingsUrl), resolvedLocale));
 
             return send(cleanEmail, t("email.product-resumed.subject", resolvedLocale, cleanTitle), body);
         } catch (final InvalidEmailException e) {
@@ -1365,7 +1386,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_NOTE}",       escapeHtml(t("email.product-under-review.note",       resolvedLocale)))
                     .replace("{T_CTA}",        escapeHtml(t("email.product-under-review.cta",        resolvedLocale)))
                     .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright",                resolvedLocale)))
-                    .replace("{LISTINGS_URL}", listingsUrl);
+                    .replace("{LISTINGS_URL}", wrapProtected(listingsUrl))
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(wrapProtected(listingsUrl), resolvedLocale));
 
             return send(cleanEmail, t("email.product-under-review.subject", resolvedLocale, cleanTitle), body);
         } catch (final InvalidEmailException e) {
@@ -1402,7 +1424,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_BODY}",       t("email.product-review-ended.body",                 resolvedLocale, escapeHtml(cleanTitle)))
                     .replace("{T_CTA}",        escapeHtml(t("email.product-review-ended.cta",       resolvedLocale)))
                     .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright",               resolvedLocale)))
-                    .replace("{LISTINGS_URL}", listingsUrl);
+                    .replace("{LISTINGS_URL}", wrapProtected(listingsUrl))
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(wrapProtected(listingsUrl), resolvedLocale));
 
             return send(cleanEmail, t("email.product-review-ended.subject", resolvedLocale, cleanTitle), body);
         } catch (final InvalidEmailException e) {
@@ -1442,7 +1465,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_QUESTION}",  escapeHtml(cleanQuestion))
                     .replace("{T_CTA}",       escapeHtml(t("email.admin-question.cta",        resolvedLocale)))
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright",          resolvedLocale)))
-                    .replace("{RESPOND_URL}", respondUrl);
+                    .replace("{RESPOND_URL}", wrapProtected(respondUrl))
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(wrapProtected(respondUrl), resolvedLocale));
 
             return send(cleanEmail, t("email.admin-question.subject", resolvedLocale, cleanTitle), body);
         } catch (final InvalidEmailException e) {
@@ -1484,7 +1508,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_RESPONSE}",  escapeHtml(cleanResponse))
                     .replace("{T_CTA}",       escapeHtml(t("email.provider-response.cta",     resolvedLocale)))
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright",          resolvedLocale)))
-                    .replace("{REPORT_URL}",  reportUrl);
+                    .replace("{REPORT_URL}",  wrapProtected(reportUrl))
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(wrapProtected(reportUrl), resolvedLocale));
 
             return send(cleanAdminEmail, t("email.provider-response.subject", resolvedLocale, cleanTitle), body);
         } catch (final InvalidEmailException e) {
@@ -1559,7 +1584,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_BODY}",      t("email.location-approved.body",                resolvedLocale, escapeHtml(cleanName), escapeHtml(cleanLocation)))
                     .replace("{T_CTA}",       escapeHtml(t("email.location-approved.cta",      resolvedLocale)))
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright",           resolvedLocale)))
-                    .replace("{CATALOG_URL}", catalogUrl);
+                    .replace("{CATALOG_URL}", catalogUrl)
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(catalogUrl, resolvedLocale));
 
             return send(cleanEmail, t("email.location-approved.subject", resolvedLocale, cleanLocation), body);
         } catch (final InvalidEmailException e) {
@@ -1596,7 +1622,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_NEXT_STEPS}", escapeHtml(t("email.location-rejected.next-steps", resolvedLocale)))
                     .replace("{T_CTA}",        escapeHtml(t("email.location-rejected.cta",        resolvedLocale)))
                     .replace("{T_COPYRIGHT}",  escapeHtml(t("email.footer.copyright",             resolvedLocale)))
-                    .replace("{PUBLISH_URL}",  publishUrl);
+                    .replace("{PUBLISH_URL}",  wrapProtected(publishUrl))
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(wrapProtected(publishUrl), resolvedLocale));
 
             return send(cleanEmail, t("email.location-rejected.subject", resolvedLocale, cleanLocation), body);
         } catch (final InvalidEmailException e) {
@@ -1678,7 +1705,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{REPORTER_EMAIL}",   escapeHtml(cleanReporterEm))
                     .replace("{T_CTA}",       escapeHtml(t("email.report-submitted-admin.cta", resolvedLocale)))
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright", resolvedLocale)))
-                    .replace("{DASHBOARD_URL}", dashboardUrl);
+                    .replace("{DASHBOARD_URL}", wrapProtected(dashboardUrl))
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(wrapProtected(dashboardUrl), resolvedLocale));
             return send(cleanAdminEmail, t("email.report-submitted-admin.subject", resolvedLocale), body);
         } catch (final InvalidEmailException e) {
             // Validation rejection (blank field, bad date) — expected, recoverable input
@@ -1718,7 +1746,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{RESOLUTION_VALUE}",   escapeHtml(cleanResolution))
                     .replace("{T_CTA}",       escapeHtml(t("email.report-resolved-broadcast.cta", resolvedLocale)))
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright", resolvedLocale)))
-                    .replace("{REPORT_URL}",  reportUrl);
+                    .replace("{REPORT_URL}",  wrapProtected(reportUrl))
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(wrapProtected(reportUrl), resolvedLocale));
             return send(cleanAdminEmail, t("email.report-resolved-broadcast.subject", resolvedLocale), body);
         } catch (final InvalidEmailException e) {
             // Validation rejection (blank field, bad date) — expected, recoverable input
@@ -1755,7 +1784,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{STATUS_VALUE}",   escapeHtml(cleanStatus))
                     .replace("{T_CTA}",       escapeHtml(t("email.report-reviewed-reporter.cta", resolvedLocale)))
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright", resolvedLocale)))
-                    .replace("{APP_URL}",     appUrl);
+                    .replace("{APP_URL}",     appUrl)
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(appUrl, resolvedLocale));
             return send(cleanEmail, t("email.report-reviewed-reporter.subject", resolvedLocale), body);
         } catch (final InvalidEmailException e) {
             // Validation rejection (blank field, bad date) — expected, recoverable input
@@ -1793,7 +1823,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_NEXT_STEPS}", escapeHtml(t("email.product-moderated.next-steps", resolvedLocale)))
                     .replace("{T_CTA}",       escapeHtml(t("email.product-moderated.cta", resolvedLocale)))
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright", resolvedLocale)))
-                    .replace("{LISTINGS_URL}", listingsUrl);
+                    .replace("{LISTINGS_URL}", wrapProtected(listingsUrl))
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(wrapProtected(listingsUrl), resolvedLocale));
             return send(cleanEmail, t("email.product-moderated.subject", resolvedLocale), body);
         } catch (final InvalidEmailException e) {
             // Validation rejection (blank field, bad date) — expected, recoverable input
@@ -1852,7 +1883,8 @@ public class EmailServiceImpl implements EmailService {
                     .replace("{T_BODY}",      escapeHtml(t("email.account-reactivated.body",     resolvedLocale)))
                     .replace("{T_CTA}",       escapeHtml(t("email.account-reactivated.cta",      resolvedLocale)))
                     .replace("{T_COPYRIGHT}", escapeHtml(t("email.footer.copyright",             resolvedLocale)))
-                    .replace("{LOGIN_URL}",   loginUrl);
+                    .replace("{LOGIN_URL}",   loginUrl)
+                    .replace("{FALLBACK_BLOCK}", renderFallbackBlock(loginUrl, resolvedLocale));
 
             return send(cleanEmail, t("email.account-reactivated.subject", resolvedLocale), body);
         } catch (final InvalidEmailException e) {
@@ -1903,6 +1935,46 @@ public class EmailServiceImpl implements EmailService {
         }
         LOGGER.warn("Email suppressed: recipient is disabled email={}", email);
         return false;
+    }
+
+    /**
+     * Routes a recipient through {@code /login?next=<internalPath>} so an anonymous recipient lands on
+     * the protected destination after authenticating. The destination travels in the URL (stateless),
+     * so it survives an expired session / a register detour — unlike the session-scoped SavedRequest.
+     * {@code internalPath} is context-relative (e.g. {@code /rents/5}); the login flow re-adds context.
+     */
+    private String buildLoginRedirect(final String internalPath) {
+        return baseUrl + "/login?next=" + urlEncode(internalPath);
+    }
+
+    /**
+     * Wraps an already-built absolute URL ({@code baseUrl + internalPath}, e.g. the rent manageUrl built
+     * by RentServiceImpl) into a {@link #buildLoginRedirect} login link.
+     */
+    private String wrapProtected(final String absoluteUrl) {
+        final String internalPath = absoluteUrl.startsWith(baseUrl)
+                ? absoluteUrl.substring(baseUrl.length())
+                : absoluteUrl;
+        return buildLoginRedirect(internalPath);
+    }
+
+    private static String urlEncode(final String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Always-visible plain-text fallback rendered under the CTA button: when the styled button does not
+     * render (plain-text/limited mail clients, broken CSS) the recipient can still copy-paste the link.
+     * {@code url} is app-generated and URL-encoded → safe in both the href and the visible text.
+     */
+    private String renderFallbackBlock(final String url, final Locale locale) {
+        return "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin-top:20px;\">"
+                + "<tr><td style=\"font-size:0.8125rem;line-height:1.6;color:#94a3b8;word-break:break-all;\">"
+                + escapeHtml(tStatic("email.fallback.prompt", locale))
+                + "<br>"
+                + "<a href=\"" + url + "\" target=\"_blank\" style=\"color:#2563eb;text-decoration:underline;word-break:break-all;\">"
+                + url
+                + "</a></td></tr></table>";
     }
 
     private String tStatic(final String code, final Locale locale) {

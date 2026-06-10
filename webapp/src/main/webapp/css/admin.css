@@ -428,6 +428,93 @@
   overflow-wrap: anywhere;
 }
 
+/* ============================================================
+ * Column balancing — all admin tables
+ *
+ * In auto table-layout the utility columns (id, thumb, avatar,
+ * dates, status pills, action buttons) only take their content
+ * width while the text columns absorb every bit of surplus. Where
+ * a text column was also capped (products' title/provider had
+ * max-width 22rem/16rem) that surplus had nowhere to land and
+ * pooled as dead space, so the row read as lopsided ("desbalanceada
+ * con mucho espacio vacío").
+ *
+ * Fix per table: give the 1–2 PRIMARY text columns equal widths so
+ * the leftover space is split evenly between them, and let the
+ * utility columns hug their content (width:1%; nowrap) so they
+ * never claim surplus. Percent widths stay fluid → no horizontal
+ * overflow; long values still wrap via the global overflow-wrap.
+ *
+ * Scoped to ≥576px (≥1200px for users, which becomes a card below
+ * xl) so the small-screen stacked layouts — where <td> turn into
+ * display:block — are never handed a 50% width. Responsiveness is
+ * left exactly as it was.
+ * ============================================================ */
+@media (min-width: 576px) {
+  /* products: [thumb][id] title | provider [status][actions] */
+  .admin-table--products tr > *:nth-child(3),   /* title    */
+  .admin-table--products tr > *:nth-child(4) {  /* provider */
+    width: 50%;
+    max-width: none;
+  }
+  .admin-table--products tr > *:nth-child(5),   /* status  */
+  .admin-table--products tr > *:nth-child(6) {  /* actions */
+    width: 1%;
+    white-space: nowrap;
+  }
+
+  /* reports: [id] product | reporter [reason][status][created][actions] */
+  .admin-table--reports tr > *:nth-child(2),    /* product  */
+  .admin-table--reports tr > *:nth-child(3) {   /* reporter */
+    width: 50%;
+  }
+  .admin-table--reports tr > *:nth-child(4) {   /* reason — wraps to 2 words */
+    width: 9rem;
+  }
+  .admin-table--reports tr > *:nth-child(5),    /* status  */
+  .admin-table--reports tr > *:nth-child(6) {   /* created */
+    width: 1%;
+    white-space: nowrap;
+  }
+
+  /* locations: name | requester [region][actions] */
+  .admin-table--locations tr > *:nth-child(1),  /* name      */
+  .admin-table--locations tr > *:nth-child(3) { /* requester */
+    width: 50%;
+  }
+  .admin-table--locations tr > *:nth-child(2) { /* region */
+    width: 1%;
+    white-space: nowrap;
+  }
+
+  /* actions log: [when] admin | [action][target] reason */
+  .admin-table--actions tr > *:nth-child(2),    /* admin email */
+  .admin-table--actions tr > *:nth-child(5) {   /* reason (clamped) */
+    width: 50%;
+  }
+  .admin-table--actions tr > *:nth-child(3) {   /* action label — wraps */
+    width: 8rem;
+  }
+  .admin-table--actions tr > *:nth-child(1),    /* when (date) */
+  .admin-table--actions tr > *:nth-child(4) {   /* target chip */
+    width: 1%;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 1200px) {
+  /* users: [id][avatar] email | name [role][status][actions] */
+  .admin-table--users tr > *:nth-child(3),      /* email */
+  .admin-table--users tr > *:nth-child(4) {     /* name  */
+    width: 50%;
+  }
+  .admin-table--users tr > *:nth-child(5),      /* role   */
+  .admin-table--users tr > *:nth-child(6) {     /* status */
+    width: 1%;
+    white-space: nowrap;
+  }
+}
+
 /* ---------------- Role badge ----------------
  * Pills de rol y estado para la tabla de admin. La tipografía se alinea con el
  * patrón canónico .text-inline del design system: sentence case, Manrope

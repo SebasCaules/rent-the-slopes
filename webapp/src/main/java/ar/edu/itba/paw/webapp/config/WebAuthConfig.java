@@ -22,6 +22,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
+import org.springframework.security.web.session.InvalidSessionStrategy;
 import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.util.JavaScriptUtils;
 
@@ -70,14 +71,14 @@ public class WebAuthConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         return http
             .sessionManagement(session -> session
-                .invalidSessionUrl("/login")
+                .invalidSessionStrategy(preserveDestinationInvalidSessionStrategy())
                 .enableSessionUrlRewriting(false))
             .authorizeHttpRequests(auth -> auth
                 // /images/** is permitAll at the URL layer because viewing a public image must
                 // not require authentication. The per-resource ACL (image's `protected` flag +
-                // image_access grants) is enforced declaratively by @PreAuthorize on
-                // ImageController.getImage (backed by ImageAccessHandler) → 403 for a protected
-                // image without a grant; an unknown image falls through to 404 in the controller.
+                // image_access grants) is enforced inside ImageService.findViewableById, which
+                // throws ResourceNotFoundException (404) or ForbiddenException (403) so the
+                // controller stays pure orchestration and the decision lives in one place.
                 .requestMatchers("/images/**").permitAll()
                 .requestMatchers("/.well-known/**").permitAll()
                 // Error pages
@@ -159,13 +160,20 @@ public class WebAuthConfig {
                 AuthSupport.applyPreferredLocale(
                         (AuthUser) authentication.getPrincipal(), localeResolver, request, response);
             }
-            final SavedRequest saved = cache.getRequest(request, response);
             final String home = request.getContextPath() + "/";
             String target = home;
+            // Explicit ?next= (carried by the email link through the login form's hidden field) wins
+            // over the session SavedRequest: the email's intended destination is authoritative, and
+            // it survives stale sessions / register detours where the SavedRequest does not.
+            final String nextParam = AuthSupport.sanitizeInternalUrl(request.getParameter("next"), request);
+            final SavedRequest saved = cache.getRequest(request, response);
             if (saved != null) {
-                final String raw = saved.getRedirectUrl();
                 cache.removeRequest(request, response);
-                final String sanitized = AuthSupport.sanitizeInternalUrl(raw, request);
+            }
+            if (nextParam != null) {
+                target = nextParam;
+            } else if (saved != null) {
+                final String sanitized = AuthSupport.sanitizeInternalUrl(saved.getRedirectUrl(), request);
                 target = sanitized != null ? sanitized : home;
             }
             // Escape the target for embedding inside a single-quoted JS string literal in an inline
@@ -179,6 +187,25 @@ public class WebAuthConfig {
                     "window.location.replace('" + escaped + "');" +
                     "</script></body></html>"
             );
+        };
+    }
+
+    // Replaces invalidSessionUrl("/login"): when a stale/expired session id arrives (e.g. an email
+    // link opened hours later) we must NOT silently drop the link's ?next= destination. Start a fresh
+    // session so the stale cookie is replaced (no redirect loop), then bounce to /login preserving the
+    // original query string — that is where ?next= travels. Reflected back only onto our own /login;
+    // GET /login sanitizes ?next= before using it (AuthSupport.sanitizeInternalPath).
+    private InvalidSessionStrategy preserveDestinationInvalidSessionStrategy() {
+        return (request, response) -> {
+            request.getSession();
+            final String ctx = request.getContextPath();
+            final String query = request.getQueryString();
+            final boolean toLogin = (ctx + "/login").equals(request.getRequestURI());
+            if ("GET".equalsIgnoreCase(request.getMethod()) && toLogin && query != null && !query.isEmpty()) {
+                response.sendRedirect(request.getRequestURI() + "?" + query);
+            } else {
+                response.sendRedirect(ctx + "/login");
+            }
         };
     }
 

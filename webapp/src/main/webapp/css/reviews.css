@@ -1107,7 +1107,6 @@
 
 .rent-review__empty-text {
     margin: 0;
-    max-width: 56ch;
     font-size: 0.95rem;
     line-height: 1.5;
     color: var(--color-text-muted, #475569);

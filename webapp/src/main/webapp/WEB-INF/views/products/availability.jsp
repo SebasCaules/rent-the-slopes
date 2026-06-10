@@ -4,6 +4,7 @@
 <%@ taglib prefix="fmt"    uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
 <%@ taglib prefix="paw"    tagdir="/WEB-INF/tags" %>
+<%@ taglib prefix="pawfn"  uri="http://itba.edu.ar/paw/functions" %>
 
 <!DOCTYPE html>
 <html lang="${pageContext.response.locale}">
@@ -99,9 +100,9 @@
                                                         <c:out value="${rent.renter.surname}"/>
                                                     </div>
                                                     <div class="avail-rent-card__dates">
-                                                        <c:out value="${rent.block.blockFrom}"/>
+                                                        <c:out value="${pawfn:fmtDate(rent.block.blockFrom)}"/>
                                                         &nbsp;&rarr;&nbsp;
-                                                        <c:out value="${rent.block.blockTo}"/>
+                                                        <c:out value="${pawfn:fmtDate(rent.block.blockTo)}"/>
                                                     </div>
                                                 </div>
                                                 <div class="avail-rent-card__meta">

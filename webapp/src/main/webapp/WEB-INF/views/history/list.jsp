@@ -1,9 +1,9 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="pawfn" uri="http://itba.edu.ar/paw/functions" %>
 
 <!DOCTYPE html>
 <html lang="${pageContext.response.locale}">
@@ -49,8 +49,7 @@
                             <p class="text-muted small mt-2 mb-0">
                                 <i class="bi bi-clock-history me-1" aria-hidden="true"></i>
                                 <c:out value="${histLastViewedLabel}"/>
-                                <fmt:parseDate value="${view.lastViewedAt}" pattern="yyyy-MM-dd'T'HH:mm:ss" var="parsedLastViewed" type="both" />
-                                <fmt:formatDate value="${parsedLastViewed}" pattern="dd/MM/yyyy HH:mm" />
+                                <c:out value="${pawfn:fmtDateTime(view.lastViewedAt)}" />
                             </p>
                         </div>
                     </c:forEach>

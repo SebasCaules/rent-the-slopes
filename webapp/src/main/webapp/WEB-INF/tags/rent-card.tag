@@ -1,9 +1,9 @@
 <%@ tag language="java" pageEncoding="UTF-8" body-content="empty" trimDirectiveWhitespaces="true" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
-<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="pawfn" uri="http://itba.edu.ar/paw/functions" %>
 
 <%-- Atributos que el tag espera recibir --%>
 <%@ attribute name="rentData" required="true" type="ar.edu.itba.paw.services.dto.RentData" %>
@@ -29,12 +29,6 @@
 <spring:message code="rentCard.info.iconAria"         var="rcInfoIconAria"/>
 <spring:message code="productCard.prev"   var="rcPrevText"/>
 <spring:message code="productCard.next"   var="rcNextText"/>
-
-<%-- Formateadores de fecha --%>
-<fmt:parseDate value="${rentData.rentFrom}" pattern="yyyy-MM-dd" var="parsedFrom" type="date" />
-<fmt:parseDate value="${rentData.rentTo}" pattern="yyyy-MM-dd" var="parsedTo" type="date" />
-<fmt:formatDate value="${parsedFrom}" pattern="dd/MM/yy" var="formattedFrom"/>
-<fmt:formatDate value="${parsedTo}" pattern="dd/MM/yy" var="formattedTo"/>
 
 <c:set var="rentImages" value="${rentData.productImageIds}" />
 <c:set var="hasMultiple" value="${not empty rentImages and fn:length(rentImages) gt 1}" />
@@ -131,7 +125,7 @@
 
         <%-- Período de la reserva --%>
         <p class="product-card__subtitle">
-            <c:out value="${rcFrom}"/>&nbsp;<strong><c:out value="${formattedFrom}" /></strong>&nbsp;<c:out value="${rcTo}"/>&nbsp;<strong><c:out value="${formattedTo}" /></strong>
+            <c:out value="${rcFrom}"/>&nbsp;<strong><c:out value="${pawfn:fmtDate(rentData.rentFrom)}" /></strong>&nbsp;<c:out value="${rcTo}"/>&nbsp;<strong><c:out value="${pawfn:fmtDate(rentData.rentTo)}" /></strong>
             <br>
             <c:choose>
                 <c:when test="${role == 'provider'}">

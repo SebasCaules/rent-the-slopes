@@ -1,9 +1,9 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
-<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="paw" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="spring" uri="http://www.springframework.org/tags" %>
+<%@ taglib prefix="pawfn" uri="http://itba.edu.ar/paw/functions" %>
 
 <!DOCTYPE html>
 <html lang="${pageContext.response.locale}">
@@ -306,13 +306,9 @@
             <%-- Pre-compute the per-card pill text once for the whole page when the date filter
                  is active. Cards receive it via the rentRangePill attribute. --%>
             <c:if test="${not empty criteria.dateFrom and not empty criteria.dateTo}">
-                <fmt:parseDate value="${criteria.dateFrom}" pattern="yyyy-MM-dd" var="parsedDateFrom" type="date"/>
-                <fmt:parseDate value="${criteria.dateTo}"   pattern="yyyy-MM-dd" var="parsedDateTo"   type="date"/>
-                <fmt:formatDate value="${parsedDateFrom}" pattern="dd/MM/yyyy" var="formattedDateFrom"/>
-                <fmt:formatDate value="${parsedDateTo}"   pattern="dd/MM/yyyy" var="formattedDateTo"/>
                 <spring:message code="catalog.days" var="pillDays" arguments="${daysCount}"/>
                 <spring:message code="catalog.dateRange.pill" var="catalogDateRangePill"
-                                arguments="${formattedDateFrom},${formattedDateTo},${pillDays}"/>
+                                arguments="${pawfn:fmtDate(criteria.dateFrom)},${pawfn:fmtDate(criteria.dateTo)},${pillDays}"/>
             </c:if>
 
             <div class="mt-3">

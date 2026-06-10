@@ -15,8 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.util.Collections;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -28,10 +26,11 @@ public class BlockServiceImpl implements BlockService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BlockServiceImpl.class);
 
-    /** Rent statuses that actually occupy a block (the calendar must show them as taken). */
-    private static final Set<RentStatus> ACTIVE_RENT_STATUSES = Collections.unmodifiableSet(
-            EnumSet.of(RentStatus.PENDING, RentStatus.APPROVED,
-                       RentStatus.PAYMENT_PENDING, RentStatus.PAYMENT_ACCEPTED));
+    // Rent statuses that still hold a block's dates — the calendar must paint them as taken so it shows
+    // exactly what createRent/manual-pause reject. SSOT lives in RentStatus.occupyingDateStatuses();
+    // RentJpaDao.hasConflictingRent reads the same set, so the front-end can't hide a date the back-end
+    // rejects (no phantom conflicts).
+    private static final Set<RentStatus> ACTIVE_RENT_STATUSES = RentStatus.occupyingDateStatuses();
 
     private final BlockDao blockDao;
     // @Lazy breaks the RentService <-> BlockService bean cycle (RentServiceImpl injects BlockService).

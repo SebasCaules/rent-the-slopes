@@ -215,4 +215,43 @@ public class BlockServiceImplTest {
         // 3. Assert
         Assertions.assertTrue(result.isEmpty());
     }
+
+    @Test
+    public void testFindPauseBlocksByProductWhenPausesExistReturnsPauseBlocks() {
+        // 1. Arrange
+        final Long productId = 42L;
+        final Product product = Mockito.mock(Product.class);
+        final List<Long> rentedBlockIds = List.of(10L, 11L);
+        final LocalDate firstFrom  = LocalDate.of(2026, 7, 10);
+        final LocalDate firstTo    = LocalDate.of(2026, 7, 12);
+        final LocalDate secondFrom = LocalDate.of(2026, 8, 1);
+        final LocalDate secondTo   = LocalDate.of(2026, 8, 3);
+        final Block firstPause  = new Block(20L, firstFrom, firstTo, product);
+        final Block secondPause = new Block(21L, secondFrom, secondTo, product);
+        final List<Block> expected = List.of(firstPause, secondPause);
+        Mockito.when(rentService.findRentedBlockIdsByProduct(productId)).thenReturn(rentedBlockIds);
+        Mockito.when(blockDao.findPauseBlocksByProduct(productId, rentedBlockIds)).thenReturn(expected);
+
+        // 2. Exercise
+        final List<Block> result = blockService.findPauseBlocksByProduct(productId);
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
+    }
+
+    @Test
+    public void testFindPauseBlocksByProductWhenNoPausesReturnsEmptyList() {
+        // 1. Arrange
+        final Long productId = 42L;
+        final List<Long> rentedBlockIds = Collections.emptyList();
+        Mockito.when(rentService.findRentedBlockIdsByProduct(productId)).thenReturn(rentedBlockIds);
+        Mockito.when(blockDao.findPauseBlocksByProduct(productId, rentedBlockIds))
+                .thenReturn(Collections.emptyList());
+
+        // 2. Exercise
+        final List<Block> result = blockService.findPauseBlocksByProduct(productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
 }

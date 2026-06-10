@@ -142,7 +142,6 @@ public class ReportServiceImpl implements ReportService {
     @Override
     @Transactional(readOnly = true)
     public Page<Report> findByCriteria(final ReportCriteria criteria) {
-        final int normalizedPage = criteria.getPageNumber() < 1 ? 1 : criteria.getPageNumber(); // TODO: clampear no va aca
         final ReportCriteria normalized = ReportCriteria.builder()
                 .status(criteria.getStatus())
                 .reason(criteria.getReason())
@@ -150,7 +149,7 @@ public class ReportServiceImpl implements ReportService {
                 .toDate(criteria.getToDate())
                 .productQuery(criteria.getProductQuery())
                 .reporterQuery(criteria.getReporterQuery())
-                .pageNumber(normalizedPage)
+                .pageNumber(criteria.getPageNumber())
                 .pageSize(REPORTS_PAGE_SIZE)
                 .build();
         return reportDao.findByCriteria(normalized);
@@ -159,8 +158,7 @@ public class ReportServiceImpl implements ReportService {
     @Override
     @Transactional(readOnly = true)
     public Page<Report> findByProductIdPaginated(final Long productId, final int pageNumber) {
-        final int normalizedPage = pageNumber < 1 ? 1 : pageNumber;
-        return reportDao.findByProductId(productId, normalizedPage, REPORTS_PAGE_SIZE);
+        return reportDao.findByProductId(productId, pageNumber, REPORTS_PAGE_SIZE);
     }
 
     @Override
@@ -494,8 +492,7 @@ public class ReportServiceImpl implements ReportService {
     @Override
     @Transactional(readOnly = true)
     public Page<Report> findReportsAwaitingProviderResponse(final Long providerId, final int pageNumber) {
-        final int normalizedPage = pageNumber < 1 ? 1 : pageNumber;
-        return reportDao.findAwaitingProviderResponseByProviderId(providerId, normalizedPage, REPORTS_PAGE_SIZE);
+        return reportDao.findAwaitingProviderResponseByProviderId(providerId, pageNumber, REPORTS_PAGE_SIZE);
     }
 
     @Override

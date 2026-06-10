@@ -89,8 +89,8 @@ public class ReportJpaDao implements ReportDao {
 
         final Long total = countQuery.getSingleResult();
         final long totalCount = total != null ? total : 0L;
-        // Clamp an out-of-range page to the last available page: ?page=999 renders the last page
-        // with results instead of a ghost empty page. Lower bound (page >= 1) is normalized by the service.
+        // Clamp out-of-range pages here, where the total count is computed, so the service can forward
+        // the raw requested page and trust the returned Page metadata.
         final int clampedPage = Pagination.clamp(pageNumber, totalCount, pageSize);
         if (totalCount == 0L) {
             return new Page<>(Collections.emptyList(), clampedPage, pageSize, totalCount);

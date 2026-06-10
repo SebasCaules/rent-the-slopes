@@ -2,7 +2,17 @@
 
 **Tipo:** Refactor (cross-módulo: `models` → `persistence` → `services`)
 **Slug:** `pagination-clamp-helper`
-**Estado:** propuesto
+**Estado:** ✅ implementado (fases 0-4 + convergencia total). Build verde: persistence 531, services 557.
+
+> **Resultado (2026-06-10).** Se eligió la **convergencia total**: todo método paginado del DAO
+> clampea internamente (count + clamp + fetch en una pasada, como `findByCriteria`); services y
+> controllers nunca clampean ni re-consultan. Regla documentada en `docs/pagination-and-search.md`
+> ("Where the page clamp lives — one rule") y `docs/testing.md` (escenarios 4/8 → "clamps to last page").
+> DAOs convergidos: `FavoriteJpaDao`, `ReviewJpaDao`, `ProductViewJpaDao`, `RentJpaDao` (2 dashboards),
+> `ProductJpaDao.findByProvider` (2 overloads, arregla el bug latente del Grupo D). Se eliminó el
+> doble-count de `getViewHistory` y los lower-clamp redundantes de los dashboards de Rent. Tests de
+> escenario 4/8 actualizados a "ClampsToLastPage"; tests de service de clamp/normalize borrados como
+> delegaciones redundantes (la regla la cubre el test del DAO).
 
 ---
 

@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.Pagination;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.ProductView;
 import ar.edu.itba.paw.models.User;
@@ -58,9 +59,12 @@ public class ProductViewJpaDao implements ProductViewDao {
                 .setParameter("uid", userId)
                 .getSingleResult();
         final long totalCount = total != null ? total : 0L;
+        // Clamp an out-of-range page to the last page in a single pass (same contract as findByCriteria):
+        // ?page=999 renders the last page, never an empty ghost page, and the caller never re-queries.
+        final int clampedPage = Pagination.clamp(pageNumber, totalCount, pageSize);
 
         if (totalCount == 0L) {
-            return new Page<>(Collections.emptyList(), pageNumber, pageSize, totalCount);
+            return new Page<>(Collections.emptyList(), clampedPage, pageSize, totalCount);
         }
 
         // Pattern 1+1: paginate IDs first, then hydrate with JOIN FETCH.
@@ -69,13 +73,9 @@ public class ProductViewJpaDao implements ProductViewDao {
                         "ORDER BY pv.lastViewedAt DESC, pv.id DESC",
                 Long.class)
                 .setParameter("uid", userId)
-                .setFirstResult(Math.max(0, (pageNumber - 1) * pageSize))
+                .setFirstResult((clampedPage - 1) * pageSize)
                 .setMaxResults(pageSize)
                 .getResultList();
-
-        if (ids.isEmpty()) {
-            return new Page<>(Collections.emptyList(), pageNumber, pageSize, totalCount);
-        }
 
         final List<ProductView> content = em.createQuery(
                 "SELECT pv FROM ProductView pv JOIN FETCH pv.product " +
@@ -84,7 +84,7 @@ public class ProductViewJpaDao implements ProductViewDao {
                 .setParameter("ids", ids)
                 .getResultList();
 
-        return new Page<>(content, pageNumber, pageSize, totalCount);
+        return new Page<>(content, clampedPage, pageSize, totalCount);
     }
 
     @Override

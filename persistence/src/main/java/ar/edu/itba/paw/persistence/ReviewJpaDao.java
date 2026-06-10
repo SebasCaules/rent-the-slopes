@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.Pagination;
 import ar.edu.itba.paw.models.RatingSummary;
 import ar.edu.itba.paw.models.Rent;
 import ar.edu.itba.paw.models.Review;
@@ -37,8 +38,13 @@ public class ReviewJpaDao implements ReviewDao {
                 .setParameter("productId", productId)
                 .getSingleResult();
 
-        if (total == null || total == 0L) {
-            return new Page<>(Collections.emptyList(), pageNumber, pageSize, 0L);
+        final long totalCount = total != null ? total : 0L;
+        // Clamp an out-of-range page to the last page in a single pass (same contract as findByCriteria):
+        // ?page=999 renders the last page, never an empty ghost page, and the caller never re-queries.
+        final int clampedPage = Pagination.clamp(pageNumber, totalCount, pageSize);
+
+        if (totalCount == 0L) {
+            return new Page<>(Collections.emptyList(), clampedPage, pageSize, 0L);
         }
 
         // Pattern 1+1: fetch paginated IDs first, then hydrate with JOIN FETCH.
@@ -47,13 +53,9 @@ public class ReviewJpaDao implements ReviewDao {
                 "SELECT r.id FROM Review r WHERE r.rent.product.id = :productId ORDER BY r.createdAt DESC",
                 Long.class)
                 .setParameter("productId", productId)
-                .setFirstResult((pageNumber - 1) * pageSize)
+                .setFirstResult((clampedPage - 1) * pageSize)
                 .setMaxResults(pageSize)
                 .getResultList();
-
-        if (ids.isEmpty()) {
-            return new Page<>(Collections.emptyList(), pageNumber, pageSize, total);
-        }
 
         final List<Review> content = em.createQuery(
                 "SELECT r FROM Review r JOIN FETCH r.rent rent2 JOIN FETCH rent2.renter JOIN FETCH rent2.product " +
@@ -64,7 +66,7 @@ public class ReviewJpaDao implements ReviewDao {
 
         hydrateImageIds(content);
 
-        return new Page<>(content, pageNumber, pageSize, total);
+        return new Page<>(content, clampedPage, pageSize, totalCount);
     }
 
     /**

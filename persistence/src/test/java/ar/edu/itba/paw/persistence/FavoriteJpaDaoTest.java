@@ -214,18 +214,21 @@ public class FavoriteJpaDaoTest {
     }
 
     @Test
-    public void testFindProductIdsByUserPaginatedWhenSecondPageAndTotalLessThanOrEqualToPageSizeReturnsEmptyContent() {
-        // 1. Arrange
+    public void testFindProductIdsByUserPaginatedWhenSecondPageButTotalLessThanOrEqualToPageSizeClampsToLastPage() {
+        // 1. Arrange — user 10 has exactly PAGE_SIZE favourites (products 1, 2); page 2 is out of range,
+        // so the DAO clamps to the last page (1) and returns its content instead of an empty ghost page.
         final Long userId = POPULATOR_TWO_FAV_USER_ID;
         final int pageNumber = 2;
+        final int lastPageNumber = 1;
+        final List<Long> expectedContent = List.of(POPULATOR_FAV_PRODUCT_1, POPULATOR_FAV_PRODUCT_2);
 
         // 2. Exercise
         final Page<Long> result = favoriteDao.findProductIdsByUser(userId, pageNumber, PAGE_SIZE);
 
         // 3. Assert
         Assertions.assertEquals(PAGE_SIZE, result.getTotalCount());
-        Assertions.assertTrue(result.getContent().isEmpty());
-        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(expectedContent, result.getContent());
+        Assertions.assertEquals(lastPageNumber, result.getPageNumber());
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 

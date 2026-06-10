@@ -208,17 +208,21 @@ public class ProductViewJpaDaoTest {
     }
 
     @Test
-    public void testFindByUserWhenSecondPageAndTotalLessThanOrEqualToPageSizeReturnsEmptyContent() {
-        // 1. Arrange — user 3 has exactly PAGE_SIZE views
+    public void testFindByUserWhenSecondPageButTotalLessThanOrEqualToPageSizeClampsToLastPage() {
+        // 1. Arrange — user 3 has exactly PAGE_SIZE views (products 6, 5 ordered by lastViewedAt DESC);
+        // page 2 is out of range, so the DAO clamps to the last page (1) instead of an empty ghost page.
         final int pageNumber = 2;
+        final int lastPageNumber = 1;
+        final List<Long> expectedProductIds = List.of(6L, 5L);
 
         // 2. Exercise
         final Page<ProductView> result = productViewDao.findByUser(USER_WITH_TWO_VIEWS, pageNumber, PAGE_SIZE);
 
         // 3. Assert
         Assertions.assertEquals(PAGE_SIZE, result.getTotalCount());
-        Assertions.assertTrue(result.getContent().isEmpty());
-        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(expectedProductIds,
+                result.getContent().stream().map(ProductView::getProductId).collect(Collectors.toList()));
+        Assertions.assertEquals(lastPageNumber, result.getPageNumber());
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 

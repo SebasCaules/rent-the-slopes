@@ -12,8 +12,6 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 
-import java.util.Collections;
-import java.util.List;
 import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
@@ -186,34 +184,7 @@ public class ProductViewServiceImplTest {
         Assertions.assertTrue(result.getContent().isEmpty());
     }
 
-    @Test
-    public void testGetViewHistoryWhenPageNumberIsZeroReturnsFirstPage() {
-        // 1. Arrange — page 0 must clamp to 1 before the DAO call
-        final Page<ProductView> emptyPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
-        Mockito.when(productViewDao.findByUser(Mockito.eq(VIEWER_ID), Mockito.eq(1), Mockito.anyInt())).thenReturn(emptyPage);
-
-        // 2. Exercise
-        final Page<ProductView> result = productViewService.getViewHistory(VIEWER_ID, 0);
-
-        // 3. Assert
-        Assertions.assertEquals(1, result.getPageNumber());
-    }
-
-    @Test
-    public void testGetViewHistoryWhenPageExceedsLastClampsInSingleQuery() {
-        // 1. Arrange — fewer views than a page (last page = 1); requesting page 999 must clamp to the
-        // last page and fetch it with a SINGLE findByUser call (no fetch-then-refetch).
-        Mockito.when(productViewDao.countByUser(VIEWER_ID)).thenReturn(3L);
-        final ProductView view = Mockito.mock(ProductView.class);
-        Mockito.when(view.getProduct()).thenReturn(null);
-        Mockito.when(productViewDao.findByUser(Mockito.eq(VIEWER_ID), Mockito.eq(1), Mockito.anyInt()))
-                .thenReturn(new Page<>(List.of(view), 1, 12, 3L));
-
-        // 2. Exercise
-        final Page<ProductView> result = productViewService.getViewHistory(VIEWER_ID, 999);
-
-        // 3. Assert — served the last page (1), not an empty out-of-range page
-        Assertions.assertEquals(1, result.getPageNumber());
-        Assertions.assertEquals(3L, result.getTotalCount());
-    }
+    // Page-clamping is no longer the service's job: the DAO clamps an out-of-range page and counts in the
+    // same call (see ProductViewJpaDaoTest), so the service forwards the raw page (only the null-user
+    // guard above is service logic). The former clamp/normalize service tests were removed as redundant.
 }

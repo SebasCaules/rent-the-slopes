@@ -3,6 +3,7 @@ package ar.edu.itba.paw.persistence;
 import ar.edu.itba.paw.models.Block;
 import ar.edu.itba.paw.models.Image;
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.Pagination;
 import ar.edu.itba.paw.models.PickupSpot;
 import ar.edu.itba.paw.models.Product;
 import ar.edu.itba.paw.models.Rent;
@@ -328,7 +329,11 @@ public class RentJpaDao implements RentDao {
                 .setParameter("statuses", statuses)
                 .getSingleResult();
 
-        if (total == 0) return new Page<>(Collections.emptyList(), pageNumber, pageSize, 0L);
+        // Clamp an out-of-range page to the last page in a single pass (same contract as findByCriteria):
+        // ?page=999 renders the last page, never an empty ghost page, and the caller never re-queries.
+        final int clampedPage = Pagination.clamp(pageNumber, total, pageSize);
+
+        if (total == 0) return new Page<>(Collections.emptyList(), clampedPage, pageSize, 0L);
 
         @SuppressWarnings("unchecked")
         final List<Number> rawIds = em.createNativeQuery(
@@ -336,14 +341,12 @@ public class RentJpaDao implements RentDao {
                 " ORDER BY r.id DESC")
                 .setParameter("userId", renterId)
                 .setParameter("statuses", statuses.stream().map(RentStatus::name).collect(Collectors.toList()))
-                .setFirstResult((pageNumber - 1) * pageSize)
+                .setFirstResult((clampedPage - 1) * pageSize)
                 .setMaxResults(pageSize)
                 .getResultList();
 
-        if (rawIds.isEmpty()) return new Page<>(Collections.emptyList(), pageNumber, pageSize, total);
-
         final List<Long> ids = rawIds.stream().map(Number::longValue).collect(Collectors.toList());
-        return new Page<>(fetchByIds(ids), pageNumber, pageSize, total);
+        return new Page<>(fetchByIds(ids), clampedPage, pageSize, total);
     }
 
     @Override
@@ -358,7 +361,11 @@ public class RentJpaDao implements RentDao {
                 .setParameter("statuses", statuses)
                 .getSingleResult();
 
-        if (total == 0) return new Page<>(Collections.emptyList(), pageNumber, pageSize, 0L);
+        // Clamp an out-of-range page to the last page in a single pass (same contract as findByCriteria):
+        // ?page=999 renders the last page, never an empty ghost page, and the caller never re-queries.
+        final int clampedPage = Pagination.clamp(pageNumber, total, pageSize);
+
+        if (total == 0) return new Page<>(Collections.emptyList(), clampedPage, pageSize, 0L);
 
         @SuppressWarnings("unchecked")
         final List<Number> rawIds = em.createNativeQuery(
@@ -367,14 +374,12 @@ public class RentJpaDao implements RentDao {
                 " ORDER BY r.id DESC")
                 .setParameter("userId", providerId)
                 .setParameter("statuses", statuses.stream().map(RentStatus::name).collect(Collectors.toList()))
-                .setFirstResult((pageNumber - 1) * pageSize)
+                .setFirstResult((clampedPage - 1) * pageSize)
                 .setMaxResults(pageSize)
                 .getResultList();
 
-        if (rawIds.isEmpty()) return new Page<>(Collections.emptyList(), pageNumber, pageSize, total);
-
         final List<Long> ids = rawIds.stream().map(Number::longValue).collect(Collectors.toList());
-        return new Page<>(fetchByIds(ids), pageNumber, pageSize, total);
+        return new Page<>(fetchByIds(ids), clampedPage, pageSize, total);
     }
 
     @Override

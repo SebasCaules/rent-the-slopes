@@ -1,6 +1,7 @@
 package ar.edu.itba.paw.persistence;
 
 import ar.edu.itba.paw.models.Page;
+import ar.edu.itba.paw.models.Pagination;
 import ar.edu.itba.paw.models.enums.ProductStatus;
 import org.springframework.stereotype.Repository;
 
@@ -76,9 +77,12 @@ public class FavoriteJpaDao implements FavoriteDao {
                 .setParameter("deleted", ProductStatus.DELETED)
                 .getSingleResult();
         final long totalCount = total != null ? total : 0L;
+        // Clamp an out-of-range page to the last page in a single pass (same contract as findByCriteria):
+        // ?page=999 renders the last page, never an empty ghost page, and the caller never re-queries.
+        final int clampedPage = Pagination.clamp(pageNumber, totalCount, pageSize);
 
         if (totalCount == 0L) {
-            return new Page<>(Collections.emptyList(), pageNumber, pageSize, totalCount);
+            return new Page<>(Collections.emptyList(), clampedPage, pageSize, totalCount);
         }
 
         @SuppressWarnings("unchecked")
@@ -89,15 +93,11 @@ public class FavoriteJpaDao implements FavoriteDao {
                 "ORDER BY uf.product_id ASC")
                 .setParameter("uid", userId)
                 .setParameter("deleted", ProductStatus.DELETED.name())
-                .setFirstResult(Math.max(0, (pageNumber - 1) * pageSize))
+                .setFirstResult((clampedPage - 1) * pageSize)
                 .setMaxResults(pageSize)
                 .getResultList();
 
-        if (rawIds.isEmpty()) {
-            return new Page<>(Collections.emptyList(), pageNumber, pageSize, totalCount);
-        }
-
         final List<Long> ids = rawIds.stream().map(Number::longValue).collect(Collectors.toList());
-        return new Page<>(ids, pageNumber, pageSize, totalCount);
+        return new Page<>(ids, clampedPage, pageSize, totalCount);
     }
 }

@@ -794,88 +794,11 @@ public class RentServiceImplTest {
         Assertions.assertEquals(1, result.getPageNumber());
     }
 
-    @Test
-    public void testGetRenterRentsWhenPageBelowOneNormalizesToOneReturnsFirstPage() {
-        // 1. Arrange — page=0 must be clamped to 1 before hitting the DAO
-        final Page<Rent> rentPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
-        Mockito.when(rentDao.findDashboardRentsAsRenter(Mockito.eq(42L),
-                        Mockito.any(ar.edu.itba.paw.models.enums.RentDashboardCategory.class),
-                        Mockito.any(LocalDate.class),
-                        Mockito.eq(1), Mockito.anyInt()))
-                .thenReturn(rentPage);
-
-        // 2. Exercise
-        final Page<Rent> result = rentService.getRenterDashboardRents(42L,
-                ar.edu.itba.paw.models.enums.RentDashboardCategory.ACTIVE, 0);
-
-        // 3. Assert
-        Assertions.assertEquals(1, result.getPageNumber());
-    }
-
-    @Test
-    public void testGetProviderRentsWhenPageBelowOneNormalizesToOneReturnsFirstPage() {
-        // 1. Arrange — page=-5 must be clamped to 1 before hitting the DAO
-        final Page<Rent> rentPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
-        Mockito.when(rentDao.findDashboardRentsAsProvider(Mockito.eq(55L),
-                        Mockito.any(ar.edu.itba.paw.models.enums.RentDashboardCategory.class),
-                        Mockito.any(LocalDate.class),
-                        Mockito.eq(1), Mockito.anyInt()))
-                .thenReturn(rentPage);
-
-        // 2. Exercise
-        final Page<Rent> result = rentService.getProviderDashboardRents(55L,
-                ar.edu.itba.paw.models.enums.RentDashboardCategory.ACTIVE, -5);
-
-        // 3. Assert
-        Assertions.assertEquals(1, result.getPageNumber());
-    }
-
-    @Test
-    public void testBuildRenterDashboardViewWhenPageBeyondLastClampsToLastPage() {
-        // 1. Arrange — ACTIVE has 25 rents and the dashboard page size is 12, so the last page is 3.
-        // An out-of-range page (999) must be clamped to 3 (the per-category count is already in hand,
-        // so the clamp needs no extra query). The DAO is stubbed for the clamped page only.
-        final java.util.Map<ar.edu.itba.paw.models.enums.RentDashboardCategory, Long> counts =
-                java.util.Map.of(ar.edu.itba.paw.models.enums.RentDashboardCategory.ACTIVE, 25L);
-        Mockito.when(rentDao.countDashboardCategoriesForRenter(Mockito.eq(42L), Mockito.any(LocalDate.class)))
-                .thenReturn(counts);
-        final int lastPage = 3;
-        final Page<Rent> lastPageContent = new Page<>(Collections.emptyList(), lastPage, 12, 25L);
-        Mockito.when(rentDao.findDashboardRentsAsRenter(Mockito.eq(42L),
-                        Mockito.eq(ar.edu.itba.paw.models.enums.RentDashboardCategory.ACTIVE),
-                        Mockito.any(LocalDate.class), Mockito.eq(lastPage), Mockito.anyInt()))
-                .thenReturn(lastPageContent);
-
-        // 2. Exercise — request a page far beyond the last
-        final ar.edu.itba.paw.services.dto.RentDashboardView result = rentService.buildRenterDashboardView(
-                42L, ar.edu.itba.paw.models.enums.RentDashboardCategory.ACTIVE, 999);
-
-        // 3. Assert — the view is built for the clamped last page, not the empty out-of-range page
-        Assertions.assertEquals(lastPage, result.getPage().getPageNumber());
-    }
-
-    @Test
-    public void testBuildProviderDashboardViewWhenPageBeyondLastClampsToLastPage() {
-        // 1. Arrange — ACTIVE has 25 rents and the dashboard page size is 12, so the last page is 3.
-        // An out-of-range page (999) must be clamped to 3 with no extra query.
-        final java.util.Map<ar.edu.itba.paw.models.enums.RentDashboardCategory, Long> counts =
-                java.util.Map.of(ar.edu.itba.paw.models.enums.RentDashboardCategory.ACTIVE, 25L);
-        Mockito.when(rentDao.countDashboardCategoriesForProvider(Mockito.eq(55L), Mockito.any(LocalDate.class)))
-                .thenReturn(counts);
-        final int lastPage = 3;
-        final Page<Rent> lastPageContent = new Page<>(Collections.emptyList(), lastPage, 12, 25L);
-        Mockito.when(rentDao.findDashboardRentsAsProvider(Mockito.eq(55L),
-                        Mockito.eq(ar.edu.itba.paw.models.enums.RentDashboardCategory.ACTIVE),
-                        Mockito.any(LocalDate.class), Mockito.eq(lastPage), Mockito.anyInt()))
-                .thenReturn(lastPageContent);
-
-        // 2. Exercise — request a page far beyond the last
-        final ar.edu.itba.paw.services.dto.RentDashboardView result = rentService.buildProviderDashboardView(
-                55L, ar.edu.itba.paw.models.enums.RentDashboardCategory.ACTIVE, 999);
-
-        // 3. Assert — the view is built for the clamped last page, not the empty out-of-range page
-        Assertions.assertEquals(lastPage, result.getPage().getPageNumber());
-    }
+    // Page-clamping/normalization is no longer the service's job: the dashboard DAO clamps an out-of-range
+    // page to [1, lastPage] in a single query (it counts the category total anyway — see RentJpaDaoTest),
+    // so the service forwards the raw page. The former clamp/normalize service tests were removed as
+    // redundant delegations. The category-count map (dashboard badges) is asserted by the reviewable-ids
+    // dashboard-view tests further below.
 
     // ===== respondToRent =====
 

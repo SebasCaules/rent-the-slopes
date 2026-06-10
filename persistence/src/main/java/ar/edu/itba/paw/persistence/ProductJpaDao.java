@@ -155,12 +155,14 @@ public class ProductJpaDao implements ProductDao {
 
     @Override
     public Page<Product> findByProvider(final Long providerId, final int pageNumber, final int pageSize) {
-        final Long total = em.createQuery(
+        final long total = em.createQuery(
                 "SELECT COUNT(p) FROM Product p WHERE p.provider.id = :pid AND p.status != :deleted",
                 Long.class)
                 .setParameter("pid", providerId)
                 .setParameter("deleted", ProductStatus.DELETED)
                 .getSingleResult();
+        // Clamp an out-of-range page to the last page in a single pass (same contract as findByCriteria).
+        final int clampedPage = Pagination.clamp(pageNumber, total, pageSize);
 
         @SuppressWarnings("unchecked")
         final List<Number> ids = em.createNativeQuery(
@@ -168,11 +170,11 @@ public class ProductJpaDao implements ProductDao {
                 " WHERE p.provider_id = :pid AND p.status != :deleted ORDER BY p.id ASC")
                 .setParameter("pid", providerId)
                 .setParameter("deleted", ProductStatus.DELETED.name())
-                .setFirstResult((pageNumber - 1) * pageSize)
+                .setFirstResult((clampedPage - 1) * pageSize)
                 .setMaxResults(pageSize)
                 .getResultList();
 
-        return new Page<>(findByIdsOrdered(toIds(ids)), pageNumber, pageSize, total);
+        return new Page<>(findByIdsOrdered(toIds(ids)), clampedPage, pageSize, total);
     }
 
     @Override
@@ -200,15 +202,17 @@ public class ProductJpaDao implements ProductDao {
                 "SELECT COUNT(p) FROM Product p" + where, Long.class);
         applyProviderParams(countQuery, providerId, statuses, categories, hasQuery, escapedQuery);
         final long total = countQuery.getSingleResult();
+        // Clamp an out-of-range page to the last page in a single pass (same contract as findByCriteria).
+        final int clampedPage = Pagination.clamp(pageNumber, total, pageSize);
 
         final javax.persistence.TypedQuery<Long> idsQuery = em.createQuery(
                 "SELECT p.id FROM Product p" + where + " ORDER BY p.id ASC", Long.class);
         applyProviderParams(idsQuery, providerId, statuses, categories, hasQuery, escapedQuery);
-        idsQuery.setFirstResult((pageNumber - 1) * pageSize);
+        idsQuery.setFirstResult((clampedPage - 1) * pageSize);
         idsQuery.setMaxResults(pageSize);
         final List<Long> ids = idsQuery.getResultList();
 
-        return new Page<>(findByIdsOrdered(ids), pageNumber, pageSize, total);
+        return new Page<>(findByIdsOrdered(ids), clampedPage, pageSize, total);
     }
 
     private static void applyProviderParams(final javax.persistence.TypedQuery<?> q,

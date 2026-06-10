@@ -62,6 +62,7 @@ public class ProductJpaDaoTest {
     // Provider 11 owns only product 28, which is DELETED → no non-deleted publications.
     private static final Long PROVIDER_WITH_ONLY_DELETED_ID = 11L;
     private static final Long POPULATOR_PROVIDER_WITH_SINGLE_PRODUCT_ID = 4L;
+    private static final Long POPULATOR_PROVIDER_WITH_SINGLE_PRODUCT_PRODUCT_ID = 16L;
     private static final Long POPULATOR_ACTIVE_PRODUCT_ID = 1L;
     private static final Long POPULATOR_ACTIVE_PRODUCT_ID_2 = 2L;
     private static final Long POPULATOR_PAUSED_PRODUCT_ID = 14L;
@@ -488,17 +489,19 @@ public class ProductJpaDaoTest {
     }
 
     @Test
-    public void testFindByProviderPaginatedWhenSecondPageWithAtMostPageSizeMatchesReturnsEmptyPage() {
-        // 1. Arrange
+    public void testFindByProviderPaginatedWhenSecondPageButAtMostPageSizeMatchesClampsToLastPage() {
+        // 1. Arrange — provider 4 owns one non-deleted product (id 16); page 2 is out of range, so the
+        // DAO clamps to the last page (1) and returns its content instead of an empty ghost page.
         final Long userId = POPULATOR_PROVIDER_WITH_SINGLE_PRODUCT_ID;
         final int pageNumber = 2;
-        final List<Long> expectedProductIds = List.of();
+        final int lastPageNumber = 1;
+        final List<Long> expectedProductIds = List.of(POPULATOR_PROVIDER_WITH_SINGLE_PRODUCT_PRODUCT_ID);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByProvider(userId, pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(lastPageNumber, result.getPageNumber());
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
         Assertions.assertEquals(PROVIDER_WITH_SINGLE_PRODUCT_NON_DELETED_PRODUCTS, result.getTotalCount());
         Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
@@ -574,18 +577,20 @@ public class ProductJpaDaoTest {
     }
 
     @Test
-    public void testFindByProviderFilteredWhenSecondPageNoFiltersWithAtMostPageSizeMatchesReturnsEmptyPage() {
-        // 1. Arrange — provider 4 owns exactly one non-deleted product (id 16); page 2 is empty.
+    public void testFindByProviderFilteredWhenSecondPageNoFiltersButAtMostPageSizeMatchesClampsToLastPage() {
+        // 1. Arrange — provider 4 owns exactly one non-deleted product (id 16); page 2 is out of range, so
+        // the DAO clamps to the last page (1) and returns its content instead of an empty ghost page.
         final Long userId = POPULATOR_PROVIDER_WITH_SINGLE_PRODUCT_ID;
         final int pageNumber = 2;
-        final List<Long> expectedProductIds = List.of();
+        final int lastPageNumber = 1;
+        final List<Long> expectedProductIds = List.of(POPULATOR_PROVIDER_WITH_SINGLE_PRODUCT_PRODUCT_ID);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByProvider(userId,
                 Collections.emptyList(), Collections.emptyList(), null, pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(lastPageNumber, result.getPageNumber());
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
         Assertions.assertEquals(PROVIDER_WITH_SINGLE_PRODUCT_NON_DELETED_PRODUCTS, result.getTotalCount());
         Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());
@@ -652,11 +657,13 @@ public class ProductJpaDaoTest {
     }
 
     @Test
-    public void testFindByProviderFilteredWhenSecondPageWithFiltersWithAtMostPageSizeMatchesReturnsEmptyPage() {
-        // 1. Arrange — PAUSED JACKETs for provider 1: only product 14 → 1 match → page 2 is empty.
+    public void testFindByProviderFilteredWhenSecondPageWithFiltersButAtMostPageSizeMatchesClampsToLastPage() {
+        // 1. Arrange — PAUSED JACKETs for provider 1: only product 14 → 1 match. Page 2 is out of range,
+        // so the DAO clamps to the last page (1) and returns its content instead of an empty ghost page.
         final Long userId = POPULATOR_PROVIDER_ID;
         final int pageNumber = 2;
-        final List<Long> expectedProductIds = List.of();
+        final int lastPageNumber = 1;
+        final List<Long> expectedProductIds = List.of(POPULATOR_PAUSED_PRODUCT_ID);
         final long expectedTotal = 1L;
 
         // 2. Exercise
@@ -665,7 +672,7 @@ public class ProductJpaDaoTest {
                 pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(lastPageNumber, result.getPageNumber());
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
         Assertions.assertEquals(expectedTotal, result.getTotalCount());
         Assertions.assertEquals(expectedProductIds, result.getContent().stream().map(Product::getId).toList());

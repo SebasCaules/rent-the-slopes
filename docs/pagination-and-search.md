@@ -138,6 +138,29 @@ When the service returns a `Page<T>` with `pageNumber`, `pageSize`, `totalCount`
 - `totalPages` to render the page list
 - `pageSize` if the user can change it (otherwise it's a constant)
 
+### Where the page clamp lives — one rule
+
+The page clamp (`page < 1 → 1`, `page > lastPage → lastPage`) and the `ceil(totalCount / pageSize)`
+formula have a single home. The rule:
+
+> **The clamp lives wherever the `totalCount` is computed, and it runs exactly once.**
+
+In practice every paginated **DAO** method computes its own `COUNT` and then fetches the page, so the
+DAO clamps internally — count → clamp → fetch in one pass, returning a fully-correct `Page` whose
+`getPageNumber()` is the clamped value. `ProductJpaDao.findByCriteria` is the canonical shape; all
+paginated DAOs follow it. Consequences:
+
+- An out-of-range page (`?page=999`) returns the **last page** with content, never an empty ghost page.
+- The **service never clamps and never re-queries** for pagination — it forwards the raw `pageNumber` and
+  trusts the clamped `Page`. (A service computes a separate `COUNT` only when it needs that number for
+  something *other* than clamping — e.g. the per-category dashboard badge counts — never to clamp.)
+- The **controller never clamps** either; `@RequestParam` validation only stops a `500` (non-numeric →
+  fall back to a default), the DAO does the range clamp.
+
+The shared maths lives in `ar.edu.itba.paw.models.Pagination` (`lastPage` / `clamp`) — a non-instantiable
+utility reused by every DAO and by `Page.getTotalPages()`, so the formula is never duplicated. Never
+re-implement `Math.min(Math.max(...))` or `ceil(total/size)` inline.
+
 ### Anti-patterns flagged by the cátedra
 
 - `pag=-1` returns 500 (no clamp).

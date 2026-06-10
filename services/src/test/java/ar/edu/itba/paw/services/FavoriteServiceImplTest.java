@@ -107,57 +107,9 @@ public class FavoriteServiceImplTest {
         Assertions.assertEquals(2L, result.getTotalCount());
     }
 
-    @Test
-    public void testGetFavoritesWhenPageBeyondLastClampsToLastPage() {
-        // 1. Arrange — requesting page 5 of a single-page result (totalCount 2, size 12 -> 1 page) must
-        // refetch the last page instead of returning an empty page (H-18 upper clamp).
-        final List<Long> ids = List.of(10L, 11L);
-        final Page<Long> beyondLast = new Page<>(Collections.emptyList(), 5, 12, 2L);
-        final Page<Long> lastPage = new Page<>(ids, 1, 12, 2L);
-        final List<Product> pubs = List.of(Mockito.mock(Product.class), Mockito.mock(Product.class));
-        Mockito.when(favoriteDao.findProductIdsByUser(Mockito.anyLong(), Mockito.eq(5), Mockito.anyInt()))
-                .thenReturn(beyondLast);
-        Mockito.when(favoriteDao.findProductIdsByUser(Mockito.anyLong(), Mockito.eq(1), Mockito.anyInt()))
-                .thenReturn(lastPage);
-        Mockito.when(productService.findByIdsOrdered(ids)).thenReturn(pubs);
-
-        // 2. Exercise
-        final Page<Product> result = favoriteService.getFavorites(1L, 5);
-
-        // 3. Assert
-        Assertions.assertEquals(1, result.getPageNumber());
-        Assertions.assertEquals(2, result.getContent().size());
-        Assertions.assertEquals(2L, result.getTotalCount());
-    }
-
-    @Test
-    public void testGetFavoritesWhenPageNormalizedReturnsFirstPage() {
-        // 1. Arrange — page 0 must be treated as page 1; the eq(1) on the DAO call confirms
-        // the service clamps the page argument before delegating, not just the returned metadata
-        final Page<Long> emptyPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
-        Mockito.when(favoriteDao.findProductIdsByUser(Mockito.anyLong(), Mockito.eq(1), Mockito.anyInt()))
-                .thenReturn(emptyPage);
-
-        // 2. Exercise
-        final Page<Product> result = favoriteService.getFavorites(1L, 0);
-
-        // 3. Assert
-        Assertions.assertEquals(1, result.getPageNumber());
-    }
-
-    @Test
-    public void testGetFavoritesWhenNegativePageNormalizedToOneReturnsFirstPage() {
-        // 1. Arrange — negative page input must clamp to 1
-        final Page<Long> emptyPage = new Page<>(Collections.emptyList(), 1, 12, 0L);
-        Mockito.when(favoriteDao.findProductIdsByUser(Mockito.anyLong(), Mockito.eq(1), Mockito.anyInt()))
-                .thenReturn(emptyPage);
-
-        // 2. Exercise
-        final Page<Product> result = favoriteService.getFavorites(1L, -7);
-
-        // 3. Assert
-        Assertions.assertEquals(1, result.getPageNumber());
-    }
+    // Page-clamping/normalization is no longer the service's job: the DAO clamps an out-of-range page in
+    // a single query (see FavoriteJpaDaoTest), so the service forwards the raw page and the former
+    // upper-clamp/normalize service tests were removed as redundant delegations.
 
     // --- findFavoriteStatus ---
 

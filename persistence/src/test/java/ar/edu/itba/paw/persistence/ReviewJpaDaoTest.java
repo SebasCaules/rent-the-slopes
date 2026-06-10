@@ -47,6 +47,7 @@ public class ReviewJpaDaoTest {
     private static final Long POPULATOR_REVIEW_ID_1 = 1L;
     private static final Long POPULATOR_REVIEW_ID_2 = 2L;
     private static final Long POPULATOR_REVIEW_ID_3 = 3L;
+    private static final Long POPULATOR_REVIEW_ID_4 = 4L;
     private static final Long POPULATOR_REVIEWER_ID = 2L;
     private static final Long POPULATOR_RENTER_B_ID = 3L;
     private static final Long POPULATOR_USER_WITHOUT_TARGET_RENT_ID = 10L;
@@ -146,21 +147,23 @@ public class ReviewJpaDaoTest {
     }
 
     @Test
-    public void testFindByProductIdWhenSecondPageHasMatchesButTotalLessThanOrEqualToPageSizeReturnsEmptyContent() {
-        // 1. Arrange
+    public void testFindByProductIdWhenSecondPageButTotalLessThanOrEqualToPageSizeClampsToLastPage() {
+        // 1. Arrange — product 15 has a single review (id 4); page 2 is out of range, so the DAO clamps
+        // to the last page (1) and returns its content instead of an empty ghost page.
         final Long productId = POPULATOR_ALREADY_REVIEWED_PRODUCT_ID;
         final int pageNumber = 2;
-        final List<Long> expectedReviewIds = List.of();
+        final int lastPageNumber = 1;
+        final List<Long> expectedReviewIds = List.of(POPULATOR_REVIEW_ID_4);
 
         // 2. Exercise
         final Page<Review> result = reviewDao.findByProductId(productId, pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(lastPageNumber, result.getPageNumber());
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
         Assertions.assertEquals(1L, result.getTotalCount());
         Assertions.assertEquals(expectedReviewIds, result.getContent().stream().map(Review::getId).toList());
-        Assertions.assertTrue(result.hasPreviousPage());
+        Assertions.assertFalse(result.hasPreviousPage());
     }
 
     @Test

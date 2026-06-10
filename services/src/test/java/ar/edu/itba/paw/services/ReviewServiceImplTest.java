@@ -98,39 +98,9 @@ public class ReviewServiceImplTest {
         Assertions.assertEquals(2, result.getContent().size());
     }
 
-    @Test
-    public void testGetReviewsByProductNormalizesPageBelowOneReturnsFirstPage() {
-        // 1. Arrange
-        final Page<Review> emptyPage = new Page<>(Collections.emptyList(), 1, 5, 0L);
-        Mockito.when(reviewDao.findByProductId(Mockito.anyLong(), Mockito.eq(1), Mockito.anyInt()))
-                .thenReturn(emptyPage);
-
-        // 2. Exercise
-        final Page<Review> result = reviewService.getReviewsByProduct(1L, 0);
-
-        // 3. Assert
-        Assertions.assertEquals(1, result.getPageNumber());
-    }
-
-    @Test
-    public void testGetReviewsByProductWhenPageBeyondLastClampsToLastPage() {
-        // 1. Arrange — requesting page 9 of a single-page result (totalCount 2, size 5 -> 1 page) must
-        // refetch the last page instead of returning an empty page (H-20 upper clamp).
-        final List<Review> reviews = List.of(buildReview(4), buildReview(5));
-        final Page<Review> beyondLast = new Page<>(Collections.emptyList(), 9, 5, 2L);
-        final Page<Review> lastPage = new Page<>(reviews, 1, 5, 2L);
-        Mockito.when(reviewDao.findByProductId(Mockito.anyLong(), Mockito.eq(9), Mockito.anyInt()))
-                .thenReturn(beyondLast);
-        Mockito.when(reviewDao.findByProductId(Mockito.anyLong(), Mockito.eq(1), Mockito.anyInt()))
-                .thenReturn(lastPage);
-
-        // 2. Exercise
-        final Page<Review> result = reviewService.getReviewsByProduct(10L, 9);
-
-        // 3. Assert
-        Assertions.assertEquals(1, result.getPageNumber());
-        Assertions.assertEquals(2, result.getContent().size());
-    }
+    // Page-clamping/normalization is no longer the service's job: the DAO clamps an out-of-range page in
+    // a single query (see ReviewJpaDaoTest), so the service forwards the raw page and the former
+    // upper-clamp/normalize service tests were removed as redundant delegations.
 
     @Test
     public void testCreateReviewWhenStatusReturnedReturnsReview() {

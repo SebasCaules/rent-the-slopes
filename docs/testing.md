@@ -79,16 +79,23 @@ Same three-step comment structure:
 #### Pagination Tests
 
 - To keep pagination tests simple and avoid inflating `populator.sql`, use `private static final int PAGE_SIZE = 2;` in pagination tests.
+- Every paginated DAO method **clamps an out-of-range page to `[1, lastPage]` in a single query** (it
+  already has the `COUNT`, so it fixes the offset before the ids query — see `ProductJpaDao.findByCriteria`
+  as the canonical shape, and the `Pagination` helper in `models`). A page past the end therefore returns
+  the **last page** with its content, never an empty ghost page, and the service never re-queries. The
+  clamp lives in exactly one place per query: whoever owns the `totalCount`. For a single-method paginated
+  DAO that is the DAO; a service only clamps when it is the one that computed the count for another reason
+  (it does not, today — every paginated DAO clamps internally). See `docs/pagination-and-search.md`.
 - For each paginated DAO method, cover these 8 scenarios:
   1. First page, no filters, no matches: returns empty content.
   2. First page, no filters, with matches: returns matching content.
   3. Second page, no filters, with matches and total matches greater than `PAGE_SIZE`: returns remaining content.
-  4. Second page, no filters, with matches but total matches less than or equal to `PAGE_SIZE`: returns empty content.
+  4. Second page, no filters, with matches but total matches less than or equal to `PAGE_SIZE` (out of range): **clamps to the last page** and returns its content (not empty).
   5. First page, with filters, no matches: returns empty content.
   6. First page, with filters, with matches: returns matching content.
   7. Second page, with filters, with matches and total filtered matches greater than `PAGE_SIZE`: returns remaining filtered content.
-  8. Second page, with filters, with matches but total filtered matches less than or equal to `PAGE_SIZE`: returns empty content.
-- In every pagination scenario, assert all pagination metadata (`pageNumber`, `pageSize`, `totalCount`) and exact ordered content IDs.
+  8. Second page, with filters, with matches but total filtered matches less than or equal to `PAGE_SIZE` (out of range): **clamps to the last page** and returns its content (not empty).
+- In every pagination scenario, assert all pagination metadata (`pageNumber`, `pageSize`, `totalCount`) and exact ordered content IDs. For the clamp scenarios (4 and 8) the asserted `pageNumber` is the **clamped last page**, not the requested out-of-range page.
 
 #### Read Operations (find, get, search, etc.)
 

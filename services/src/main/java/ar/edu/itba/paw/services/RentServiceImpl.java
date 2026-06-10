@@ -564,16 +564,18 @@ public class RentServiceImpl implements RentService{
     @Transactional(readOnly = true)
     public Page<Rent> getRenterDashboardRents(final Long renterId, final RentDashboardCategory category,
                                               final int pageNumber) {
-        final int page = pageNumber >= 1 ? pageNumber : 1;
-        return rentDao.findDashboardRentsAsRenter(renterId, category, LocalDate.now(), page, DASHBOARD_PAGE_SIZE);
+        // The DAO clamps an out-of-range page to [1, lastPage] in a single query, so the service forwards
+        // the raw page and trusts the clamped Page it returns.
+        return rentDao.findDashboardRentsAsRenter(renterId, category, LocalDate.now(), pageNumber, DASHBOARD_PAGE_SIZE);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Rent> getProviderDashboardRents(final Long providerId, final RentDashboardCategory category,
                                                 final int pageNumber) {
-        final int page = pageNumber >= 1 ? pageNumber : 1;
-        return rentDao.findDashboardRentsAsProvider(providerId, category, LocalDate.now(), page, DASHBOARD_PAGE_SIZE);
+        // The DAO clamps an out-of-range page to [1, lastPage] in a single query, so the service forwards
+        // the raw page and trusts the clamped Page it returns.
+        return rentDao.findDashboardRentsAsProvider(providerId, category, LocalDate.now(), pageNumber, DASHBOARD_PAGE_SIZE);
     }
 
     @Override
@@ -647,9 +649,10 @@ public class RentServiceImpl implements RentService{
     public RentDashboardView buildRenterDashboardView(final Long renterId,
                                                        final RentDashboardCategory category,
                                                        final int pageNumber) {
+        // The category counts feed the dashboard badges. The page clamp lives in the DAO (it counts the
+        // category total anyway), so the service passes the raw page and trusts the clamped Page it gets.
         final Map<RentDashboardCategory, Long> counts = getDashboardCountsAsRenter(renterId);
-        final int clampedPage = clampPageToLast(pageNumber, counts.getOrDefault(category, 0L));
-        final Page<Rent> page = getRenterDashboardRents(renterId, category, clampedPage);
+        final Page<Rent> page = getRenterDashboardRents(renterId, category, pageNumber);
         final List<RentData> rents = assembleAsRenter(page.getContent());
         final Set<Long> reviewableRentIds = reviewService.findReviewableRentIds(renterId, rents);
         return buildDashboardView(category, page, rents, counts, reviewableRentIds);
@@ -660,24 +663,14 @@ public class RentServiceImpl implements RentService{
     public RentDashboardView buildProviderDashboardView(final Long providerId,
                                                          final RentDashboardCategory category,
                                                          final int pageNumber) {
+        // The category counts feed the dashboard badges. The page clamp lives in the DAO (it counts the
+        // category total anyway), so the service passes the raw page and trusts the clamped Page it gets.
         final Map<RentDashboardCategory, Long> counts = getDashboardCountsAsProvider(providerId);
-        final int clampedPage = clampPageToLast(pageNumber, counts.getOrDefault(category, 0L));
-        final Page<Rent> page = getProviderDashboardRents(providerId, category, clampedPage);
+        final Page<Rent> page = getProviderDashboardRents(providerId, category, pageNumber);
         final List<RentData> rents = assembleAsProvider(page.getContent());
         return buildDashboardView(category, page, rents, counts, Collections.emptySet());
     }
 
-    /**
-     * Clamps a requested dashboard page into {@code [1, lastPage]}. The per-category total is already in
-     * hand (the dashboard view fetches the category counts before the page), so an out-of-range page
-     * (e.g. {@code ?page=999}) renders the last page with results instead of an empty ghost page — with
-     * no extra count query. Mirrors the single-query clamp of {@code ProductViewServiceImpl.getViewHistory}.
-     */
-    private static int clampPageToLast(final int requestedPage, final long totalCount) {
-        final int lastPage = totalCount == 0L
-                ? 1 : (int) Math.ceil((double) totalCount / DASHBOARD_PAGE_SIZE);
-        return Math.min(Math.max(requestedPage, 1), lastPage);
-    }
 
     private static final DateTimeFormatter MANAGE_DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 

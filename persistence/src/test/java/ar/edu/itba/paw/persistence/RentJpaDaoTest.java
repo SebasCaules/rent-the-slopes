@@ -1412,20 +1412,23 @@ public class RentJpaDaoTest {
     }
 
     @Test
-    public void testFindDashboardRentsAsRenterWhenFinishedSecondPageReturnsEmptyContent() {
-        // 1. Arrange — renter 4 FINISHED total 2 <= PAGE_SIZE → second page is empty.
+    public void testFindDashboardRentsAsRenterWhenFinishedSecondPageButAtMostPageSizeClampsToLastPage() {
+        // 1. Arrange — renter 4 FINISHED total 2 = PAGE_SIZE (rents {30,13}); page 2 is out of range, so
+        // the DAO clamps to the last page (1) and returns its content instead of an empty ghost page.
         final Long renterId = DASHBOARD_RENTER_ID;
         final int pageNumber = 2;
+        final int lastPageNumber = 1;
         final long totalCount = 2L;
+        final List<Long> expectedRentIds = List.of(30L, 13L);
 
         // 2. Exercise
         final Page<Rent> result = rentDao.findDashboardRentsAsRenter(
                 renterId, RentDashboardCategory.FINISHED, DASHBOARD_TODAY_REF, pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(expectedRentIds, result.getContent().stream().map(Rent::getId).toList());
         Assertions.assertEquals(totalCount, result.getTotalCount());
-        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(lastPageNumber, result.getPageNumber());
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 
@@ -1565,20 +1568,23 @@ public class RentJpaDaoTest {
     }
 
     @Test
-    public void testFindDashboardRentsAsProviderWhenActiveSecondPageReturnsEmptyContent() {
-        // 1. Arrange — provider 11 ACTIVE total 2 <= PAGE_SIZE → second page is empty.
+    public void testFindDashboardRentsAsProviderWhenActiveSecondPageButAtMostPageSizeClampsToLastPage() {
+        // 1. Arrange — provider 11 ACTIVE total 2 = PAGE_SIZE (rents {17,16}); page 2 is out of range, so
+        // the DAO clamps to the last page (1) and returns its content instead of an empty ghost page.
         final Long providerId = POPULATOR_PROVIDER_TWO_RENTS_ID;
         final int pageNumber = 2;
+        final int lastPageNumber = 1;
         final long totalCount = 2L;
+        final List<Long> expectedRentIds = List.of(17L, 16L);
 
         // 2. Exercise
         final Page<Rent> result = rentDao.findDashboardRentsAsProvider(
                 providerId, RentDashboardCategory.ACTIVE, DASHBOARD_TODAY_REF, pageNumber, PAGE_SIZE);
 
         // 3. Assert
-        Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(expectedRentIds, result.getContent().stream().map(Rent::getId).toList());
         Assertions.assertEquals(totalCount, result.getTotalCount());
-        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(lastPageNumber, result.getPageNumber());
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 

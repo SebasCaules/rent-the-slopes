@@ -101,14 +101,9 @@ public class ProductViewServiceImpl implements ProductViewService {
         if (userId == null) {
             return new Page<>(Collections.emptyList(), 1, HISTORY_PAGE_SIZE, 0L);
         }
-        // Clamp the requested page into [1, lastPage] BEFORE fetching content, so an out-of-range page
-        // (e.g. ?page=999) is served with a single paginated query. The controller used to fetch an
-        // empty page and then re-query the last page (two round-trips) — that double query is the fix.
-        final long totalCount = productViewDao.countByUser(userId);
-        final int lastPage = totalCount == 0L
-                ? 1 : (int) Math.ceil((double) totalCount / HISTORY_PAGE_SIZE);
-        final int page = Math.min(Math.max(pageNumber, 1), lastPage);
-        final Page<ProductView> result = productViewDao.findByUser(userId, page, HISTORY_PAGE_SIZE);
+        // The DAO clamps an out-of-range page (e.g. ?page=999) to the last page and counts in the same
+        // call, so the service no longer counts separately nor re-queries — one paginated query total.
+        final Page<ProductView> result = productViewDao.findByUser(userId, pageNumber, HISTORY_PAGE_SIZE);
         if (result.getContent().isEmpty()) {
             return result;
         }

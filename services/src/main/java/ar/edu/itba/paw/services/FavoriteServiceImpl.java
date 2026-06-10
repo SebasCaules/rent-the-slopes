@@ -73,14 +73,9 @@ public class FavoriteServiceImpl implements FavoriteService {
     @Transactional(readOnly = true)
     @Override
     public Page<Product> getFavorites(final Long userId, final int pageNumber) {
-        final int page = pageNumber >= 1 ? pageNumber : 1;
-        Page<Long> idPage = favoriteDao.findProductIdsByUser(userId, page, FAVORITES_PAGE_SIZE);
-        // H-18: upper clamp — a page past the end refetches the last page instead of returning an empty
-        // page (cátedra rule: clamp, don't show an empty page N of a now-shorter list).
-        final int totalPages = idPage.getTotalPages();
-        if (page > totalPages && idPage.getTotalCount() > 0) {
-            idPage = favoriteDao.findProductIdsByUser(userId, totalPages, FAVORITES_PAGE_SIZE);
-        }
+        // The DAO clamps an out-of-range page to [1, lastPage] in a single query (cátedra rule: clamp,
+        // don't show an empty page N of a now-shorter list), so the service neither clamps nor re-fetches.
+        final Page<Long> idPage = favoriteDao.findProductIdsByUser(userId, pageNumber, FAVORITES_PAGE_SIZE);
         if (idPage.getContent().isEmpty()) {
             return new Page<>(Collections.emptyList(), idPage.getPageNumber(), idPage.getPageSize(), idPage.getTotalCount());
         }

@@ -31,6 +31,7 @@ import ar.edu.itba.paw.services.dto.RentPriceResult;
 import ar.edu.itba.paw.services.dto.SpecialPriceDto;
 import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
+import ar.edu.itba.paw.services.exceptions.ForbiddenException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -1623,6 +1624,21 @@ public class ProductServiceImplTest {
         // 3. Assert
         Assertions.assertThrows(
                 ar.edu.itba.paw.services.exceptions.ConflictException.class, exercise);
+    }
+
+    @Test
+    public void testAdminStartReviewWhenActorIsProviderThrowsForbidden() {
+        // 1. Arrange — conflict of interest: the acting admin is the product's own provider.
+        // Defense in depth behind the @PreAuthorize gate on AdminController.startReview.
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);   // provider = PROVIDER_ID
+        Mockito.when(reportService.findById(REPORT_ID)).thenReturn(Optional.of(buildReport(shell)));
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
+
+        // 2. Exercise — actor id equals the provider id.
+        final Executable exercise = () -> productService.adminStartReview(PROVIDER_ID, REPORT_ID);
+
+        // 3. Assert
+        Assertions.assertThrows(ForbiddenException.class, exercise);
     }
 
     @Test

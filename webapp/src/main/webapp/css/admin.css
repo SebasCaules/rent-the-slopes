@@ -4373,6 +4373,18 @@ a.admin-status-badge {
   color: var(--color-text-subtle);
 }
 
+/* ---- --conflict: BLOCKED tone (admin is the provider of the reported product) ---- */
+.report-hero--conflict {
+  border-left-color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger-soft) 50%, var(--color-surface));
+  border-color: var(--color-danger-border);
+}
+.report-hero--conflict .report-hero__icon {
+  background: color-mix(in srgb, var(--color-danger) 16%, transparent);
+  color: var(--color-danger);
+  border-color: color-mix(in srgb, var(--color-danger) 35%, transparent);
+}
+
 /* ---------------- Resolve emphasis (modifier on .admin-report-section) ----------------
    The "Resolver este reporte" panel is the page's primary closing action,
    so it gets a subtle accent left border + a faint accent-tinted header and

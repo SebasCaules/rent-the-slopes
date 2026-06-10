@@ -56,6 +56,28 @@ public class CatalogController {
     private static final String DEFAULT_ORDER_BY_SLUG  = CatalogOrderBy.TITLE.getSlug();
     private static final String DEFAULT_DIRECTION_SLUG = OrderDirection.ASC.getSlug();
 
+    private static final Map<String, String> SORT_OPTIONS_NO_RANGE  = buildSortOptionsMap(false);
+    private static final Map<String, String> SORT_OPTIONS_WITH_RANGE = buildSortOptionsMap(true);
+
+    private static Map<String, String> buildSortOptionsMap(final boolean hasDateRange) {
+        final Map<String, String> opts = new LinkedHashMap<>();
+        opts.put("title-asc",      "catalog.sort.title.asc");
+        opts.put("title-desc",     "catalog.sort.title.desc");
+        opts.put("condition-asc",  "catalog.sort.condition.asc");
+        opts.put("condition-desc", "catalog.sort.condition.desc");
+        if (CatalogOrderBy.PRICE.isApplicableWithDateRange(hasDateRange)) {
+            opts.put("price-asc",  "catalog.sort.price.asc");
+            opts.put("price-desc", "catalog.sort.price.desc");
+        }
+        if (CatalogOrderBy.TOTAL_PRICE.isApplicableWithDateRange(hasDateRange)) {
+            opts.put("total-price-asc",  "catalog.sort.total-price.asc");
+            opts.put("total-price-desc", "catalog.sort.total-price.desc");
+        }
+        opts.put("rating-desc",    "catalog.sort.rating.desc");
+        opts.put("rating-asc",     "catalog.sort.rating.asc");
+        return Collections.unmodifiableMap(opts);
+    }
+
     private static final double MIN_RATING_MIN  = 0.5;
     private static final double MIN_RATING_MAX  = 5.0;
     private static final double MIN_RATING_STEP = 0.5;
@@ -355,24 +377,7 @@ public class CatalogController {
         return parser.apply(slug).orElse(null);
     }
 
-    // Sort options offered for the current date-range state. Title/condition/rating are always present;
-    // the price sort swaps between per-day PRICE (no range) and range TOTAL_PRICE (range), never both —
-    // mirroring ProductService.effectiveCatalogOrderBy so the dropdown can't offer an inapplicable sort.
     private static Map<String, String> buildSortOptions(final boolean hasDateRange) {
-        final Map<String, String> opts = new LinkedHashMap<>();
-        opts.put("title-asc",      "catalog.sort.title.asc");
-        opts.put("title-desc",     "catalog.sort.title.desc");
-        opts.put("condition-asc",  "catalog.sort.condition.asc");
-        opts.put("condition-desc", "catalog.sort.condition.desc");
-        if (hasDateRange) {
-            opts.put("total-price-asc",  "catalog.sort.total-price.asc");
-            opts.put("total-price-desc", "catalog.sort.total-price.desc");
-        } else {
-            opts.put("price-asc",  "catalog.sort.price.asc");
-            opts.put("price-desc", "catalog.sort.price.desc");
-        }
-        opts.put("rating-desc",    "catalog.sort.rating.desc");
-        opts.put("rating-asc",     "catalog.sort.rating.asc");
-        return Collections.unmodifiableMap(opts);
+        return hasDateRange ? SORT_OPTIONS_WITH_RANGE : SORT_OPTIONS_NO_RANGE;
     }
 }

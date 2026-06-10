@@ -23,7 +23,9 @@ import java.sql.Time;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -53,8 +55,16 @@ public class UserJpaDaoTest {
     private static final LocalDateTime POPULATOR_VERIFICATION_TOKEN_ISSUED_AT = LocalDateTime.of(2026, 4, 20, 10, 30);
     private static final String POPULATOR_RESET_TOKEN = "reset-token-populator";
     private static final Long POPULATOR_RENTER_USER_ID = 2L;
+    private static final Long POPULATOR_RENTER_B_USER_ID = 3L;
     // User 12 is disabled by an admin in the populator (deactivation_source='ADMIN').
     private static final Long POPULATOR_ADMIN_DISABLED_USER_ID = 12L;
+    private static final Long NON_EXISTENT_USER_ID = 9999L;
+    // Profile pictures (set in populator): user 5 -> image 4, user 6 -> image 5; user 7 has none.
+    private static final Long POPULATOR_USER_WITH_PICTURE_ID = 5L;
+    private static final Long POPULATOR_OTHER_USER_WITH_PICTURE_ID = 6L;
+    private static final Long POPULATOR_USER_WITHOUT_PICTURE_ID = 7L;
+    private static final Long PICTURE_ID_FOR_USER_WITH_PICTURE = 4L;
+    private static final Long PICTURE_ID_FOR_OTHER_USER_WITH_PICTURE = 5L;
     private static final String DEACTIVATION_SOURCE_SELF = "SELF";
     private static final Long POPULATOR_IMAGE_ID = 1L;
     private static final String POPULATOR_VALID_ADMIN_INVITE_TOKEN = "admin-invite-valid-populator";
@@ -931,5 +941,166 @@ public class UserJpaDaoTest {
 
         // 3. Assert
         Assertions.assertNull(result);
+    }
+
+    // ---------------------------------------------------------------------
+    // consumeAdminInvite
+    // ---------------------------------------------------------------------
+
+    @Test
+    public void testConsumeAdminInviteWhenStubExistsClearsTokenAndKeepsRole() {
+        // 1. Arrange — user 13 is a pending admin-invite stub (token + expiration set, invited_as_admin=TRUE,
+        // role=ROLE_USER). Consuming the invite clears the token/expiration and drops the invited flag, but
+        // must NOT promote the user: the role stays ROLE_USER until an explicit updateRole/promotion.
+        final Long userId = POPULATOR_VALID_ADMIN_INVITE_USER_ID;
+
+        // 2. Exercise
+        final User result = userDao.consumeAdminInvite(userId);
+        em.flush();
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertNull(result.getAdminInviteToken());
+        Assertions.assertFalse(result.isInvitedAsAdmin());
+        Assertions.assertEquals(UserRole.USER, result.getRole());
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
+                "id = " + userId
+                        + " AND admin_invite_token IS NULL"
+                        + " AND admin_invite_expires_at IS NULL"
+                        + " AND invited_as_admin = FALSE"
+                        + " AND role = " + sqlString(UserRole.USER.getAuthority())));
+    }
+
+    @Test
+    public void testConsumeAdminInviteWhenUserDoesNotExistReturnsNull() {
+        // 1. Arrange
+        final Long userId = NON_EXISTENT_USER_ID;
+
+        // 2. Exercise
+        final User result = userDao.consumeAdminInvite(userId);
+
+        // 3. Assert
+        Assertions.assertNull(result);
+    }
+
+    // ---------------------------------------------------------------------
+    // findProfilePictureIdsByUserIds
+    // ---------------------------------------------------------------------
+
+    @Test
+    public void testFindProfilePictureIdsByUserIdsWhenSomeHavePicturesReturnsOnlyThoseWithPictures() {
+        // 1. Arrange — users 5 and 6 have profile pictures (images 4 and 5); user 7 has none.
+        // Only the users that actually have a picture must appear in the map.
+        final Collection<Long> userIds = List.of(POPULATOR_USER_WITH_PICTURE_ID,
+                POPULATOR_OTHER_USER_WITH_PICTURE_ID, POPULATOR_USER_WITHOUT_PICTURE_ID);
+        final Map<Long, Long> expected = Map.of(
+                POPULATOR_USER_WITH_PICTURE_ID, PICTURE_ID_FOR_USER_WITH_PICTURE,
+                POPULATOR_OTHER_USER_WITH_PICTURE_ID, PICTURE_ID_FOR_OTHER_USER_WITH_PICTURE);
+
+        // 2. Exercise
+        final Map<Long, Long> result = userDao.findProfilePictureIdsByUserIds(userIds);
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
+        Assertions.assertFalse(result.containsKey(POPULATOR_USER_WITHOUT_PICTURE_ID));
+    }
+
+    @Test
+    public void testFindProfilePictureIdsByUserIdsWhenIdsDoNotExistReturnsEmptyMap() {
+        // 1. Arrange
+        final Collection<Long> userIds = List.of(NON_EXISTENT_USER_ID);
+
+        // 2. Exercise
+        final Map<Long, Long> result = userDao.findProfilePictureIdsByUserIds(userIds);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindProfilePictureIdsByUserIdsWhenEmptyCollectionReturnsEmptyMap() {
+        // 1. Arrange
+        final Collection<Long> userIds = List.of();
+
+        // 2. Exercise
+        final Map<Long, Long> result = userDao.findProfilePictureIdsByUserIds(userIds);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindProfilePictureIdsByUserIdsWhenNullCollectionReturnsEmptyMap() {
+        // 1. Arrange
+        final Collection<Long> userIds = null;
+
+        // 2. Exercise
+        final Map<Long, Long> result = userDao.findProfilePictureIdsByUserIds(userIds);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    // ---------------------------------------------------------------------
+    // findEnabledByRole
+    // ---------------------------------------------------------------------
+
+    @Test
+    public void testFindEnabledByRoleWhenUserRoleReturnsEnabledUsersOrderedByIdAsc() {
+        // 1. Arrange — enabled ROLE_USER users, id ASC. User 12 is a disabled ROLE_USER → excluded;
+        // user 1 is ROLE_ADMIN → excluded; users 13/14 are admin-invite stubs persisted as ROLE_USER.
+        final UserRole role = UserRole.USER;
+        final List<Long> expectedIds = List.of(2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L, 13L, 14L);
+
+        // 2. Exercise
+        final List<User> result = userDao.findEnabledByRole(role);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedIds, result.stream().map(User::getId).collect(Collectors.toList()));
+    }
+
+    @Test
+    public void testFindEnabledByRoleWhenAdminRoleReturnsOnlyAdmins() {
+        // 1. Arrange — only user 1 is ROLE_ADMIN (and enabled).
+        final UserRole role = UserRole.ADMIN;
+        final List<Long> expectedIds = List.of(POPULATOR_VERIFIED_USER_ID);
+
+        // 2. Exercise
+        final List<User> result = userDao.findEnabledByRole(role);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedIds, result.stream().map(User::getId).collect(Collectors.toList()));
+    }
+
+    // ---------------------------------------------------------------------
+    // findEnabledByRoleExcept
+    // ---------------------------------------------------------------------
+
+    @Test
+    public void testFindEnabledByRoleExceptWhenUserRoleExcludesGivenIdOrderedByIdAsc() {
+        // 1. Arrange — enabled ROLE_USER users excluding user 3, id ASC. Disabled user 12 stays
+        // excluded (enabled filter) and admin user 1 stays excluded (role filter).
+        final UserRole role = UserRole.USER;
+        final Long excludeUserId = POPULATOR_RENTER_B_USER_ID;
+        final List<Long> expectedIds = List.of(2L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L, 13L, 14L);
+
+        // 2. Exercise
+        final List<User> result = userDao.findEnabledByRoleExcept(role, excludeUserId);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedIds, result.stream().map(User::getId).collect(Collectors.toList()));
+    }
+
+    @Test
+    public void testFindEnabledByRoleExceptWhenExcludingTheOnlyAdminReturnsEmpty() {
+        // 1. Arrange — user 1 is the only ROLE_ADMIN; excluding it yields no rows.
+        final UserRole role = UserRole.ADMIN;
+        final Long excludeUserId = POPULATOR_VERIFIED_USER_ID;
+
+        // 2. Exercise
+        final List<User> result = userDao.findEnabledByRoleExcept(role, excludeUserId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
     }
 }

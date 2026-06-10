@@ -33,6 +33,10 @@ UPDATE users SET invited_as_admin = TRUE, admin_invite_token = 'admin-invite-val
 UPDATE users SET invited_as_admin = TRUE, admin_invite_token = 'admin-invite-expired-populator', admin_invite_expires_at = '2000-01-01 10:30:00' WHERE id = 14;
 -- Deactivation source: the only preexisting disabled user (12) was banned by an admin.
 UPDATE users SET deactivation_source = 'ADMIN', deactivated_at = '2025-01-01 12:00:00' WHERE id = 12;
+-- Profile pictures: only a subset of users own one, to drive findProfilePictureIdsByUserIds
+-- (users without a picture must be absent from the returned map).
+UPDATE users SET profile_picture_id = 4 WHERE id = 5;
+UPDATE users SET profile_picture_id = 5 WHERE id = 6;
 
 INSERT INTO locations (id, name, country_region, status, requester_id, requested_at, slug, featured) VALUES
     (1, 'Bariloche',               'Río Negro, Argentina',        'ACTIVE',   NULL, '2025-01-01 10:00:00', 'bariloche',      TRUE),

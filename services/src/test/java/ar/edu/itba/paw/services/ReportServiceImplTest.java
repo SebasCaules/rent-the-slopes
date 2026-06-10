@@ -9,6 +9,7 @@ import ar.edu.itba.paw.models.enums.ReportStatus;
 import ar.edu.itba.paw.models.enums.UserRole;
 import ar.edu.itba.paw.persistence.ReportDao;
 import ar.edu.itba.paw.services.exceptions.ConflictException;
+import ar.edu.itba.paw.services.exceptions.MissingRequiredFieldException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -36,6 +37,7 @@ public class ReportServiceImplTest {
     @Mock private AdminActionService adminActionService;
     @Mock private EmailService emailService;
     @Mock private MessageSource messageSource;
+    @Mock private ProductImageService productImageService;
 
     @InjectMocks
     private ReportServiceImpl reportService;
@@ -164,6 +166,112 @@ public class ReportServiceImplTest {
         Assertions.assertEquals(admin, result.getResolvedBy());
     }
 
+    @Test
+    public void testApplyResolutionWhenNoActionReturnsTrueAndRejectsReport() {
+        // 1. Arrange
+        final Long reportId = 15L;
+        final Long adminId = 1L;
+        final Product product = buildProduct(100L, 99L);
+        final User reporter = buildUser(5L, "rep@example.com");
+        final User admin = buildUser(adminId, "admin@example.com");
+        final Report report = new Report(product, reporter, ReportReason.OTHER, null, CREATED_AT);
+        Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
+        Mockito.when(userService.findById(adminId)).thenReturn(Optional.of(admin));
+        Mockito.when(userService.findAdminsExcept(adminId)).thenReturn(Collections.emptyList());
+
+        // 2. Exercise
+        final boolean result = reportService.applyResolution(
+                adminId, reportId, ReportResolution.NO_ACTION, "no infringement");
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+        Assertions.assertEquals(ReportStatus.REJECTED, report.getStatus());
+        Assertions.assertEquals(ReportResolution.NO_ACTION, report.getResolution());
+        Assertions.assertNotNull(report.getResolvedAt());
+        Assertions.assertEquals(admin, report.getResolvedBy());
+    }
+
+    @Test
+    public void testApplyResolutionWhenProductPausedReturnsFalseAndResolvesReport() {
+        // 1. Arrange
+        final Long reportId = 16L;
+        final Long adminId = 1L;
+        final Long productId = 100L;
+        final Product product = buildProduct(productId, 99L);
+        final User reporter = buildUser(5L, "rep@example.com");
+        final User admin = buildUser(adminId, "admin@example.com");
+        final Report report = new Report(product, reporter, ReportReason.MISLEADING_INFO, null, CREATED_AT);
+        Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
+        Mockito.when(productService.adminForcePause(adminId, productId)).thenReturn(product);
+        Mockito.when(userService.findById(adminId)).thenReturn(Optional.of(admin));
+        Mockito.when(userService.findAdminsExcept(adminId)).thenReturn(Collections.emptyList());
+
+        // 2. Exercise
+        final boolean result = reportService.applyResolution(
+                adminId, reportId, ReportResolution.PRODUCT_PAUSED, "misleading listing");
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+        Assertions.assertEquals(ReportStatus.RESOLVED, report.getStatus());
+        Assertions.assertEquals(ReportResolution.PRODUCT_PAUSED, report.getResolution());
+        Assertions.assertNotNull(report.getResolvedAt());
+        Assertions.assertEquals(admin, report.getResolvedBy());
+    }
+
+    @Test
+    public void testApplyResolutionWhenProductDeletedReturnsFalseAndResolvesReport() {
+        // 1. Arrange
+        final Long reportId = 17L;
+        final Long adminId = 1L;
+        final Long productId = 100L;
+        final Product product = buildProduct(productId, 99L);
+        final User reporter = buildUser(5L, "rep@example.com");
+        final User admin = buildUser(adminId, "admin@example.com");
+        final Report report = new Report(product, reporter, ReportReason.INAPPROPRIATE_CONTENT, null, CREATED_AT);
+        Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
+        Mockito.when(productService.adminForceDelete(adminId, productId)).thenReturn(product);
+        Mockito.when(userService.findById(adminId)).thenReturn(Optional.of(admin));
+        Mockito.when(userService.findAdminsExcept(adminId)).thenReturn(Collections.emptyList());
+
+        // 2. Exercise
+        final boolean result = reportService.applyResolution(
+                adminId, reportId, ReportResolution.PRODUCT_DELETED, "remove listing");
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+        Assertions.assertEquals(ReportStatus.RESOLVED, report.getStatus());
+        Assertions.assertEquals(ReportResolution.PRODUCT_DELETED, report.getResolution());
+        Assertions.assertNotNull(report.getResolvedAt());
+        Assertions.assertEquals(admin, report.getResolvedBy());
+    }
+
+    @Test
+    public void testApplyResolutionWhenUserDeactivatedReturnsFalseAndResolvesReport() {
+        // 1. Arrange
+        final Long reportId = 18L;
+        final Long adminId = 1L;
+        final Long productId = 100L;
+        final Long providerId = 99L;
+        final Product product = buildProduct(productId, providerId);
+        final User reporter = buildUser(5L, "rep@example.com");
+        final User admin = buildUser(adminId, "admin@example.com");
+        final Report report = new Report(product, reporter, ReportReason.SPAM_DUPLICATE, null, CREATED_AT);
+        Mockito.when(reportDao.findById(reportId)).thenReturn(Optional.of(report));
+        Mockito.when(userService.findById(adminId)).thenReturn(Optional.of(admin));
+        Mockito.when(userService.findAdminsExcept(adminId)).thenReturn(Collections.emptyList());
+
+        // 2. Exercise
+        final boolean result = reportService.applyResolution(
+                adminId, reportId, ReportResolution.USER_DEACTIVATED, "deactivate provider");
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+        Assertions.assertEquals(ReportStatus.RESOLVED, report.getStatus());
+        Assertions.assertEquals(ReportResolution.USER_DEACTIVATED, report.getResolution());
+        Assertions.assertNotNull(report.getResolvedAt());
+        Assertions.assertEquals(admin, report.getResolvedBy());
+    }
+    
     // ============ Mejora 1: hooks de UNDER_REVIEW en resolve / reject ============
 
     @Test

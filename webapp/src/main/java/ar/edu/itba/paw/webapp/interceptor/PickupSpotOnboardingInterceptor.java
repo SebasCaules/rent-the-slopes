@@ -67,13 +67,6 @@ public class PickupSpotOnboardingInterceptor implements HandlerInterceptor {
         final AuthUser authUser = authUserOpt.get();
         final User user = userService.findById(authUser.getUserId()).orElse(authUser.getUser());
 
-        // S-02: the wall is a provider profile-completion rule, never an admin one. An admin (promoted
-        // from a half-set-up account, or an invite stub that also has publications) must keep reaching
-        // /admin/** instead of being redirected to the setup screen.
-        if (user.getRole() == UserRole.ADMIN) {
-            return true;
-        }
-
         if (!onboardingPolicy.requiresOnboarding(user)) {
             return true;
         }

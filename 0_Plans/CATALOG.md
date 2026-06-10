@@ -251,6 +251,7 @@
 | [plan_back-link-unification.md](ui-ux/plan_back-link-unification.md) | Refactor | Unificar los 4 patrones de "Volver a…": migrar huérfano, `iconClass`, reemplazar `history.back()` |
 | [plan_admin-reports-standardization.md](ui-ux/plan_admin-reports-standardization.md) | Refactor | Unificar UI de reportes en 3 superficies: tag `admin-report-item`, `reason-chip`, cards alineadas |
 | [plan_standardize-text-inputs.md](ui-ux/plan_standardize-text-inputs.md) | Refactor | Estandarizar text inputs/textareas/selects a `text-input.tag`/`dropdown.tag` con maxlength + placeholder + char counter |
+| [plan_migrate-reservation-modal-to-bootstrap.md](ui-ux/plan_migrate-reservation-modal-to-bootstrap.md) | Refactor | Cierra H-44/C-03: migra el único modal legacy (`modal.tag`, reserva) de `.modal-overlay` casero a Bootstrap `.modal` (focus-trap/scroll-lock/Escape gratis); `openModal()` se preserva como API, lógica de sync a `show.bs.modal` |
 
 ---
 

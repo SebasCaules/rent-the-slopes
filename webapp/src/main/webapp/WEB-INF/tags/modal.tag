@@ -25,41 +25,48 @@
 <spring:message code="modal.sending"           var="modalSending"/>
 <spring:message code="modal.pickupSpot.label"  var="modalPickupSpotLabel"/>
 <spring:message code="product.pickupSpots.schedule" var="spotScheduleTpl" arguments="__FROM__,__TO__"/>
+<spring:message code="confirm.close"          var="modalCloseLabel"/>
 
 <c:set var="resolvedCurrencySymbol" value="${not empty currencySymbol ? currencySymbol : ''}" />
 
 <%-- The quote (which price applies per day, totals) is business logic and is never computed
      client-side: the modal fetches GET /products/{id}/quote — same single source of truth as
-     the page-level summary in detail.jsp. --%>
+     the page-level summary in detail.jsp.
+
+     Bootstrap modal: focus-trap, scroll-lock, Escape-to-close and focus restoration are handled
+     by Bootstrap. openModal() (kept as the public trigger API) just calls .show(); the date/quote
+     sync runs on the `show.bs.modal` event below. --%>
 <c:url var="modalQuoteUrl" value="/products/${productId}/quote"/>
-<div class="modal-overlay" id="reservationModal" tabindex="-1"
+<div class="modal fade" id="reservationModal" tabindex="-1"
+     aria-labelledby="reservationModalLabel" aria-hidden="true"
      data-quote-url="${modalQuoteUrl}"
      data-currency-symbol="<c:out value='${resolvedCurrencySymbol}'/>">
-    <div class="modal-box">
+    <%-- No modal-dialog-scrollable: it puts overflow:auto on .modal-body, which would clip the
+         calendar date-picker popover. The whole .modal scrolls instead (Bootstrap default). --%>
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
 
-        <div class="modal-box__header">
-            <span class="modal-box__title"><c:out value="${modalTitle}"/></span>
-            <button class="modal-box__close" onclick="closeModal()">✕</button>
+        <div class="modal-header">
+            <h5 class="modal-title" id="reservationModalLabel"><c:out value="${modalTitle}"/></h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${modalCloseLabel}"></button>
         </div>
-
-        <hr class="modal-box__divider" />
-
-        <div class="modal-box__body">
-            <p class="modal-box__subtitle">
-                <c:out value="${modalSubtitle}"/>
-                <c:url var="productUrl" value="/products/${productId}"/>
-                <a href="${productUrl}" class="modal-box__product-link">
-                    <span class="modal-box__product-title"><c:out value="${productTitle}" /></span>
-                </a>
-            </p>
 
             <c:url var="rentActionUrl" value="/products/${productId}/rent"/>
             <form:form modelAttribute="rentForm" action="${rentActionUrl}" method="post">
 
+            <div class="modal-body">
+            <p class="reservation-modal__subtitle">
+                <c:out value="${modalSubtitle}"/>
+                <c:url var="productUrl" value="/products/${productId}"/>
+                <a href="${productUrl}" class="reservation-modal__product-link">
+                    <span class="reservation-modal__product-title"><c:out value="${productTitle}" /></span>
+                </a>
+            </p>
+
                 <%-- Campo oculto con el id del producto --%>
                 <form:hidden path="productId" value="${productId}" />
 
-                <div class="modal-box__field">
+                <div class="mb-3">
                     <paw:calendar id="modalDateRange"
                                   startName="startDate"
                                   endName="endDate"
@@ -78,7 +85,7 @@
 
                 <%-- Pickup spot selection: radio buttons when multiple spots; hidden field when only one --%>
                 <c:if test="${not empty pickupSpots}">
-                    <div class="modal-box__field publish-field">
+                    <div class="mb-3 publish-field">
                         <label class="publish-field__label"><c:out value="${modalPickupSpotLabel}"/></label>
                         <c:choose>
                             <c:when test="${fn:length(pickupSpots) == 1}">
@@ -143,28 +150,29 @@
                     totalPriceId="modal-summary-total"
                     cssClass="d-none mb-3" />
 
-                <div class="modal-box__footer">
-                    <button type="button"
-                            class="btn btn-custom btn-secondary-custom btn-md-custom"
-                            onclick="closeModal()"><c:out value="${modalBtnCancel}"/></button>
-                    <button type="submit"
-                            id="rent-confirm-btn"
-                            class="btn btn-custom btn-primary-custom btn-md-custom"
-                            data-no-spinner
-                            data-sending-text="${modalSending}">
-                        <c:out value="${modalBtnConfirm}"/>
-                    </button>
-                </div>
+            </div><%-- /.modal-body --%>
+
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-custom btn-secondary-custom btn-md-custom"
+                        data-bs-dismiss="modal"><c:out value="${modalBtnCancel}"/></button>
+                <button type="submit"
+                        id="rent-confirm-btn"
+                        class="btn btn-custom btn-primary-custom btn-md-custom"
+                        data-no-spinner
+                        data-sending-text="${modalSending}">
+                    <c:out value="${modalBtnConfirm}"/>
+                </button>
+            </div>
 
             </form:form>
-        </div>
-    </div>
-</div>
+        </div><%-- /.modal-content --%>
+    </div><%-- /.modal-dialog --%>
+</div><%-- /.modal --%>
 
 <script>
     var modalCurrencySymbol = '';
     var modalQuoteUrl = '';
-    var modalTriggerButton = null;
     (function () {
         var modalEl = document.getElementById('reservationModal');
         if (!modalEl) return;
@@ -210,7 +218,9 @@
             .catch(function () { summaryEl.classList.add('d-none'); });
     }
 
-    function openModal() {
+    // Sync the page-level calendar selection into the modal and refresh the quote summary.
+    // Runs on `show.bs.modal` (below) so it fires regardless of how the modal is opened.
+    function syncReservationModalOnShow() {
         var pageCalPicker = document.querySelector('[data-calendar-picker]:not(#reservationModal [data-calendar-picker])');
         var modalCalPicker = document.querySelector('#reservationModal [data-calendar-picker]');
         if (pageCalPicker && modalCalPicker && modalCalPicker._calendarInstance) {
@@ -227,18 +237,15 @@
         }
         var errEl = document.getElementById('modal-dates-error');
         if (errEl) errEl.classList.add('is-hidden');
-        modalTriggerButton = document.activeElement;
-        var modal = document.getElementById('reservationModal');
-        modal.classList.add('modal-overlay--visible');
-        modal.focus();
     }
 
-    function closeModal() {
-        document.getElementById('reservationModal').classList.remove('modal-overlay--visible');
-        if (modalTriggerButton) {
-            modalTriggerButton.focus();
-            modalTriggerButton = null;
-        }
+    // Public trigger API kept for detail.jsp (the booking button and the re-open on bind errors).
+    // Bootstrap handles focus-trap, scroll-lock, Escape and focus restoration; the cancel/× buttons
+    // close via data-bs-dismiss, so no manual closeModal() is needed.
+    function openModal() {
+        var modalEl = document.getElementById('reservationModal');
+        if (!modalEl || !window.bootstrap || !bootstrap.Modal) return;
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
     }
 
     function showModalFieldError(inputEl, message) {
@@ -291,9 +298,15 @@
     document.addEventListener('DOMContentLoaded', function () {
         var form      = document.querySelector('#reservationModal form');
         var submitBtn = document.getElementById('rent-confirm-btn');
+        var modalEl   = document.getElementById('reservationModal');
 
         if (form) {
             form.setAttribute('novalidate', '');
+        }
+
+        // Prepare the modal content (date sync + quote) every time it opens.
+        if (modalEl) {
+            modalEl.addEventListener('show.bs.modal', syncReservationModalOnShow);
         }
 
         // Sync calendar date changes with price summary and date error

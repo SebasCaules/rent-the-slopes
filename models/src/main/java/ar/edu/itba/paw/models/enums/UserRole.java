@@ -8,6 +8,7 @@ public enum UserRole implements HasMessageCode {
         return "ROLE_" + name();
     }
 
+    @Override
     public String getMessageCode() {
         return "enum.user-role." + name().toLowerCase();
     }

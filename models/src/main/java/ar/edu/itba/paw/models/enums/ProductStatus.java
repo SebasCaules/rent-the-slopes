@@ -22,6 +22,7 @@ public enum ProductStatus implements HasSlug, HasMessageCode {
         return slug;
     }
 
+    @Override
     public String getMessageCode() {
         return "enum.status." + slug;
     }

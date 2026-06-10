@@ -47,6 +47,7 @@ public enum RentStatus implements HasSlug, HasMessageCode {
         return slug;
     }
 
+    @Override
     public String getMessageCode() {
         return "enum.rent-status." + slug;
     }

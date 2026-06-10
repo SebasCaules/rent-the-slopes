@@ -16,6 +16,7 @@ public enum Currency implements HasSlug, HasMessageCode {
         return slug;
     }
 
+    @Override
     public String getMessageCode() {
         return "enum.currency." + slug;
     }

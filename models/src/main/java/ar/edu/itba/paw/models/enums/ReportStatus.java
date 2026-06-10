@@ -5,6 +5,7 @@ public enum ReportStatus implements HasMessageCode {
     RESOLVED,
     REJECTED;
 
+    @Override
     public String getMessageCode() {
         return "report.status." + name();
     }

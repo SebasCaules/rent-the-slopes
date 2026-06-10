@@ -14,6 +14,7 @@ public enum AdminActionType implements HasMessageCode {
     REPORT_REJECTED,
     BULK_REPORTS_RESOLVED;
 
+    @Override
     public String getMessageCode() {
         return "admin.action.type." + name();
     }

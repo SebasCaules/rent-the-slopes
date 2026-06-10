@@ -17,6 +17,7 @@ public enum Condition implements HasSlug, HasMessageCode {
         return slug;
     }
 
+    @Override
     public String getMessageCode() {
         return "enum.condition." + slug;
     }

@@ -95,7 +95,16 @@ INSERT INTO products (id, provider_id, title, description, location_id, conditio
     (36, 5,  'Fixture Block Pending',                     '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
     (37, 5,  'Fixture Block Return Pending',              '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
     (38, 5,  'Fixture Block Returned',                    '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
-    (39, 5,  'Fixture Block Return Late',                 '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00');
+    (39, 5,  'Fixture Block Return Late',                 '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
+    -- clearStatusBeforeReview fixture: an admin opened a review on this ACTIVE publication, so it is now
+    -- UNDER_REVIEW and carries its pre-review status as a snapshot. clearStatusBeforeReview must null that
+    -- column. Owned by provider 5 (not used by findByProvider tests); SKIS so no category filter test
+    -- counts it. It IS non-deleted, so the admin-panel count/order tests account for it (id 40).
+    (40, 5,  'Fixture Under Review With Snapshot',         '[DESCRIPTION]', 1, 'NEW',      NULL,    '[BRAND]',     'UNISEX','SKIS',      'UNDER_REVIEW', '2020-01-01 00:00:00');
+
+-- Product 40 went UNDER_REVIEW from ACTIVE, so its pre-review status was snapshotted. Set via UPDATE to
+-- keep the products INSERT column list unchanged (every other row defaults status_before_review = NULL).
+UPDATE products SET status_before_review = 'ACTIVE' WHERE id = 40;
 
 -- Dashboard pending-action isolation fixtures (RentJpaDaoTest exists*PendingAction). DELETED + JACKET/size M
 -- mirrors fixtures 23-39 (keeps them out of catalog/count tests; status is irrelevant to the exists* queries).
@@ -176,7 +185,8 @@ INSERT INTO prices (id, price_from, price_to, product_id, amount, currency, inse
     (45, '2020-01-01', NULL, 36, 100.00, 'ARS', '2025-01-01 00:00:00'),
     (46, '2020-01-01', NULL, 37, 100.00, 'ARS', '2025-01-01 00:00:00'),
     (47, '2020-01-01', NULL, 38, 100.00, 'ARS', '2025-01-01 00:00:00'),
-    (48, '2020-01-01', NULL, 39, 100.00, 'ARS', '2025-01-01 00:00:00');
+    (48, '2020-01-01', NULL, 39, 100.00, 'ARS', '2025-01-01 00:00:00'),
+    (49, '2020-01-01', NULL, 40, 100.00, 'ARS', '2025-01-01 00:00:00');
 
 -- Default prices for the dashboard pending-action isolation fixtures (products 40-42).
 INSERT INTO prices (id, price_from, price_to, product_id, amount, currency, inserted_at) VALUES

@@ -71,9 +71,10 @@ Same three-step comment structure:
 - Persistence tests that build SQL conditions with string literals must use a local helper equivalent to `private String sqlString(final String value) { return "'" + value.replace("'", "''") + "'"; }`; do not concatenate raw quoted values like `"status = '" + status + "'"`.
 - If a value is passed to the method under test in `Exercise`, declare it in `Arrange`. This includes negative lookup values such as non-existent IDs, emails, verification tokens, and reset tokens; do not inline them in the method call.
 - For each `findBy...` method that has positive and negative tests, keep the `WhenExists` test first and the `WhenNotExists` test immediately below it.
-- Read-method tests (`find...`, `get...`, `search...`, etc.) must have every required row, token, status, timestamp, and relationship already prepared in `persistence/src/test/resources/populator.sql`.
-- Do not mutate tables in the `Arrange` section of read-method tests. No `JdbcTemplate.update(...)`, inserts, or helper writes are allowed there.
-- If a write-method test needs preconditions that are not in `populator.sql`, create them directly with `JdbcTemplate`, not through the DAO under test.
+- **Every** test (read **and** write) relies exclusively on the dataset in `persistence/src/test/resources/populator.sql`. Every required row, token, status, timestamp, relationship, and snapshot column for the scenario — including write-method preconditions — must already be prepared there.
+- **Never insert or update in the `Arrange` section.** No `JdbcTemplate.update(...)`, `INSERT`s, or helper writes are allowed in `Arrange`, not even to seed a write-method precondition. If the scenario needs a record/column/state that does not exist yet, **add it to `populator.sql`** and reference it by id from the test — do not create it inside the test.
+- The only write a persistence test performs is the call to the DAO method under test, in `Exercise`.
+- When a new write-precondition fixture would change existing count/pagination assertions, make it invisible to those queries (e.g. a `DELETED` product, like the existing `Fixture ...` rows). To set an extra column without touching the shared `INSERT` column list, add a dedicated `UPDATE ... WHERE id = ...` right after the row in `populator.sql` (this is how the admin-invite / snapshot fixtures are seeded).
 
 #### Pagination Tests
 
@@ -280,9 +281,9 @@ If a test loads `@ContextConfiguration` and also uses `@Mock`/`@InjectMocks`, be
 
 ### Persistence test — `populator.sql`
 
-Read tests rely exclusively on data defined in `persistence/src/test/resources/populator.sql`. The cátedra-graded rule: **no inserts in the Arrange section of read tests**. If you need a record for a read scenario, add it to `populator.sql`.
+**Every** test — read **and** write — relies exclusively on the dataset defined in `persistence/src/test/resources/populator.sql`. The cátedra-graded rule: **no inserts or updates in the `Arrange` section**. If a scenario (a read fixture **or** a write-method precondition) needs a record/column/state that is not there yet, **add it to `populator.sql`** and reference it by id — do not seed it with `JdbcTemplate.update(...)` / `INSERT` inside the test.
 
-For write tests, preconditions that are not in `populator.sql` are created with raw `JdbcTemplate.update(...)` — never via the DAO under test.
+To keep a new write-precondition fixture from changing existing count/pagination assertions, make it invisible to those queries (e.g. a `DELETED` product, like the existing `Fixture ...` rows). When you need an extra column on the fixture but don't want to touch the shared `INSERT` column list, set it with a dedicated `UPDATE ... WHERE id = ...` next to the row in `populator.sql` (the admin-invite stubs and the `status_before_review` snapshot fixture are seeded this way).
 
 ### `populator.sql` invariants
 

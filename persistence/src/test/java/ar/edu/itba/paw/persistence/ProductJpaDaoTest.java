@@ -66,11 +66,13 @@ public class ProductJpaDaoTest {
     private static final Long POPULATOR_ACTIVE_PRODUCT_ID_2 = 2L;
     private static final Long POPULATOR_PAUSED_PRODUCT_ID = 14L;
     private static final Long POPULATOR_DELETED_PRODUCT_ID = 17L;
+    // Product 40 carries a non-null status_before_review snapshot ('ACTIVE') in the populator.
+    private static final Long POPULATOR_PRODUCT_WITH_SNAPSHOT_ID = 40L;
     private static final String POPULATOR_ACTIVE_PRODUCT_TITLE = "Campera Rossignol Hero";
 
-    // The admin product panel hides DELETED products: populator has 35 rows total,
-    // products 17..34 (18 rows) are DELETED, so the admin sees 17 non-deleted products (1..16 + 35).
-    private static final Long TOTAL_NON_DELETED_PRODUCTS = 17L;
+    // The admin product panel hides DELETED products. Non-deleted rows: 1..16, 35 (ACTIVE, disabled
+    // provider) and 40 (UNDER_REVIEW) → 18. Products 17..34 + 36..39 are DELETED.
+    private static final Long TOTAL_NON_DELETED_PRODUCTS = 18L;
     private static final Long TOTAL_ACTIVE_PRODUCTS = 13L;
     // C-01: populator product 35 is ACTIVE but its provider (user 12) is disabled —
     // catalog queries must hide it, so TOTAL_ACTIVE_PRODUCTS stays at 13L.
@@ -139,7 +141,7 @@ public class ProductJpaDaoTest {
     // The 17 non-DELETED populator products ordered by id DESC, i.e. exactly what the admin panel shows.
     // Product 35 has id=35 so it comes first; DELETED products (17..34) are excluded.
     private static final List<Long> NON_DELETED_PRODUCT_IDS_NEWEST_FIRST = List.of(
-            35L, 16L, 15L, 14L, 13L, 12L, 11L, 10L, 9L, 8L, 7L, 6L, 5L, 4L, 3L, 2L, 1L);
+            40L, 35L, 16L, 15L, 14L, 13L, 12L, 11L, 10L, 9L, 8L, 7L, 6L, 5L, 4L, 3L, 2L, 1L);
 
     // Admin panel subsets for findByCriteria(AdminProductCriteria) filter tests.
     // Unlike the catalog, the admin panel does NOT hide products from disabled providers (no enabled=TRUE guard).
@@ -739,10 +741,10 @@ public class ProductJpaDaoTest {
 
     @Test
     public void testFindByCriteriaWhenFirstPageNoFilterReturnsContent() {
-        // 1. Arrange — admin panel hides DELETED (ids 17..34); 17 non-deleted products (1..16 + 35).
-        //              Ordered by id DESC: ids 35, 16 on page 1.
+        // 1. Arrange — admin panel hides DELETED; 18 non-deleted products (1..16 + 35 + 40).
+        //              Ordered by id DESC: ids 40, 35 on page 1.
         final int pageNumber = 1;
-        final List<Long> expectedProductIds = List.of(35L, 16L);
+        final List<Long> expectedProductIds = List.of(40L, 35L);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(
@@ -757,9 +759,9 @@ public class ProductJpaDaoTest {
 
     @Test
     public void testFindByCriteriaWhenSecondPageNoFilterReturnsContent() {
-        // 1. Arrange — second page of the non-deleted set ordered by id DESC (35, 16, 15, 14, ...).
+        // 1. Arrange — second page of the non-deleted set ordered by id DESC (40, 35, 16, 15, ...).
         final int pageNumber = 2;
-        final List<Long> expectedProductIds = List.of(15L, 14L);
+        final List<Long> expectedProductIds = List.of(16L, 15L);
 
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(
@@ -844,10 +846,11 @@ public class ProductJpaDaoTest {
 
     @Test
     public void testFindByCriteriaWhenStatusFilterNoMatchReturnsEmptyPage() {
+        // 1. Arrange — no populator product is in PAUSED_NO_PICKUP_SPOT, so this filter matches nothing.
         // 2. Exercise
         final Page<Product> result = productDao.findByCriteria(
                 AdminProductCriteria.builder()
-                        .status(ProductStatus.UNDER_REVIEW)
+                        .status(ProductStatus.PAUSED_NO_PICKUP_SPOT)
                         .pageNumber(1)
                         .pageSize(PAGE_SIZE)
                         .build());
@@ -1259,6 +1262,20 @@ public class ProductJpaDaoTest {
 
         // 3. Assert
         Assertions.assertEquals(expectedUpdated, result);
+    }
+
+    @Test
+    public void testClearStatusBeforeReviewWhenSnapshotPresentSetsItToNull() {
+        // 1. Arrange — product 40 carries a status_before_review snapshot in the populator.
+        final Long productId = POPULATOR_PRODUCT_WITH_SNAPSHOT_ID;
+
+        // 2. Exercise
+        productDao.clearStatusBeforeReview(productId);
+        em.flush();
+
+        // 3. Assert
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCTS_TABLE,
+                "id = " + productId + " AND status_before_review IS NULL"));
     }
 
     @Test

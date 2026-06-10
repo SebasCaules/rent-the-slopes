@@ -553,6 +553,87 @@ public class ReportServiceImplTest {
                         ReportResolution.PROVIDER_DELETED_PRODUCT, "reason"));
     }
 
+    // ===== findReportsGroupedByProduct =====
+
+    @Test
+    public void testFindReportsGroupedByProductWhenProductIdsEmptyReturnsEmptyMap() {
+        // 1. Arrange
+        final java.util.List<Long> productIds = Collections.emptyList();
+
+        // 2. Exercise
+        final java.util.Map<Long, java.util.List<Report>> result =
+                reportService.findReportsGroupedByProduct(productIds);
+
+        // 3. Assert — short-circuits without hitting the DAO.
+        Assertions.assertEquals(Collections.emptyMap(), result);
+    }
+
+    @Test
+    public void testFindReportsGroupedByProductWhenProductIdsNullReturnsEmptyMap() {
+        // 1. Arrange
+        final java.util.List<Long> productIds = null;
+
+        // 2. Exercise
+        final java.util.Map<Long, java.util.List<Report>> result =
+                reportService.findReportsGroupedByProduct(productIds);
+
+        // 3. Assert
+        Assertions.assertEquals(Collections.emptyMap(), result);
+    }
+
+    @Test
+    public void testFindReportsGroupedByProductWhenMultipleProductsGroupsByProductId() {
+        // 1. Arrange — flat list from the DAO across two products, in DAO order. The grouped map
+        // must bucket each report under its product id, preserving the DAO's encounter order
+        // inside each bucket.
+        final Long productIdA = 100L;
+        final Long productIdB = 200L;
+        final java.util.List<Long> productIds = java.util.Arrays.asList(productIdA, productIdB);
+        final Product productA = buildProduct(productIdA, 99L);
+        final Product productB = buildProduct(productIdB, 99L);
+        final User reporter1 = buildUser(11L, "r1@example.com");
+        final User reporter2 = buildUser(12L, "r2@example.com");
+        final Report rA1 = new Report(productA, reporter1, ReportReason.SPAM_DUPLICATE, "a1", CREATED_AT);
+        final Report rB1 = new Report(productB, reporter2, ReportReason.OTHER, "b1", CREATED_AT);
+        final Report rA2 = new Report(productA, reporter2, ReportReason.MISLEADING_INFO, "a2", CREATED_AT);
+        Mockito.when(reportDao.findByProductIds(productIds))
+                .thenReturn(java.util.Arrays.asList(rA1, rB1, rA2));
+        final java.util.Map<Long, java.util.List<Report>> expected = new java.util.HashMap<>();
+        expected.put(productIdA, java.util.Arrays.asList(rA1, rA2));
+        expected.put(productIdB, java.util.Arrays.asList(rB1));
+
+        // 2. Exercise
+        final java.util.Map<Long, java.util.List<Report>> result =
+                reportService.findReportsGroupedByProduct(productIds);
+
+        // 3. Assert — exact map (full keys + ordered bucket contents), not size+contains.
+        Assertions.assertEquals(expected, result);
+    }
+
+    @Test
+    public void testFindReportsGroupedByProductWhenProductHasNoReportsKeyAbsent() {
+        // 1. Arrange — productIdWithout is requested but the DAO returns no report for it (only
+        // products that actually have reports come back). Such a product must NOT appear in the map.
+        final Long productIdWith = 100L;
+        final Long productIdWithout = 300L;
+        final java.util.List<Long> productIds = java.util.Arrays.asList(productIdWith, productIdWithout);
+        final Product productWith = buildProduct(productIdWith, 99L);
+        final User reporter = buildUser(11L, "r1@example.com");
+        final Report report = new Report(productWith, reporter, ReportReason.OTHER, "c", CREATED_AT);
+        Mockito.when(reportDao.findByProductIds(productIds))
+                .thenReturn(java.util.Arrays.asList(report));
+        final java.util.Map<Long, java.util.List<Report>> expected = new java.util.HashMap<>();
+        expected.put(productIdWith, java.util.Arrays.asList(report));
+
+        // 2. Exercise
+        final java.util.Map<Long, java.util.List<Report>> result =
+                reportService.findReportsGroupedByProduct(productIds);
+
+        // 3. Assert — the report-less product id is absent (no empty bucket).
+        Assertions.assertEquals(expected, result);
+        Assertions.assertFalse(result.containsKey(productIdWithout));
+    }
+
     @Test
     public void testSubmitReportWhenProductDeletedThrowsResourceNotFound() {
         // 1. Arrange

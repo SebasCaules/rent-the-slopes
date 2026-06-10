@@ -18,10 +18,6 @@ public interface ProductViewDao {
 
     Page<ProductView> findByUser(Long userId, int pageNumber, int pageSize);
 
-    /** Total number of view-history rows for a user. Lets the service clamp the requested page to a
-     *  valid range with a single paginated fetch (no fetch-then-refetch on out-of-range pages). */
-    long countByUser(Long userId);
-
     /** SUM(view_count) across all rows (identified + anonymous) for a product. */
     long sumViewCountByProduct(Long productId);
 

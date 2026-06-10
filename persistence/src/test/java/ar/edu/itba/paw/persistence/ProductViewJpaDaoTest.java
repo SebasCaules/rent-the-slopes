@@ -226,27 +226,6 @@ public class ProductViewJpaDaoTest {
         Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
     }
 
-    @Test
-    public void testCountByUserWhenUserHasViewsReturnsCount() {
-        // 1. Arrange — user 2 has 3 views in populator.sql
-
-        // 2. Exercise
-        final long result = productViewDao.countByUser(USER_WITH_THREE_VIEWS);
-
-        // 3. Assert
-        Assertions.assertEquals(3L, result);
-    }
-
-    @Test
-    public void testCountByUserWhenUserHasNoViewsReturnsZero() {
-        // 1. Arrange — user 1 has no views in populator.sql
-
-        // 2. Exercise
-        final long result = productViewDao.countByUser(USER_WITH_NO_VIEWS);
-
-        // 3. Assert
-        Assertions.assertEquals(0L, result);
-    }
 
     @Test
     public void testSumViewCountByProductWhenHasViewsReturnsSum() {

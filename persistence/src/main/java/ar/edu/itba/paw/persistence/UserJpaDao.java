@@ -229,12 +229,13 @@ public class UserJpaDao implements UserDao {
     }
 
     @Override
-    public void updateProfile(final Long userId, final String name, final String surname,
+    public User updateProfile(final Long userId, final String name, final String surname,
                               final String hashedPassword) {
         final User user = em.find(User.class, userId);
         if (user != null) {
             user.updateProfile(name, surname, hashedPassword);
         }
+        return user;
     }
 
     @Override

@@ -32,7 +32,9 @@ public interface UserService {
     Map<Long, Long> findProfilePictureIdsByUserIds(Collection<Long> userIds);
     Page<User> searchPaginated(String query, int pageNumber);
     User updatePassword(final Long userId, final String rawPassword);
-    void completeGuestRegistration(final Long userId, final String name, final String surname, final String rawPassword);
+    /** Completes a guest account's registration: hashes the raw password and stores name/surname/password.
+     *  Returns the updated User so callers (and tests) can assert the observable result. */
+    User completeGuestRegistration(final Long userId, final String name, final String surname, final String rawPassword);
 
     /** {@code adminInviteToken} is non-null only when the registration is the acceptance of an
      *  admin invite (#20). The service validates the token, completes registration, promotes the

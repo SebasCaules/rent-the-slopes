@@ -11,6 +11,7 @@ import ar.edu.itba.paw.models.enums.Category;
 import ar.edu.itba.paw.models.enums.Condition;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.PaymentPreference;
+import ar.edu.itba.paw.models.enums.FinishedDashboardRow;
 import ar.edu.itba.paw.models.enums.Gender;
 import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.enums.PaymentMethod;
@@ -1739,5 +1740,500 @@ public class RentServiceImplTest {
         Assertions.assertEquals(ProgressNodeState.ERROR,  result.getProgressNodes().get(4));
         Assertions.assertEquals(ProgressNodeState.FUTURE, result.getProgressNodes().get(5));
         Assertions.assertFalse(result.getProgressConnectors().get(4));
+    }
+
+    // ===== isProvider =====
+
+    @Test
+    public void testIsProviderWhenUserIsProviderReturnsTrue() {
+        // 1. Arrange — the rent's product belongs to provider 100; we query for that same user.
+        final Long rentId = 1L;
+        final Long providerId = 100L;
+        final Product product = productWithProvider(10L, providerId);
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getProduct()).thenReturn(product);
+        Mockito.when(rentDao.findById(rentId)).thenReturn(Optional.of(rent));
+
+        // 2. Exercise
+        final boolean result = rentService.isProvider(rentId, providerId);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testIsProviderWhenUserIsNotProviderReturnsFalse() {
+        // 1. Arrange — the rent's product belongs to provider 100; we query for a different user.
+        final Long rentId = 1L;
+        final Long otherUserId = 999L;
+        final Product product = productWithProvider(10L, 100L);
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getProduct()).thenReturn(product);
+        Mockito.when(rentDao.findById(rentId)).thenReturn(Optional.of(rent));
+
+        // 2. Exercise
+        final boolean result = rentService.isProvider(rentId, otherUserId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testIsProviderWhenRentDoesNotExistReturnsFalse() {
+        // 1. Arrange — missing rent resolves to false (no exception).
+        final Long rentId = 1L;
+        final Long userId = 100L;
+        Mockito.when(rentDao.findById(rentId)).thenReturn(Optional.empty());
+
+        // 2. Exercise
+        final boolean result = rentService.isProvider(rentId, userId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testIsProviderWhenRentIdIsNullReturnsFalseWithoutHittingDao() {
+        // 1. Arrange — null rentId short-circuits before the DAO (no stubbing).
+        final Long userId = 100L;
+
+        // 2. Exercise
+        final boolean result = rentService.isProvider(null, userId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testIsProviderWhenUserIdIsNullReturnsFalseWithoutHittingDao() {
+        // 1. Arrange — null userId short-circuits before the DAO (no stubbing).
+        final Long rentId = 1L;
+
+        // 2. Exercise
+        final boolean result = rentService.isProvider(rentId, null);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    // ===== isRenter =====
+
+    @Test
+    public void testIsRenterWhenUserIsRenterReturnsTrue() {
+        // 1. Arrange — the rent's renter is user 30; we query for that same user.
+        final Long rentId = 1L;
+        final Long renterId = 30L;
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getRenter()).thenReturn(userWithId(renterId));
+        Mockito.when(rentDao.findById(rentId)).thenReturn(Optional.of(rent));
+
+        // 2. Exercise
+        final boolean result = rentService.isRenter(rentId, renterId);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testIsRenterWhenUserIsNotRenterReturnsFalse() {
+        // 1. Arrange — the rent's renter is user 30; we query for a different user.
+        final Long rentId = 1L;
+        final Long otherUserId = 999L;
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getRenter()).thenReturn(userWithId(30L));
+        Mockito.when(rentDao.findById(rentId)).thenReturn(Optional.of(rent));
+
+        // 2. Exercise
+        final boolean result = rentService.isRenter(rentId, otherUserId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testIsRenterWhenRentDoesNotExistReturnsFalse() {
+        // 1. Arrange — missing rent resolves to false (no exception).
+        final Long rentId = 1L;
+        final Long userId = 30L;
+        Mockito.when(rentDao.findById(rentId)).thenReturn(Optional.empty());
+
+        // 2. Exercise
+        final boolean result = rentService.isRenter(rentId, userId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testIsRenterWhenRentIdIsNullReturnsFalseWithoutHittingDao() {
+        // 1. Arrange — null rentId short-circuits before the DAO (no stubbing).
+        final Long userId = 30L;
+
+        // 2. Exercise
+        final boolean result = rentService.isRenter(null, userId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testIsRenterWhenUserIdIsNullReturnsFalseWithoutHittingDao() {
+        // 1. Arrange — null userId short-circuits before the DAO (no stubbing).
+        final Long rentId = 1L;
+
+        // 2. Exercise
+        final boolean result = rentService.isRenter(rentId, null);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    // ===== isParticipant ===== (participant = renter OR provider)
+
+    @Test
+    public void testIsParticipantWhenUserIsRenterReturnsTrue() {
+        // 1. Arrange — user 30 is the renter (not the provider) → still a participant. The renter check
+        // short-circuits before the product, so no product stub is needed.
+        final Long rentId = 1L;
+        final Long renterId = 30L;
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getRenter()).thenReturn(userWithId(renterId));
+        Mockito.when(rentDao.findById(rentId)).thenReturn(Optional.of(rent));
+
+        // 2. Exercise
+        final boolean result = rentService.isParticipant(rentId, renterId);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testIsParticipantWhenUserIsProviderReturnsTrue() {
+        // 1. Arrange — user 100 is the provider (not the renter) → still a participant.
+        final Long rentId = 1L;
+        final Long providerId = 100L;
+        final Product product = productWithProvider(10L, providerId);
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getRenter()).thenReturn(userWithId(30L));
+        Mockito.when(rent.getProduct()).thenReturn(product);
+        Mockito.when(rentDao.findById(rentId)).thenReturn(Optional.of(rent));
+
+        // 2. Exercise
+        final boolean result = rentService.isParticipant(rentId, providerId);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testIsParticipantWhenUserIsNeitherRenterNorProviderReturnsFalse() {
+        // 1. Arrange — renter is 30, provider is 100; user 999 is neither.
+        final Long rentId = 1L;
+        final Long strangerId = 999L;
+        final Product product = productWithProvider(10L, 100L);
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getRenter()).thenReturn(userWithId(30L));
+        Mockito.when(rent.getProduct()).thenReturn(product);
+        Mockito.when(rentDao.findById(rentId)).thenReturn(Optional.of(rent));
+
+        // 2. Exercise
+        final boolean result = rentService.isParticipant(rentId, strangerId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testIsParticipantWhenRentDoesNotExistReturnsFalse() {
+        // 1. Arrange — missing rent resolves to false (no exception).
+        final Long rentId = 1L;
+        final Long userId = 30L;
+        Mockito.when(rentDao.findById(rentId)).thenReturn(Optional.empty());
+
+        // 2. Exercise
+        final boolean result = rentService.isParticipant(rentId, userId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testIsParticipantWhenRentIdIsNullReturnsFalseWithoutHittingDao() {
+        // 1. Arrange — null rentId short-circuits before the DAO (no stubbing).
+        final Long userId = 30L;
+
+        // 2. Exercise
+        final boolean result = rentService.isParticipant(null, userId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testIsParticipantWhenUserIdIsNullReturnsFalseWithoutHittingDao() {
+        // 1. Arrange — null userId short-circuits before the DAO (no stubbing).
+        final Long rentId = 1L;
+
+        // 2. Exercise
+        final boolean result = rentService.isParticipant(rentId, null);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    // ===== hasRenterPendingAction (null guard) =====
+
+    @Test
+    public void testHasRenterPendingActionWhenRenterIdIsNullReturnsFalseWithoutHittingDao() {
+        // 1. Arrange — null renterId must short-circuit before the DAO (no NPE, no stubbing).
+
+        // 2. Exercise
+        final boolean result = rentService.hasRenterPendingAction(null);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testHasRenterPendingActionWhenDaoReportsPendingActionReturnsTrue() {
+        // 1. Arrange — the DAO finds a renter rent that needs action now.
+        final Long renterId = 30L;
+        Mockito.when(rentDao.existsRenterPendingAction(Mockito.eq(renterId), Mockito.any(LocalDate.class)))
+                .thenReturn(true);
+
+        // 2. Exercise
+        final boolean result = rentService.hasRenterPendingAction(renterId);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testHasRenterPendingActionWhenDaoReportsNoPendingActionReturnsFalse() {
+        // 1. Arrange — the DAO finds no renter rent needing action.
+        final Long renterId = 30L;
+        Mockito.when(rentDao.existsRenterPendingAction(Mockito.eq(renterId), Mockito.any(LocalDate.class)))
+                .thenReturn(false);
+
+        // 2. Exercise
+        final boolean result = rentService.hasRenterPendingAction(renterId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    // ===== hasProviderPendingAction (null guard) =====
+
+    @Test
+    public void testHasProviderPendingActionWhenProviderIdIsNullReturnsFalseWithoutHittingDao() {
+        // 1. Arrange — null providerId must short-circuit before the DAO (no NPE, no stubbing).
+
+        // 2. Exercise
+        final boolean result = rentService.hasProviderPendingAction(null);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testHasProviderPendingActionWhenDaoReportsPendingActionReturnsTrue() {
+        // 1. Arrange — the DAO finds a provider rent that needs action now.
+        final Long providerId = 100L;
+        Mockito.when(rentDao.existsProviderPendingAction(providerId)).thenReturn(true);
+
+        // 2. Exercise
+        final boolean result = rentService.hasProviderPendingAction(providerId);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testHasProviderPendingActionWhenDaoReportsNoPendingActionReturnsFalse() {
+        // 1. Arrange — the DAO finds no provider rent needing action.
+        final Long providerId = 100L;
+        Mockito.when(rentDao.existsProviderPendingAction(providerId)).thenReturn(false);
+
+        // 2. Exercise
+        final boolean result = rentService.hasProviderPendingAction(providerId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    // ===== groupForActiveTab =====
+    // Buckets RentData by RentStatus into the canonical ACTIVE row order
+    // (PENDING -> APPROVED -> PAYMENT_PENDING -> RETURN_PENDING), keyed by status slug, keeping
+    // empty rows; statuses outside the ACTIVE category are dropped.
+
+    private RentData rentDataWithStatus(final long rentId, final RentStatus status) {
+        final Rent rent = Mockito.mock(Rent.class);
+        Mockito.when(rent.getId()).thenReturn(rentId);
+        Mockito.when(rent.getStatus()).thenReturn(status);
+        Mockito.lenient().when(rent.getProduct()).thenReturn(null);
+        Mockito.lenient().when(rent.getBlock()).thenReturn(null);
+        Mockito.lenient().when(rent.getTotalPrice()).thenReturn(null);
+        Mockito.lenient().when(rent.getCurrency()).thenReturn(null);
+        return RentData.of(rent, userWithId(30L), Collections.emptyList(), LocalDate.now());
+    }
+
+    @Test
+    public void testGroupForActiveTabBucketsEachRentByItsStatusSlug() {
+        // 1. Arrange — one rent per ACTIVE-category status.
+        final RentData pending = rentDataWithStatus(1L, RentStatus.PENDING);
+        final RentData approved = rentDataWithStatus(2L, RentStatus.APPROVED);
+        final RentData paymentPending = rentDataWithStatus(3L, RentStatus.PAYMENT_PENDING);
+        final RentData returnPending = rentDataWithStatus(4L, RentStatus.RETURN_PENDING);
+
+        // 2. Exercise
+        final Map<String, List<RentData>> result = rentService.groupForActiveTab(
+                List.of(pending, approved, paymentPending, returnPending));
+
+        // 3. Assert — the canonical ACTIVE row order, each rent in exactly its status row.
+        Assertions.assertEquals(
+                List.of(RentStatus.PENDING.getSlug(), RentStatus.APPROVED.getSlug(),
+                        RentStatus.PAYMENT_PENDING.getSlug(), RentStatus.RETURN_PENDING.getSlug()),
+                new java.util.ArrayList<>(result.keySet()));
+        Assertions.assertEquals(List.of(pending), result.get(RentStatus.PENDING.getSlug()));
+        Assertions.assertEquals(List.of(approved), result.get(RentStatus.APPROVED.getSlug()));
+        Assertions.assertEquals(List.of(paymentPending), result.get(RentStatus.PAYMENT_PENDING.getSlug()));
+        Assertions.assertEquals(List.of(returnPending), result.get(RentStatus.RETURN_PENDING.getSlug()));
+    }
+
+    @Test
+    public void testGroupForActiveTabKeepsEmptyRowsWhenNoRents() {
+        // 1. Arrange — no rents at all.
+
+        // 2. Exercise
+        final Map<String, List<RentData>> result = rentService.groupForActiveTab(Collections.emptyList());
+
+        // 3. Assert — every canonical ACTIVE row is present and empty (rows are never dropped).
+        Assertions.assertEquals(
+                List.of(RentStatus.PENDING.getSlug(), RentStatus.APPROVED.getSlug(),
+                        RentStatus.PAYMENT_PENDING.getSlug(), RentStatus.RETURN_PENDING.getSlug()),
+                new java.util.ArrayList<>(result.keySet()));
+        Assertions.assertEquals(Collections.emptyList(), result.get(RentStatus.PENDING.getSlug()));
+        Assertions.assertEquals(Collections.emptyList(), result.get(RentStatus.APPROVED.getSlug()));
+        Assertions.assertEquals(Collections.emptyList(), result.get(RentStatus.PAYMENT_PENDING.getSlug()));
+        Assertions.assertEquals(Collections.emptyList(), result.get(RentStatus.RETURN_PENDING.getSlug()));
+    }
+
+    @Test
+    public void testGroupForActiveTabDropsRentsWithNonActiveStatus() {
+        // 1. Arrange — a RETURNED rent (FINISHED category) has no ACTIVE row, so it is dropped.
+        final RentData returned = rentDataWithStatus(1L, RentStatus.RETURNED);
+
+        // 2. Exercise
+        final Map<String, List<RentData>> result = rentService.groupForActiveTab(List.of(returned));
+
+        // 3. Assert — only the (empty) canonical ACTIVE rows; the RETURNED rent appears nowhere.
+        Assertions.assertEquals(
+                List.of(RentStatus.PENDING.getSlug(), RentStatus.APPROVED.getSlug(),
+                        RentStatus.PAYMENT_PENDING.getSlug(), RentStatus.RETURN_PENDING.getSlug()),
+                new java.util.ArrayList<>(result.keySet()));
+        Assertions.assertTrue(result.values().stream().allMatch(List::isEmpty));
+    }
+
+    // ===== groupForFinishedTab =====
+    // Splits RentData into CONFIRMED (not finished) vs COMPLETED (finished). A PAYMENT_ACCEPTED rent
+    // whose block_to is in the past is "finished"; otherwise (e.g. PAYMENT_ACCEPTED with future
+    // block_to) it is "confirmed".
+
+    private RentData finishedRentData(final long rentId, final LocalDate blockTo, final LocalDate today) {
+        // PAYMENT_ACCEPTED + block_to before today => RentData.isFinished() == true
+        final Rent rent = Mockito.mock(Rent.class);
+        final Block block = Mockito.mock(Block.class);
+        Mockito.when(rent.getId()).thenReturn(rentId);
+        Mockito.when(rent.getStatus()).thenReturn(RentStatus.PAYMENT_ACCEPTED);
+        Mockito.when(rent.getBlock()).thenReturn(block);
+        Mockito.when(block.getBlockFrom()).thenReturn(blockTo.minusDays(1));
+        Mockito.when(block.getBlockTo()).thenReturn(blockTo);
+        Mockito.lenient().when(rent.getProduct()).thenReturn(null);
+        Mockito.lenient().when(rent.getTotalPrice()).thenReturn(null);
+        Mockito.lenient().when(rent.getCurrency()).thenReturn(null);
+        return RentData.of(rent, userWithId(30L), Collections.emptyList(), today);
+    }
+
+    @Test
+    public void testGroupForFinishedTabSplitsConfirmedFromCompleted() {
+        // 1. Arrange — one rent whose block_to is past today (completed) and one whose block_to is
+        // future (confirmed).
+        final LocalDate today = LocalDate.of(2026, 6, 10);
+        final RentData completed = finishedRentData(1L, today.minusDays(5), today);
+        final RentData confirmed = finishedRentData(2L, today.plusDays(5), today);
+
+        // 2. Exercise
+        final Map<String, List<RentData>> result = rentService.groupForFinishedTab(List.of(completed, confirmed));
+
+        // 3. Assert — CONFIRMED row first, COMPLETED row second; each rent in its bucket.
+        Assertions.assertEquals(
+                List.of(FinishedDashboardRow.CONFIRMED.getSlug(), FinishedDashboardRow.COMPLETED.getSlug()),
+                new java.util.ArrayList<>(result.keySet()));
+        Assertions.assertEquals(List.of(confirmed), result.get(FinishedDashboardRow.CONFIRMED.getSlug()));
+        Assertions.assertEquals(List.of(completed), result.get(FinishedDashboardRow.COMPLETED.getSlug()));
+    }
+
+    @Test
+    public void testGroupForFinishedTabKeepsBothRowsWhenNoRents() {
+        // 1. Arrange — no rents at all.
+
+        // 2. Exercise
+        final Map<String, List<RentData>> result = rentService.groupForFinishedTab(Collections.emptyList());
+
+        // 3. Assert — both rows present and empty.
+        Assertions.assertEquals(
+                List.of(FinishedDashboardRow.CONFIRMED.getSlug(), FinishedDashboardRow.COMPLETED.getSlug()),
+                new java.util.ArrayList<>(result.keySet()));
+        Assertions.assertEquals(Collections.emptyList(), result.get(FinishedDashboardRow.CONFIRMED.getSlug()));
+        Assertions.assertEquals(Collections.emptyList(), result.get(FinishedDashboardRow.COMPLETED.getSlug()));
+    }
+
+    // ===== findActiveRentedRangesByProduct =====
+    // Transforms each active rent into a [block_from, block_to] BlockedDateRange. Status filtering is
+    // owned by the DAO (findByProduct(productId, occupyingDateStatuses)); the service only maps blocks
+    // to ranges, preserving order.
+
+    @Test
+    public void testFindActiveRentedRangesByProductMapsEachRentBlockToRange() {
+        // 1. Arrange — two active rents with distinct date ranges, in DAO order.
+        final Long productId = 42L;
+        final Block block1 = Mockito.mock(Block.class);
+        Mockito.when(block1.getBlockFrom()).thenReturn(LocalDate.of(2026, 5, 1));
+        Mockito.when(block1.getBlockTo()).thenReturn(LocalDate.of(2026, 5, 10));
+        final Block block2 = Mockito.mock(Block.class);
+        Mockito.when(block2.getBlockFrom()).thenReturn(LocalDate.of(2026, 6, 1));
+        Mockito.when(block2.getBlockTo()).thenReturn(LocalDate.of(2026, 6, 7));
+        final Rent rent1 = Mockito.mock(Rent.class);
+        Mockito.when(rent1.getBlock()).thenReturn(block1);
+        final Rent rent2 = Mockito.mock(Rent.class);
+        Mockito.when(rent2.getBlock()).thenReturn(block2);
+        Mockito.when(rentDao.findByProduct(Mockito.eq(productId), Mockito.anySet()))
+                .thenReturn(List.of(rent1, rent2));
+
+        // 2. Exercise
+        final List<ar.edu.itba.paw.models.BlockedDateRange> result =
+                rentService.findActiveRentedRangesByProduct(productId);
+
+        // 3. Assert — BlockedDateRange has no equals(), so compare from/to field-by-field in order.
+        Assertions.assertEquals(2, result.size());
+        Assertions.assertEquals(LocalDate.of(2026, 5, 1), result.get(0).getFrom());
+        Assertions.assertEquals(LocalDate.of(2026, 5, 10), result.get(0).getTo());
+        Assertions.assertEquals(LocalDate.of(2026, 6, 1), result.get(1).getFrom());
+        Assertions.assertEquals(LocalDate.of(2026, 6, 7), result.get(1).getTo());
+    }
+
+    @Test
+    public void testFindActiveRentedRangesByProductWhenNoActiveRentsReturnsEmpty() {
+        // 1. Arrange — the DAO returns no active rents for the product.
+        final Long productId = 42L;
+        Mockito.when(rentDao.findByProduct(Mockito.eq(productId), Mockito.anySet()))
+                .thenReturn(Collections.emptyList());
+
+        // 2. Exercise
+        final List<ar.edu.itba.paw.models.BlockedDateRange> result =
+                rentService.findActiveRentedRangesByProduct(productId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
     }
 }

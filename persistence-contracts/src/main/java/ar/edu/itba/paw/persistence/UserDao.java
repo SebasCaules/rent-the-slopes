@@ -54,7 +54,7 @@ public interface UserDao { // Sebas
 
     User updatePassword(final Long userId, final String hashedPassword);
 
-    void updateProfile(final Long userId, final String name, final String surname, final String hashedPassword);
+    User updateProfile(final Long userId, final String name, final String surname, final String hashedPassword);
 
     User updateName(final Long userId, final String name);
 

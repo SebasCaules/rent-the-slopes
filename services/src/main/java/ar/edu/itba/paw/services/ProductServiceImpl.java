@@ -337,7 +337,9 @@ public class ProductServiceImpl implements ProductService {
         if (slugs == null || slugs.isEmpty()) {
             return Collections.emptyList();
         }
-        final List<ProductStatus> result = new ArrayList<>();
+        // LinkedHashSet de-duplicates while preserving first-seen insertion order, so a slug repeated
+        // (in any case) resolves to its status exactly once.
+        final Set<ProductStatus> result = new LinkedHashSet<>();
         for (final String slug : slugs) {
             if (slug == null || slug.isBlank()) {
                 continue;
@@ -349,7 +351,7 @@ public class ProductServiceImpl implements ProductService {
                 }
             }
         }
-        return result;
+        return new ArrayList<>(result);
     }
 
     @Override

@@ -11,6 +11,7 @@ import ar.edu.itba.paw.services.exceptions.IdentityConflictException;
 import ar.edu.itba.paw.services.exceptions.InvalidAdminInviteTokenException;
 import ar.edu.itba.paw.services.exceptions.InvalidUserException;
 import ar.edu.itba.paw.services.exceptions.ResourceNotFoundException;
+import ar.edu.itba.paw.models.Page;
 import ar.edu.itba.paw.persistence.UserDao;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -1448,5 +1450,183 @@ public class UserServiceImplTest {
         // 2. Exercise & 3. Assert
         Assertions.assertThrows(ConflictException.class,
                 () -> userService.selfReactivate(email, "[RAW_PASSWORD]"));
+    }
+
+    // ===== findAsMapByIds (mapping por id: DAO list -> Map keyed by id) =====
+
+    @Test
+    public void testFindAsMapByIdsWhenIdsExistReturnsMapKeyedById() {
+        // 1. Arrange
+        final List<Long> ids = List.of(1L, 2L);
+        final User u1 = User.withCredentials(1L, "[NAME1]", "[SURNAME1]", "user1@example.com", "[PASS]", null);
+        final User u2 = User.withCredentials(2L, "[NAME2]", "[SURNAME2]", "user2@example.com", "[PASS]", null);
+        final Map<Long, User> expected = Map.of(1L, u1, 2L, u2);
+        Mockito.when(userDao.findByIds(ids)).thenReturn(List.of(u1, u2));
+
+        // 2. Exercise
+        final Map<Long, User> result = userService.findAsMapByIds(ids);
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
+    }
+
+    @Test
+    public void testFindAsMapByIdsWhenNoneMatchReturnsEmptyMap() {
+        // 1. Arrange — DAO finds no users for the given ids
+        final List<Long> ids = List.of(999L, 1000L);
+        final Map<Long, User> expected = Map.of();
+        Mockito.when(userDao.findByIds(ids)).thenReturn(List.of());
+
+        // 2. Exercise
+        final Map<Long, User> result = userService.findAsMapByIds(ids);
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
+    }
+
+    // ===== searchPaginated (normalización de página + page size fijo de 20) =====
+
+    @Test
+    public void testSearchPaginatedWhenPageIsValidPassesNormalizedPageAndReturnsPage() {
+        // 1. Arrange — a valid (>=1) page must reach the DAO unchanged, with the service's fixed page size of 20
+        final String query = "[QUERY]";
+        final int requestedPage = 2;
+        final int expectedPageSize = 20;
+        final User u1 = User.withCredentials(1L, "[NAME1]", "[SURNAME1]", "user1@example.com", "[PASS]", null);
+        final User u2 = User.withCredentials(2L, "[NAME2]", "[SURNAME2]", "user2@example.com", "[PASS]", null);
+        final List<User> content = List.of(u1, u2);
+        final Page<User> daoPage = new Page<>(content, requestedPage, expectedPageSize, 5L);
+        Mockito.when(userDao.searchPaginated(query, requestedPage, expectedPageSize)).thenReturn(daoPage);
+
+        // 2. Exercise
+        final Page<User> result = userService.searchPaginated(query, requestedPage);
+
+        // 3. Assert
+        Assertions.assertEquals(requestedPage, result.getPageNumber());
+        Assertions.assertEquals(expectedPageSize, result.getPageSize());
+        Assertions.assertEquals(5L, result.getTotalCount());
+        Assertions.assertEquals(content, result.getContent());
+    }
+
+    @Test
+    public void testSearchPaginatedWhenPageBelowOneClampsToFirstPageAndReturnsPage() {
+        // 1. Arrange — a page < 1 must be normalized to 1 before hitting the DAO (no 500, no empty page)
+        final String query = "[QUERY]";
+        final int requestedPage = -3;
+        final int normalizedPage = 1;
+        final int expectedPageSize = 20;
+        final User u1 = User.withCredentials(1L, "[NAME1]", "[SURNAME1]", "user1@example.com", "[PASS]", null);
+        final List<User> content = List.of(u1);
+        final Page<User> daoPage = new Page<>(content, normalizedPage, expectedPageSize, 1L);
+        Mockito.when(userDao.searchPaginated(query, normalizedPage, expectedPageSize)).thenReturn(daoPage);
+
+        // 2. Exercise
+        final Page<User> result = userService.searchPaginated(query, requestedPage);
+
+        // 3. Assert
+        Assertions.assertEquals(normalizedPage, result.getPageNumber());
+        Assertions.assertEquals(expectedPageSize, result.getPageSize());
+        Assertions.assertEquals(1L, result.getTotalCount());
+        Assertions.assertEquals(content, result.getContent());
+    }
+
+    // ===== completeGuestRegistration (hashing en registro guest) =====
+
+    @Test
+    public void testCompleteGuestRegistrationWhenValidReturnsUserWithHashedPassword() {
+        // 1. Arrange — the raw password must be hashed before being persisted. The DAO write is stubbed
+        // to return the updated User ONLY when the encoded password reaches it; the service hashes the raw
+        // password and forwards it to userDao.updateProfile. The observable contract is the returned User
+        // carrying the hashed password (never the raw one) plus the persisted name/surname.
+        final Long userId = 5L;
+        final String name = "[NAME]";
+        final String surname = "[SURNAME]";
+        final String rawPassword = "[RAW_PASSWORD]";
+        final String hashedPassword = "[HASHED_PASSWORD]";
+        final User updated = User.withCredentials(userId, name, surname, "guest@example.com", hashedPassword, null);
+        Mockito.when(passwordEncoder.encode(rawPassword)).thenReturn(hashedPassword);
+        Mockito.when(userDao.updateProfile(userId, name, surname, hashedPassword)).thenReturn(updated);
+
+        // 2. Exercise
+        final User result = userService.completeGuestRegistration(userId, name, surname, rawPassword);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(hashedPassword, result.getPassword());
+        Assertions.assertEquals(name, result.getName());
+        Assertions.assertEquals(surname, result.getSurname());
+    }
+
+    // ===== completeRegistration (registro completo con idioma + estado de verificación) =====
+
+    @Test
+    public void testCompleteRegistrationWhenNewUserSetsLanguageAndRequiresVerification() {
+        // 1. Arrange — a brand-new (unverified) registration must set the preferred language and report
+        // that verification is still required (requiresVerification == !user.isVerified()).
+        final String email = "new@example.com";
+        final String rawPassword = "[RAW]";
+        final String hashed = "[HASHED]";
+        final String preferredLanguage = "es";
+        final User created = User.withCredentials(1L, "Ana", "Pérez", email, hashed, null);
+        final User withLanguage = User.builder().id(1L).name("Ana").surname("Pérez")
+                .email(email).password(hashed).preferredLanguage(preferredLanguage).build();
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.empty());
+        Mockito.when(passwordEncoder.encode(rawPassword)).thenReturn(hashed);
+        Mockito.when(userDao.createUser("Ana", "Pérez", email, hashed)).thenReturn(created);
+        Mockito.when(userDao.updatePreferredLanguage(1L, preferredLanguage)).thenReturn(withLanguage);
+
+        // 2. Exercise
+        final RegistrationOutcome result = userService.completeRegistration(
+                "Ana", "Pérez", email, rawPassword, null, null, preferredLanguage);
+
+        // 3. Assert — the returned user is the registered one and it still needs verification
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(1L, result.getUser().getId());
+        Assertions.assertEquals(email, result.getUser().getEmail());
+        Assertions.assertFalse(result.getUser().isVerified());
+        Assertions.assertTrue(result.requiresVerification());
+    }
+
+    @Test
+    public void testCompleteRegistrationWhenGuestAlreadyVerifiedDoesNotRequireVerification() {
+        // 1. Arrange — linking an existing guest marks the account verified, so the outcome must NOT
+        // require verification (requiresVerification == false).
+        final String email = "guest@example.com";
+        final String rawPassword = "[RAW]";
+        final String hashed = "[HASHED]";
+        final String preferredLanguage = "en";
+        final User existing = User.withCredentials(7L, "Ana", "Pérez", email, null, null);
+        final User verified = User.builder().id(7L).name("Ana").surname("Pérez")
+                .email(email).password(hashed).verified(true).build();
+        final User withLanguage = User.builder().id(7L).name("Ana").surname("Pérez")
+                .email(email).password(hashed).verified(true).preferredLanguage(preferredLanguage).build();
+        Mockito.when(userDao.findByEmail(email)).thenReturn(Optional.of(existing));
+        Mockito.when(passwordEncoder.encode(rawPassword)).thenReturn(hashed);
+        Mockito.when(userDao.markVerified(7L)).thenReturn(verified);
+        Mockito.when(userDao.updatePreferredLanguage(7L, preferredLanguage)).thenReturn(withLanguage);
+
+        // 2. Exercise
+        final RegistrationOutcome result = userService.completeRegistration(
+                "Ana", "Pérez", email, rawPassword, null, null, preferredLanguage);
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(7L, result.getUser().getId());
+        Assertions.assertTrue(result.getUser().isVerified());
+        Assertions.assertFalse(result.requiresVerification());
+    }
+
+    @Test
+    public void testCompleteRegistrationWhenAdminInviteTokenUnknownThrowsInvalidAdminInviteToken() {
+        // 1. Arrange — completeRegistration delegates to registerOrLinkGuest, so an unknown admin-invite
+        // token must bubble up as InvalidAdminInviteTokenException (rejected before language is set).
+        final String email = "victim@example.com";
+        final String unknownToken = "[WRONG_TOKEN]";
+        Mockito.when(userDao.findByAdminInviteToken(unknownToken)).thenReturn(Optional.empty());
+
+        // 2. Exercise & 3. Assert
+        Assertions.assertThrows(InvalidAdminInviteTokenException.class,
+                () -> userService.completeRegistration("Attacker", "User", email, "[PASSWORD]",
+                        null, unknownToken, "es"));
     }
 }

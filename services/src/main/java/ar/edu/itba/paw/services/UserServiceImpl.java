@@ -130,10 +130,11 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public void completeGuestRegistration(final Long userId, final String name, final String surname, final String rawPassword) {
+    public User completeGuestRegistration(final Long userId, final String name, final String surname, final String rawPassword) {
         final String hashedPassword = passwordEncoder.encode(rawPassword);
-        userDao.updateProfile(userId, name, surname, hashedPassword);
+        final User user = userDao.updateProfile(userId, name, surname, hashedPassword);
         LOGGER.info("Guest registration completed for user id={}", userId);
+        return user;
     }
 
     @Override

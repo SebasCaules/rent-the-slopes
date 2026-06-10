@@ -332,10 +332,16 @@ public class UserJpaDaoTest {
         final String newPassword = "[PROFILE_PASSWORD]";
 
         // 2. Exercise
-        userDao.updateProfile(userId, newName, newSurname, newPassword);
+        final User result = userDao.updateProfile(userId, newName, newSurname, newPassword);
         em.flush();
 
-        // 3. Assert
+        // 3. Assert — the returned managed entity carries the new values...
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(userId, result.getId());
+        Assertions.assertEquals(newName, result.getName());
+        Assertions.assertEquals(newSurname, result.getSurname());
+        Assertions.assertEquals(newPassword, result.getPassword());
+        // ...and the row was persisted with all three columns.
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, USERS_TABLE,
                 "id = " + userId
                         + " AND name = " + sqlString(newName)

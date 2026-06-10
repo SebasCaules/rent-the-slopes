@@ -21,6 +21,7 @@ import ar.edu.itba.paw.models.Location;
 import ar.edu.itba.paw.models.enums.OrderDirection;
 import ar.edu.itba.paw.models.enums.PaymentPreference;
 import ar.edu.itba.paw.models.enums.ProductStatus;
+import ar.edu.itba.paw.models.enums.ReportResolution;
 import ar.edu.itba.paw.models.enums.Size;
 import ar.edu.itba.paw.models.enums.SizeForCategoryViolation;
 import ar.edu.itba.paw.persistence.ProductDao;
@@ -46,7 +47,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -1949,5 +1952,237 @@ public class ProductServiceImplTest {
 
         // 3. Assert
         Assertions.assertEquals(Map.of(Category.HELMET, Set.of()), result);
+    }
+
+    // ===== getProductByIdForUpdate (pessimistic-lock lookup) =====
+
+    @Test
+    public void testGetProductByIdForUpdateWhenExistsReturnsLockedProduct() {
+        // 1. Arrange — the service returns the managed entity from the for-update DAO lookup as-is
+        // (no price/image hydration). The lock itself is a DAO concern; at the service level we only
+        // assert the found product is returned unchanged.
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID);
+        Mockito.when(productDao.findByIdForUpdate(PRODUCT_ID)).thenReturn(Optional.of(shell));
+
+        // 2. Exercise
+        final Product result = productService.getProductByIdForUpdate(PRODUCT_ID);
+
+        // 3. Assert
+        Assertions.assertEquals(PRODUCT_ID, result.getId());
+        Assertions.assertEquals(PROVIDER_ID, result.getProviderId());
+        Assertions.assertEquals(ProductStatus.ACTIVE, result.getStatus());
+    }
+
+    @Test
+    public void testGetProductByIdForUpdateWhenNotExistsThrowsResourceNotFound() {
+        // 1. Arrange
+        final Long missingId = 999L;
+        Mockito.when(productDao.findByIdForUpdate(missingId)).thenReturn(Optional.empty());
+
+        // 2. Exercise
+        final Executable exercise = () -> productService.getProductByIdForUpdate(missingId);
+
+        // 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class, exercise);
+    }
+
+    // ===== findProductIdsPublishedBefore (null/empty guard + delegation) =====
+
+    @Test
+    public void testFindProductIdsPublishedBeforeWhenIdsNullReturnsEmptySet() {
+        // 1. Arrange — null ids short-circuit before reaching the DAO (no stub needed under STRICT_STUBS).
+        final LocalDateTime cutoff = LocalDateTime.of(2026, 1, 1, 0, 0);
+
+        // 2. Exercise
+        final Set<Long> result = productService.findProductIdsPublishedBefore(null, cutoff);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindProductIdsPublishedBeforeWhenIdsEmptyReturnsEmptySet() {
+        // 1. Arrange — empty ids short-circuit before reaching the DAO.
+        final LocalDateTime cutoff = LocalDateTime.of(2026, 1, 1, 0, 0);
+
+        // 2. Exercise
+        final Set<Long> result = productService.findProductIdsPublishedBefore(Collections.emptyList(), cutoff);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindProductIdsPublishedBeforeWhenCutoffNullReturnsEmptySet() {
+        // 1. Arrange — a null cutoff also short-circuits (the third guard clause).
+        final List<Long> ids = List.of(PRODUCT_ID, 2L);
+
+        // 2. Exercise
+        final Set<Long> result = productService.findProductIdsPublishedBefore(ids, null);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindProductIdsPublishedBeforeWhenIdsAndCutoffGivenReturnsDaoResult() {
+        // 1. Arrange — past the guards the service delegates to the DAO; the returned set must be
+        // exactly what the DAO reports for the matching ids.
+        final Long secondId = 2L;
+        final List<Long> ids = List.of(PRODUCT_ID, secondId);
+        final LocalDateTime cutoff = LocalDateTime.of(2026, 1, 1, 0, 0);
+        final Set<Long> daoResult = Set.of(PRODUCT_ID);
+        Mockito.when(productDao.findProductIdsCreatedBefore(ids, cutoff)).thenReturn(daoResult);
+
+        // 2. Exercise
+        final Set<Long> result = productService.findProductIdsPublishedBefore(ids, cutoff);
+
+        // 3. Assert — exact set, not size+contains.
+        Assertions.assertEquals(Set.of(PRODUCT_ID), result);
+    }
+
+    // ===== getProviderFilterableStatuses (pure enum-based whitelist) =====
+
+    @Test
+    public void testGetProviderFilterableStatusesReturnsExactWhitelist() {
+        // 1. Arrange — pure method, no mocks. The whitelist excludes DELETED (hidden from the panel)
+        // and the system/admin-managed PENDING_LOCATION / UNDER_REVIEW.
+
+        // 2. Exercise
+        final List<ProductStatus> result = productService.getProviderFilterableStatuses();
+
+        // 3. Assert — full expected collection, compared exactly (and in order).
+        Assertions.assertEquals(
+                List.of(ProductStatus.ACTIVE, ProductStatus.PAUSED, ProductStatus.PAUSED_NO_PICKUP_SPOT),
+                result);
+    }
+
+    // ===== parseProviderStatusFilters (parsing: ignore invalid, keep order) =====
+
+    @Test
+    public void testParseProviderStatusFiltersWhenNullReturnsEmptyList() {
+        // 1. Arrange — null input short-circuits to an empty list.
+
+        // 2. Exercise
+        final List<ProductStatus> result = productService.parseProviderStatusFilters(null);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testParseProviderStatusFiltersWhenEmptyReturnsEmptyList() {
+        // 1. Arrange — empty input short-circuits to an empty list.
+
+        // 2. Exercise
+        final List<ProductStatus> result = productService.parseProviderStatusFilters(Collections.emptyList());
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testParseProviderStatusFiltersWhenMixedValidInvalidAndBlankIgnoresNonMatches() {
+        // 1. Arrange — a mix of: a valid slug, a slug that exists but is NOT provider-filterable
+        // (deleted — must be dropped), a bogus slug, a null, and a blank. Only valid, filterable
+        // slugs survive, in input order.
+        final List<String> slugs = new ArrayList<>();
+        slugs.add("active");        // valid + filterable
+        slugs.add("deleted");       // valid status slug but NOT in the filterable whitelist -> dropped
+        slugs.add("not-a-status");  // bogus -> dropped
+        slugs.add(null);            // null -> skipped
+        slugs.add("   ");           // blank -> skipped
+        slugs.add("paused");        // valid + filterable
+
+        // 2. Exercise
+        final List<ProductStatus> result = productService.parseProviderStatusFilters(slugs);
+
+        // 3. Assert — only the filterable matches, in order.
+        Assertions.assertEquals(List.of(ProductStatus.ACTIVE, ProductStatus.PAUSED), result);
+    }
+
+    @Test
+    public void testParseProviderStatusFiltersWhenCaseInsensitiveAndDuplicatedDeduplicatesOccurrences() {
+        // 1. Arrange — slugs are matched case-insensitively; the parser de-duplicates while preserving
+        // first-seen order, so a repeated valid slug (in any case) yields the status exactly once.
+        final List<String> slugs = List.of("ACTIVE", "active");
+
+        // 2. Exercise
+        final List<ProductStatus> result = productService.parseProviderStatusFilters(slugs);
+
+        // 3. Assert — both occurrences collapse to a single ACTIVE.
+        Assertions.assertEquals(List.of(ProductStatus.ACTIVE), result);
+    }
+
+    // ===== adminDeleteProduct (admin delete + auto-conclude pending reports) =====
+
+    @Test
+    public void testAdminDeleteProductWhenProductExistsDeletesAndConcludesReportsReturnsProduct() {
+        // 1. Arrange — adminDeleteProduct delegates the delete to adminForceDelete (findById +
+        // updateStatus + audit log + provider email), then auto-concludes the product's pending
+        // reports with PRODUCT_DELETED. The conclude stub is pinned with exact-arg matchers, so the
+        // test only passes if the service invoked it with (actorUserId, productId, PRODUCT_DELETED);
+        // the observable contract asserted is the returned (deleted) product.
+        final Long actorUserId = 99L;
+        final int concludedCount = 3;
+        final Product product = buildShell(PRODUCT_ID, PROVIDER_ID);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(product));
+        Mockito.when(reportService.concludeReportsOnProductDeletion(
+                        actorUserId, PRODUCT_ID, ReportResolution.PRODUCT_DELETED))
+                .thenReturn(concludedCount);
+
+        // 2. Exercise
+        final Product result = productService.adminDeleteProduct(actorUserId, PRODUCT_ID);
+
+        // 3. Assert
+        Assertions.assertEquals(PRODUCT_ID, result.getId());
+        Assertions.assertEquals(PROVIDER_ID, result.getProviderId());
+    }
+
+    @Test
+    public void testAdminDeleteProductWhenProductDoesNotExistThrowsResourceNotFound() {
+        // 1. Arrange — adminForceDelete loads the product first; a missing one short-circuits with 404
+        // before any report-conclusion happens (conclude stub left out to keep STRICT_STUBS clean).
+        final Long actorUserId = 99L;
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.empty());
+
+        // 2. Exercise
+        final Executable exercise = () -> productService.adminDeleteProduct(actorUserId, PRODUCT_ID);
+
+        // 3. Assert
+        Assertions.assertThrows(ResourceNotFoundException.class, exercise);
+    }
+
+    // ===== getApplicableSizesByCategory (pure: size-using categories -> their group's sizes) =====
+
+    @Test
+    public void testGetApplicableSizesByCategoryReturnsSizesForEverySizeUsingCategoryOnly() {
+        // 1. Arrange — pure method, no mocks. Build the full expected map straight from the enums:
+        // CLOTHING & FOOTWEAR categories map to every size of their own group (Size.isValidForCategory
+        // matches on CategoryGroup); ACCESSORIES & EQUIPMENT categories are absent (they do not use size).
+        final Map<Category, List<Size>> expected = new EnumMap<>(Category.class);
+        for (final Category category : Category.values()) {
+            if (!category.usesSize()) {
+                continue;
+            }
+            final List<Size> sizes = new ArrayList<>();
+            for (final Size size : Size.values()) {
+                if (size.isValidForCategory(category)) {
+                    sizes.add(size);
+                }
+            }
+            expected.put(category, sizes);
+        }
+
+        // 2. Exercise
+        final Map<Category, List<Size>> result = productService.getApplicableSizesByCategory();
+
+        // 3. Assert — full map compared exactly (keys + ordered size lists), and no EQUIPMENT/ACCESSORIES key.
+        Assertions.assertEquals(expected, result);
+        Assertions.assertFalse(result.containsKey(Category.SKIS));     // EQUIPMENT: not present
+        Assertions.assertFalse(result.containsKey(Category.HELMET));   // ACCESSORIES: not present
+        Assertions.assertEquals(
+                List.of(Size.XXS, Size.XS, Size.S, Size.M, Size.L, Size.XL, Size.XXL),
+                result.get(Category.JACKET));                          // CLOTHING: all clothing sizes
     }
 }

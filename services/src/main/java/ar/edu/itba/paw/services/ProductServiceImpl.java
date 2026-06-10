@@ -530,6 +530,14 @@ public class ProductServiceImpl implements ProductService {
         final Product product = productDao.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + productId));
         final Long providerId = product.getProviderId();
+        // Defense in depth for the @ProviderSettableStatus form validator: never let a forged POST move
+        // the publication into a system/admin-managed state (PENDING_LOCATION, UNDER_REVIEW,
+        // PAUSED_NO_PICKUP_SPOT). The provider may only target ACTIVE/PAUSED/DELETED.
+        if (!status.isProviderSettable()) {
+            LOGGER.warn("Provider status update rejected productId={} providerId={} reason=non-settable-target status={}",
+                    productId, providerId, status);
+            throw new ConflictException("Provider cannot set product to status " + status);
+        }
         if (product.getStatus() == ProductStatus.UNDER_REVIEW) {
             LOGGER.warn("Provider status update rejected productId={} providerId={} reason=under-review",
                     productId, providerId);

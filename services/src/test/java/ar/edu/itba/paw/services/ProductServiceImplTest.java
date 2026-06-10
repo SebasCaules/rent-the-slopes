@@ -1789,6 +1789,22 @@ public class ProductServiceImplTest {
     }
 
     @Test
+    public void testUpdateStatusByProviderWhenTargetIsNotProviderSettableThrowsConflict() {
+        // 1. Arrange — a forged POST tries to move the publication into a system/admin-managed state
+        // (PENDING_LOCATION) that the provider must never reach via /products/{id}/status.
+        final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID, ProductStatus.ACTIVE);
+        Mockito.when(productDao.findById(PRODUCT_ID)).thenReturn(Optional.of(shell));
+
+        // 2. Exercise
+        final Executable exercise =
+                () -> productService.updateStatus(PRODUCT_ID, ProductStatus.PENDING_LOCATION);
+
+        // 3. Assert
+        Assertions.assertThrows(
+                ar.edu.itba.paw.services.exceptions.ConflictException.class, exercise);
+    }
+
+    @Test
     public void testUpdateStatusWhenResumeWithoutPickupSpotThrowsMissingPickupSpot() {
         // 1. Arrange — a system-paused (no pickup spot) product; resuming it while still spot-less must fail.
         final Product shell = buildShell(PRODUCT_ID, PROVIDER_ID, ProductStatus.PAUSED_NO_PICKUP_SPOT);

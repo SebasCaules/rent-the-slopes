@@ -26,6 +26,14 @@ public enum ProductStatus implements HasSlug, HasMessageCode {
         return "enum.status." + slug;
     }
 
+    // The only statuses a provider may set on their own publication via POST /products/{id}/status.
+    // The rest (PENDING_LOCATION, UNDER_REVIEW, PAUSED_NO_PICKUP_SPOT) are system/admin-managed and must
+    // never be reachable from a client form. Single source of truth shared by the form validator
+    // (@ProviderSettableStatus) and the service guard (ProductServiceImpl.updateStatus).
+    public boolean isProviderSettable() {
+        return this == ACTIVE || this == PAUSED || this == DELETED;
+    }
+
     public static ProductStatus fromSlug(final String slug) {
         return HasSlug.fromSlug(slug, values(), "product status");
     }

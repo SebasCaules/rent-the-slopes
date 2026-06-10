@@ -54,7 +54,7 @@ paw-2026a-10/
 
 | ID | Sev | Área | Descripción corta | Archivo:línea | Estado |
 |----|-----|------|-------------------|---------------|--------|
-| **S1** | 🟠 ALTA | Seguridad/Dominio | `POST /products/{id}/status` acepta `ProductStatus` destino arbitrario sin whitelist | `UpdateProductStatusForm.java:9` · `ProductServiceImpl.java:525` | conocido, **abierto** |
+| **S1** | 🟠 ALTA | Seguridad/Dominio | `POST /products/{id}/status` acepta `ProductStatus` destino arbitrario sin whitelist | `UpdateProductStatusForm.java:9` · `ProductServiceImpl.java:525` | ✅ **RESUELTO (2026-06-10)** |
 | **M-W1** | 🟡 MEDIA | Errores | 5 handlers `@ResponseStatus(409)` renderizan la vista `error/400` | `GlobalExceptionHandler.java:56,62,68,105,144` | net-new (refina N-09) |
 | **T-DATE-01** | 🟡 MEDIA | Vista | Date string-hack (`fmt:parseDate`+`fmt:formatDate`) en 3 vistas en vez de `pawfn:fmtDate/fmtDateTime` | `history/list.jsp:52` · `catalog.jsp:309` · `rent-card.tag:34` | net-new (reinc. categoría F-20) |
 | **M-PS-01** | 🟡 MEDIA | Persistencia/TP2 | `overlapsExistingManualBlock` materializa la colección + `.anyMatch` (debe ser `EXISTS`/`COUNT`) | `BlockServiceImpl.java:133` | net-new |
@@ -96,6 +96,18 @@ paw-2026a-10/
 ## DETALLE — ALTA
 
 ## S1 — `POST /products/{id}/status` acepta un `ProductStatus` de destino arbitrario sin whitelist
+
+**Severidad:** ALTA · **Estado:** ✅ **RESUELTO (2026-06-10)** — implementado el fix de dos capas propuesto abajo.
+
+**Fix aplicado:**
+- **SSOT en el modelo:** `ProductStatus.isProviderSettable()` (`models/.../ProductStatus.java`) clasifica el vocabulario settable por el provider = `{ACTIVE, PAUSED, DELETED}` (patrón de auto-clasificación del enum, igual que `Category.usesSize()`). Único punto de verdad reusado por las dos capas.
+- **Capa 1 (boundary):** nuevo `@ProviderSettableStatus` (`webapp/validation/annotations` + `validators`) sobre `UpdateProductStatusForm.status` — rechaza un POST forjado en la validación del form (mensaje i18n `validation.updateProductStatusForm.status.invalid` en es/en/fr). El controller ya rebota `errors.hasErrors()` → redirect.
+- **Capa 2 (defensa en profundidad):** guard en `ProductServiceImpl.updateStatus` — `if (!status.isProviderSettable()) throw new ConflictException(...)` (→ 409), con `LOGGER.warn`. Colocado antes del guard de `UNDER_REVIEW`.
+- **Test:** `ProductServiceImplTest.testUpdateStatusByProviderWhenTargetIsNotProviderSettableThrowsConflict` (target `PENDING_LOCATION` → `ConflictException`). Suite verde (`ProductServiceImplTest` 94/94; persistence+services sin regresión).
+
+---
+
+**Diagnóstico original (referencia):**
 
 **Severidad:** ALTA · **Estado:** ⬜ pendiente (conocido V6/V7, **sigue abierto** — re-confirmado por el agente vertical PRODUCT-MGMT, el horizontal CONTROLLERS y la re-lectura directa del orquestador).
 

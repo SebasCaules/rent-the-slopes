@@ -1899,6 +1899,76 @@ public class ProductServiceImplTest {
         Assertions.assertEquals(Map.of(Category.HELMET, Set.of()), result);
     }
 
+    @Test
+    public void testBuildCategorySizeFiltersWhenCategoryNotInSelectionIgnoresItsSizes() {
+        // 1. Arrange — SKI_BOOTS is a valid size-using category but absent from selectedCategories.
+        final List<Category> categories = List.of(Category.JACKET);
+        final Map<String, List<String>> sizeSlugs = Map.of("ski-boots", List.of("eu-42"));
+
+        // 2. Exercise
+        final Map<Category, Set<Size>> result = productService.buildCategorySizeFilters(categories, sizeSlugs);
+
+        // 3. Assert — JACKET stays with no sizes; ski-boots entry is dropped.
+        Assertions.assertEquals(Map.of(Category.JACKET, Set.of()), result);
+    }
+
+    @Test
+    public void testBuildCategorySizeFiltersWhenSizeListNullSkipsEntry() {
+        // 1. Arrange — LinkedHashMap allows null map values; null list means "no selections".
+        final List<Category> categories = List.of(Category.JACKET);
+        final Map<String, List<String>> sizeSlugs = new LinkedHashMap<>();
+        sizeSlugs.put("jacket", null);
+
+        // 2. Exercise
+        final Map<Category, Set<Size>> result = productService.buildCategorySizeFilters(categories, sizeSlugs);
+
+        // 3. Assert
+        Assertions.assertEquals(Map.of(Category.JACKET, Set.of()), result);
+    }
+
+    @Test
+    public void testBuildCategorySizeFiltersWhenUnknownSizeSlugSkipsIt() {
+        // 1. Arrange — "not-a-size" is not recognised by Size.tryFromSlug; "m" is valid.
+        final List<Category> categories = List.of(Category.JACKET);
+        final Map<String, List<String>> sizeSlugs = Map.of("jacket", List.of("not-a-size", "m"));
+
+        // 2. Exercise
+        final Map<Category, Set<Size>> result = productService.buildCategorySizeFilters(categories, sizeSlugs);
+
+        // 3. Assert — only the recognised valid slug survives.
+        Assertions.assertEquals(Map.of(Category.JACKET, Set.of(Size.M)), result);
+    }
+
+    @Test
+    public void testBuildCategorySizeFiltersWhenNullSizeSlugSkipsIt() {
+        // 1. Arrange — ArrayList allows null elements; null slug must be skipped.
+        final List<Category> categories = List.of(Category.JACKET);
+        final List<String> slugsWithNull = new ArrayList<>();
+        slugsWithNull.add(null);
+        slugsWithNull.add("m");
+        final Map<String, List<String>> sizeSlugs = new LinkedHashMap<>();
+        sizeSlugs.put("jacket", slugsWithNull);
+
+        // 2. Exercise
+        final Map<Category, Set<Size>> result = productService.buildCategorySizeFilters(categories, sizeSlugs);
+
+        // 3. Assert — null slug is dropped; valid M slug is retained.
+        Assertions.assertEquals(Map.of(Category.JACKET, Set.of(Size.M)), result);
+    }
+
+    @Test
+    public void testBuildCategorySizeFiltersWhenEmptySizeSlugSkipsIt() {
+        // 1. Arrange — empty string can arrive from blank HTTP parameters.
+        final List<Category> categories = List.of(Category.JACKET);
+        final Map<String, List<String>> sizeSlugs = Map.of("jacket", List.of("", "m"));
+
+        // 2. Exercise
+        final Map<Category, Set<Size>> result = productService.buildCategorySizeFilters(categories, sizeSlugs);
+
+        // 3. Assert — empty slug is dropped; valid M slug is retained.
+        Assertions.assertEquals(Map.of(Category.JACKET, Set.of(Size.M)), result);
+    }
+
     // ===== getProductByIdForUpdate (pessimistic-lock lookup) =====
 
     @Test

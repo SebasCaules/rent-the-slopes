@@ -77,11 +77,11 @@ public class BlockServiceImpl implements BlockService {
     @Transactional(readOnly = true)
     public List<BlockedDateRange> getBlockedDateRanges(final Long productId) {
         final List<Long> rentedBlockIds = rentService.findRentedBlockIdsByProduct(productId);
-        return Stream.concat(
+        final List<Block> blocks = Stream.concat(
                 rentService.findBlocksByProductAndStatuses(productId, ACTIVE_RENT_STATUSES).stream(),
                 blockDao.findManualByProduct(productId, rentedBlockIds).stream()
-        ).map(b -> new BlockedDateRange(b.getBlockFrom(), b.getBlockTo()))
-                .collect(Collectors.toUnmodifiableList());
+        ).collect(Collectors.toList());
+        return toBlockedDateRanges(blocks);
     }
 
     @Override
@@ -159,9 +159,15 @@ public class BlockServiceImpl implements BlockService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ar.edu.itba.paw.models.BlockedDateRange> findManualBlockedRangesByProduct(final Long productId) {
-        return findManualByProduct(productId).stream()
-                .map(b -> new ar.edu.itba.paw.models.BlockedDateRange(b.getBlockFrom(), b.getBlockTo()))
-                .collect(java.util.stream.Collectors.toList());
+    public List<BlockedDateRange> findManualBlockedRangesByProduct(final Long productId) {
+        return toBlockedDateRanges(findManualByProduct(productId));
+    }
+
+    // Pure Block -> BlockedDateRange projection, shared by the range-returning reads so the mapping
+    // lives in one place (single source of truth) and can be unit-tested in isolation from the DAO fetch.
+    private static List<BlockedDateRange> toBlockedDateRanges(final List<Block> blocks) {
+        return blocks.stream()
+                .map(b -> new BlockedDateRange(b.getBlockFrom(), b.getBlockTo()))
+                .collect(Collectors.toUnmodifiableList());
     }
 }

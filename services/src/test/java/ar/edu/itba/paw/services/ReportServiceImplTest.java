@@ -745,6 +745,88 @@ public class ReportServiceImplTest {
         Assertions.assertFalse(result.containsKey(productIdWithout));
     }
 
+    // ===== findReportsGroupedByProvider =====
+
+    @Test
+    public void testFindReportsGroupedByProviderWhenProviderIdsEmptyReturnsEmptyMap() {
+        // 1. Arrange
+        final java.util.List<Long> providerIds = Collections.emptyList();
+
+        // 2. Exercise
+        final java.util.Map<Long, java.util.List<Report>> result =
+                reportService.findReportsGroupedByProvider(providerIds);
+
+        // 3. Assert
+        Assertions.assertEquals(Collections.emptyMap(), result);
+    }
+
+    @Test
+    public void testFindReportsGroupedByProviderWhenProviderIdsNullReturnsEmptyMap() {
+        // 1. Arrange
+        final java.util.List<Long> providerIds = null;
+
+        // 2. Exercise
+        final java.util.Map<Long, java.util.List<Report>> result =
+                reportService.findReportsGroupedByProvider(providerIds);
+
+        // 3. Assert
+        Assertions.assertEquals(Collections.emptyMap(), result);
+    }
+
+    @Test
+    public void testFindReportsGroupedByProviderWhenMultipleProvidersGroupsByProviderId() {
+        // 1. Arrange — flat list from the DAO across two providers, in DAO order. The grouped map
+        // must keep the requested provider keys in request order and preserve encounter order
+        // inside each provider bucket.
+        final Long providerIdA = 10L;
+        final Long providerIdB = 20L;
+        final java.util.List<Long> providerIds = java.util.Arrays.asList(providerIdA, providerIdB);
+        final Product productA1 = buildProduct(100L, providerIdA);
+        final Product productB = buildProduct(200L, providerIdB);
+        final Product productA2 = buildProduct(300L, providerIdA);
+        final User reporter1 = buildUser(11L, "r1@example.com");
+        final User reporter2 = buildUser(12L, "r2@example.com");
+        final Report rA1 = new Report(productA1, reporter1, ReportReason.SPAM_DUPLICATE, "a1", CREATED_AT);
+        final Report rB1 = new Report(productB, reporter2, ReportReason.OTHER, "b1", CREATED_AT);
+        final Report rA2 = new Report(productA2, reporter2, ReportReason.MISLEADING_INFO, "a2", CREATED_AT);
+        Mockito.when(reportDao.findByProviderIds(providerIds))
+                .thenReturn(java.util.Arrays.asList(rA1, rB1, rA2));
+        final java.util.Map<Long, java.util.List<Report>> expected = new java.util.LinkedHashMap<>();
+        expected.put(providerIdA, java.util.Arrays.asList(rA1, rA2));
+        expected.put(providerIdB, java.util.Arrays.asList(rB1));
+
+        // 2. Exercise
+        final java.util.Map<Long, java.util.List<Report>> result =
+                reportService.findReportsGroupedByProvider(providerIds);
+
+        // 3. Assert — exact map (full keys + ordered bucket contents), not size+contains.
+        Assertions.assertEquals(expected, result);
+    }
+
+    @Test
+    public void testFindReportsGroupedByProviderWhenProviderHasNoReportsReturnsEmptyBucket() {
+        // 1. Arrange — providerIdWithout is requested but the DAO returns no report for it. Unlike
+        // product grouping, provider grouping deliberately initializes one bucket per requested id.
+        final Long providerIdWith = 10L;
+        final Long providerIdWithout = 20L;
+        final java.util.List<Long> providerIds = java.util.Arrays.asList(providerIdWith, providerIdWithout);
+        final Product productWith = buildProduct(100L, providerIdWith);
+        final User reporter = buildUser(11L, "r1@example.com");
+        final Report report = new Report(productWith, reporter, ReportReason.OTHER, "c", CREATED_AT);
+        Mockito.when(reportDao.findByProviderIds(providerIds))
+                .thenReturn(java.util.Arrays.asList(report));
+        final java.util.Map<Long, java.util.List<Report>> expected = new java.util.LinkedHashMap<>();
+        expected.put(providerIdWith, java.util.Arrays.asList(report));
+        expected.put(providerIdWithout, Collections.emptyList());
+
+        // 2. Exercise
+        final java.util.Map<Long, java.util.List<Report>> result =
+                reportService.findReportsGroupedByProvider(providerIds);
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
+    }
+
     @Test
     public void testBuildRepeatedReportsViewWhenNoRepeatedReportsReturnsEmptyView() {
         // 1. Arrange

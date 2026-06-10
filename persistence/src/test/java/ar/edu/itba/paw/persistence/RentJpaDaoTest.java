@@ -9,6 +9,7 @@ import ar.edu.itba.paw.models.User;
 import ar.edu.itba.paw.models.enums.Currency;
 import ar.edu.itba.paw.models.enums.PaymentMethod;
 import ar.edu.itba.paw.models.enums.PaymentPreference;
+import ar.edu.itba.paw.models.enums.RentDashboardCategory;
 import ar.edu.itba.paw.models.enums.RentStatus;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -134,6 +135,26 @@ public class RentJpaDaoTest {
     private static final Long PROVIDER1_TOTAL_RENTS = 4L;
     private static final Long PROVIDER2_PENDING_COUNT = 2L;
     private static final Long PROVIDER_TWO_RENTS_TOTAL_RENTS = 2L;
+
+    // --- Dashboard family fixtures (applyStatus, findDashboardRents*, countDashboardCategories*, exists*PendingAction) ---
+    // User 4 acts as the heavy renter: ACTIVE {29,28,23,12}, FINISHED {30,13}, EXPIRED {31,22,21,20}, REJECTED {19,18,15,14}.
+    private static final Long DASHBOARD_RENTER_ID = 4L;
+    // Renter 3 has 6 FINISHED rents {27,26,25,24,11,8}; renter 10 has none.
+    private static final Long EMPTY_RENTER_ID = 10L;
+    // Provider 5 (= POPULATOR_PROVIDER_5_ID): ACTIVE {29,28,23,12,9}, FINISHED {30,13,11}, EXPIRED {31,22,21,20,10}, REJECTED {19,18,15,14}.
+    private static final Long NON_EXISTENT_RENT_ID = 99999L;
+    // exists*PendingAction isolation fixtures: reuse EXISTING no-rent users (so UserJpaDaoTest counts are
+    // untouched); only DELETED products 40-42 + blocks 23-25 + rents 32-35 are new (populator.sql).
+    private static final Long ISO_RENTER_PAYMENT_ACCEPTED_ID = 13L;  // rent 32: PAYMENT_ACCEPTED, block_to 2026-05-10, no APPROVED
+    private static final Long ISO_RENTER_PAYMENT_PENDING_ID = 14L;   // rents 34/35: PAYMENT_PENDING + RETURN_PENDING (neither triggers a renter action)
+    private static final Long ISO_PROVIDER_PAYMENT_PENDING_ID = 8L;  // owns product 41 (one PAYMENT_PENDING rent)
+    private static final Long ISO_PROVIDER_RETURN_PENDING_ID = 9L;   // owns product 42 (one RETURN_PENDING rent)
+    private static final Long ISO_PROVIDER_PASSIVE_ID = 7L;          // owns product 40 (PAYMENT_ACCEPTED + APPROVED — both passive for a provider)
+    private static final LocalDate RENTER_PA_PERIOD_END = LocalDate.of(2026, 5, 10);   // = block_to of rent 32
+    private static final LocalDate RENTER_PA_BEFORE_END = LocalDate.of(2026, 5, 9);
+    private static final LocalDate BEFORE_RENTER4_PA_END = LocalDate.of(2026, 1, 1);   // < 2026-06-07 (renter 4 PAYMENT_ACCEPTED block_to) → isolates APPROVED
+    private static final LocalDate DASHBOARD_TODAY_REF = LocalDate.of(2026, 6, 9);
+    private static final LocalDate DASHBOARD_EXTREME_PAST = LocalDate.of(1900, 1, 1);  // proves find/count ignore `today`
 
     @BeforeEach
     public void setUp() {
@@ -1296,5 +1317,566 @@ public class RentJpaDaoTest {
 
         // 3. Assert
         Assertions.assertTrue(result.isEmpty());
+    }
+
+    // --- applyStatus (write: bulk UPDATE of the single `status` column, returns the fresh entity) ---
+
+    @Test
+    public void testApplyStatusWhenRentExistsReturnsUpdatedRentAndPersists() {
+        // 1. Arrange — rent 1 is PENDING in the populator.
+        final Long rentId = POPULATOR_RENT_ID;
+        final RentStatus status = RentStatus.APPROVED;
+
+        // 2. Exercise
+        final Rent result = rentDao.applyStatus(rentId, status);
+        em.flush();
+
+        // 3. Assert
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(rentId, result.getId());
+        Assertions.assertEquals(status, result.getStatus());
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, RENTS_TABLE,
+                "id = " + rentId + " AND status = " + sqlString(status.name())));
+    }
+
+    @Test
+    public void testApplyStatusWhenRentDoesNotExistReturnsNull() {
+        // 1. Arrange
+        final Long rentId = NON_EXISTENT_RENT_ID;
+        final RentStatus status = RentStatus.APPROVED;
+
+        // 2. Exercise
+        final Rent result = rentDao.applyStatus(rentId, status);
+
+        // 3. Assert
+        Assertions.assertNull(result);
+    }
+
+    // --- findDashboardRentsAsRenter (1+1 pagination; category is the mandatory filter, `today` is ignored) ---
+
+    @Test
+    public void testFindDashboardRentsAsRenterWhenActiveFirstPageReturnsContent() {
+        // 1. Arrange — renter 4 ACTIVE rents {29,28,23,12} ordered id DESC.
+        final Long renterId = DASHBOARD_RENTER_ID;
+        final int pageNumber = 1;
+        final long totalCount = 4L;
+        final List<Long> expectedRentIds = List.of(29L, 28L);
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.findDashboardRentsAsRenter(
+                renterId, RentDashboardCategory.ACTIVE, DASHBOARD_TODAY_REF, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.getContent().stream().map(Rent::getId).toList());
+        Assertions.assertEquals(totalCount, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindDashboardRentsAsRenterWhenActiveSecondPageReturnsRemainingContent() {
+        // 1. Arrange — second page of renter 4 ACTIVE {29,28,23,12} (total 4 > PAGE_SIZE).
+        final Long renterId = DASHBOARD_RENTER_ID;
+        final int pageNumber = 2;
+        final long totalCount = 4L;
+        final List<Long> expectedRentIds = List.of(23L, 12L);
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.findDashboardRentsAsRenter(
+                renterId, RentDashboardCategory.ACTIVE, DASHBOARD_TODAY_REF, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.getContent().stream().map(Rent::getId).toList());
+        Assertions.assertEquals(totalCount, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindDashboardRentsAsRenterWhenFinishedFirstPageReturnsContent() {
+        // 1. Arrange — renter 4 FINISHED rents {30,13} (total 2 = PAGE_SIZE).
+        final Long renterId = DASHBOARD_RENTER_ID;
+        final int pageNumber = 1;
+        final long totalCount = 2L;
+        final List<Long> expectedRentIds = List.of(30L, 13L);
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.findDashboardRentsAsRenter(
+                renterId, RentDashboardCategory.FINISHED, DASHBOARD_TODAY_REF, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.getContent().stream().map(Rent::getId).toList());
+        Assertions.assertEquals(totalCount, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindDashboardRentsAsRenterWhenFinishedSecondPageReturnsEmptyContent() {
+        // 1. Arrange — renter 4 FINISHED total 2 <= PAGE_SIZE → second page is empty.
+        final Long renterId = DASHBOARD_RENTER_ID;
+        final int pageNumber = 2;
+        final long totalCount = 2L;
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.findDashboardRentsAsRenter(
+                renterId, RentDashboardCategory.FINISHED, DASHBOARD_TODAY_REF, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(totalCount, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindDashboardRentsAsRenterWhenExpiredFirstPageReturnsContent() {
+        // 1. Arrange — renter 4 EXPIRED rents {31,22,21,20}.
+        final Long renterId = DASHBOARD_RENTER_ID;
+        final int pageNumber = 1;
+        final long totalCount = 4L;
+        final List<Long> expectedRentIds = List.of(31L, 22L);
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.findDashboardRentsAsRenter(
+                renterId, RentDashboardCategory.EXPIRED, DASHBOARD_TODAY_REF, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.getContent().stream().map(Rent::getId).toList());
+        Assertions.assertEquals(totalCount, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindDashboardRentsAsRenterWhenRejectedFirstPageReturnsContent() {
+        // 1. Arrange — renter 4 REJECTED rents {19,18,15,14}.
+        final Long renterId = DASHBOARD_RENTER_ID;
+        final int pageNumber = 1;
+        final long totalCount = 4L;
+        final List<Long> expectedRentIds = List.of(19L, 18L);
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.findDashboardRentsAsRenter(
+                renterId, RentDashboardCategory.REJECTED, DASHBOARD_TODAY_REF, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.getContent().stream().map(Rent::getId).toList());
+        Assertions.assertEquals(totalCount, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindDashboardRentsAsRenterWhenNoMatchesReturnsEmptyContent() {
+        // 1. Arrange — renter 10 has no rents at all.
+        final Long renterId = EMPTY_RENTER_ID;
+        final int pageNumber = 1;
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.findDashboardRentsAsRenter(
+                renterId, RentDashboardCategory.ACTIVE, DASHBOARD_TODAY_REF, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindDashboardRentsAsRenterWhenTodayInPastStillIncludesFuturePaymentAccepted() {
+        // 1. Arrange — guard: rent 13 (PAYMENT_ACCEPTED, block_to 2026-06-07) is FINISHED regardless of
+        // `today`. An extreme-past today must not filter it out (the DAO ignores `today` here).
+        final Long renterId = DASHBOARD_RENTER_ID;
+        final int pageNumber = 1;
+        final long totalCount = 2L;
+        final List<Long> expectedRentIds = List.of(30L, 13L);
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.findDashboardRentsAsRenter(
+                renterId, RentDashboardCategory.FINISHED, DASHBOARD_EXTREME_PAST, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.getContent().stream().map(Rent::getId).toList());
+        Assertions.assertEquals(totalCount, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    // --- findDashboardRentsAsProvider (filters by product.provider; same pagination semantics) ---
+
+    @Test
+    public void testFindDashboardRentsAsProviderWhenActiveFirstPageReturnsContent() {
+        // 1. Arrange — provider 5 ACTIVE rents {29,28,23,12,9}.
+        final Long providerId = POPULATOR_PROVIDER_5_ID;
+        final int pageNumber = 1;
+        final long totalCount = 5L;
+        final List<Long> expectedRentIds = List.of(29L, 28L);
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.findDashboardRentsAsProvider(
+                providerId, RentDashboardCategory.ACTIVE, DASHBOARD_TODAY_REF, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.getContent().stream().map(Rent::getId).toList());
+        Assertions.assertEquals(totalCount, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindDashboardRentsAsProviderWhenActiveSecondPageReturnsRemainingContent() {
+        // 1. Arrange — second page of provider 5 ACTIVE {29,28,23,12,9} (total 5 > PAGE_SIZE).
+        final Long providerId = POPULATOR_PROVIDER_5_ID;
+        final int pageNumber = 2;
+        final long totalCount = 5L;
+        final List<Long> expectedRentIds = List.of(23L, 12L);
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.findDashboardRentsAsProvider(
+                providerId, RentDashboardCategory.ACTIVE, DASHBOARD_TODAY_REF, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.getContent().stream().map(Rent::getId).toList());
+        Assertions.assertEquals(totalCount, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindDashboardRentsAsProviderWhenActiveFirstPageFiltersByProvider() {
+        // 1. Arrange — provider 11 owns only product 28; its ACTIVE rents are exactly {17,16}. An exact
+        // match of both id and total proves the query does not leak other providers' rents.
+        final Long providerId = POPULATOR_PROVIDER_TWO_RENTS_ID;
+        final int pageNumber = 1;
+        final long totalCount = 2L;
+        final List<Long> expectedRentIds = List.of(17L, 16L);
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.findDashboardRentsAsProvider(
+                providerId, RentDashboardCategory.ACTIVE, DASHBOARD_TODAY_REF, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.getContent().stream().map(Rent::getId).toList());
+        Assertions.assertEquals(totalCount, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindDashboardRentsAsProviderWhenActiveSecondPageReturnsEmptyContent() {
+        // 1. Arrange — provider 11 ACTIVE total 2 <= PAGE_SIZE → second page is empty.
+        final Long providerId = POPULATOR_PROVIDER_TWO_RENTS_ID;
+        final int pageNumber = 2;
+        final long totalCount = 2L;
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.findDashboardRentsAsProvider(
+                providerId, RentDashboardCategory.ACTIVE, DASHBOARD_TODAY_REF, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(totalCount, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindDashboardRentsAsProviderWhenFinishedFirstPageReturnsContent() {
+        // 1. Arrange — provider 5 FINISHED rents {30,13,11}.
+        final Long providerId = POPULATOR_PROVIDER_5_ID;
+        final int pageNumber = 1;
+        final long totalCount = 3L;
+        final List<Long> expectedRentIds = List.of(30L, 13L);
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.findDashboardRentsAsProvider(
+                providerId, RentDashboardCategory.FINISHED, DASHBOARD_TODAY_REF, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.getContent().stream().map(Rent::getId).toList());
+        Assertions.assertEquals(totalCount, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindDashboardRentsAsProviderWhenExpiredFirstPageReturnsContent() {
+        // 1. Arrange — provider 5 EXPIRED rents {31,22,21,20,10}.
+        final Long providerId = POPULATOR_PROVIDER_5_ID;
+        final int pageNumber = 1;
+        final long totalCount = 5L;
+        final List<Long> expectedRentIds = List.of(31L, 22L);
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.findDashboardRentsAsProvider(
+                providerId, RentDashboardCategory.EXPIRED, DASHBOARD_TODAY_REF, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.getContent().stream().map(Rent::getId).toList());
+        Assertions.assertEquals(totalCount, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindDashboardRentsAsProviderWhenRejectedFirstPageReturnsContent() {
+        // 1. Arrange — provider 5 REJECTED rents {19,18,15,14}.
+        final Long providerId = POPULATOR_PROVIDER_5_ID;
+        final int pageNumber = 1;
+        final long totalCount = 4L;
+        final List<Long> expectedRentIds = List.of(19L, 18L);
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.findDashboardRentsAsProvider(
+                providerId, RentDashboardCategory.REJECTED, DASHBOARD_TODAY_REF, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedRentIds, result.getContent().stream().map(Rent::getId).toList());
+        Assertions.assertEquals(totalCount, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    @Test
+    public void testFindDashboardRentsAsProviderWhenNoMatchesReturnsEmptyContent() {
+        // 1. Arrange — no provider with this id exists.
+        final Long providerId = NON_EXISTENT_PROVIDER_ID;
+        final int pageNumber = 1;
+
+        // 2. Exercise
+        final Page<Rent> result = rentDao.findDashboardRentsAsProvider(
+                providerId, RentDashboardCategory.ACTIVE, DASHBOARD_TODAY_REF, pageNumber, PAGE_SIZE);
+
+        // 3. Assert
+        Assertions.assertTrue(result.getContent().isEmpty());
+        Assertions.assertEquals(0L, result.getTotalCount());
+        Assertions.assertEquals(pageNumber, result.getPageNumber());
+        Assertions.assertEquals(PAGE_SIZE, result.getPageSize());
+    }
+
+    // --- countDashboardCategoriesForRenter (always returns the 4 keys; `today` is ignored) ---
+
+    @Test
+    public void testCountDashboardCategoriesForRenterWhenHasRentsReturnsAllCategoryCounts() {
+        // 1. Arrange — renter 4: ACTIVE 4, FINISHED 2, EXPIRED 4, REJECTED 4.
+        final Long renterId = DASHBOARD_RENTER_ID;
+        final Map<RentDashboardCategory, Long> expected = Map.of(
+                RentDashboardCategory.ACTIVE, 4L,
+                RentDashboardCategory.FINISHED, 2L,
+                RentDashboardCategory.EXPIRED, 4L,
+                RentDashboardCategory.REJECTED, 4L);
+
+        // 2. Exercise
+        final Map<RentDashboardCategory, Long> result =
+                rentDao.countDashboardCategoriesForRenter(renterId, DASHBOARD_TODAY_REF);
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
+    }
+
+    @Test
+    public void testCountDashboardCategoriesForRenterWhenNoRentsReturnsAllZeroes() {
+        // 1. Arrange — renter 10 has no rents.
+        final Long renterId = EMPTY_RENTER_ID;
+        final Map<RentDashboardCategory, Long> expected = Map.of(
+                RentDashboardCategory.ACTIVE, 0L,
+                RentDashboardCategory.FINISHED, 0L,
+                RentDashboardCategory.EXPIRED, 0L,
+                RentDashboardCategory.REJECTED, 0L);
+
+        // 2. Exercise
+        final Map<RentDashboardCategory, Long> result =
+                rentDao.countDashboardCategoriesForRenter(renterId, DASHBOARD_TODAY_REF);
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
+    }
+
+    @Test
+    public void testCountDashboardCategoriesForRenterWhenTodayInPastIsUnaffected() {
+        // 1. Arrange — guard: counts must not depend on `today` (the DAO ignores it).
+        final Long renterId = DASHBOARD_RENTER_ID;
+        final Map<RentDashboardCategory, Long> expected = Map.of(
+                RentDashboardCategory.ACTIVE, 4L,
+                RentDashboardCategory.FINISHED, 2L,
+                RentDashboardCategory.EXPIRED, 4L,
+                RentDashboardCategory.REJECTED, 4L);
+
+        // 2. Exercise
+        final Map<RentDashboardCategory, Long> result =
+                rentDao.countDashboardCategoriesForRenter(renterId, DASHBOARD_EXTREME_PAST);
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
+    }
+
+    // --- countDashboardCategoriesForProvider (filters by product.provider) ---
+
+    @Test
+    public void testCountDashboardCategoriesForProviderWhenHasRentsReturnsAllCategoryCounts() {
+        // 1. Arrange — provider 5: ACTIVE 5, FINISHED 3, EXPIRED 5, REJECTED 4.
+        final Long providerId = POPULATOR_PROVIDER_5_ID;
+        final Map<RentDashboardCategory, Long> expected = Map.of(
+                RentDashboardCategory.ACTIVE, 5L,
+                RentDashboardCategory.FINISHED, 3L,
+                RentDashboardCategory.EXPIRED, 5L,
+                RentDashboardCategory.REJECTED, 4L);
+
+        // 2. Exercise
+        final Map<RentDashboardCategory, Long> result =
+                rentDao.countDashboardCategoriesForProvider(providerId, DASHBOARD_TODAY_REF);
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
+    }
+
+    @Test
+    public void testCountDashboardCategoriesForProviderWhenNoRentsReturnsAllZeroes() {
+        // 1. Arrange — no provider with this id exists.
+        final Long providerId = NON_EXISTENT_PROVIDER_ID;
+        final Map<RentDashboardCategory, Long> expected = Map.of(
+                RentDashboardCategory.ACTIVE, 0L,
+                RentDashboardCategory.FINISHED, 0L,
+                RentDashboardCategory.EXPIRED, 0L,
+                RentDashboardCategory.REJECTED, 0L);
+
+        // 2. Exercise
+        final Map<RentDashboardCategory, Long> result =
+                rentDao.countDashboardCategoriesForProvider(providerId, DASHBOARD_TODAY_REF);
+
+        // 3. Assert
+        Assertions.assertEquals(expected, result);
+    }
+
+    // --- existsRenterPendingAction (true iff APPROVED OR PAYMENT_ACCEPTED with block_to <= today) ---
+
+    @Test
+    public void testExistsRenterPendingActionWhenApprovedReturnsTrue() {
+        // 1. Arrange — renter 4 has an APPROVED rent (#23). `today` is before its PAYMENT_ACCEPTED rent's
+        // block_to (2026-06-07), so the truth comes solely from APPROVED.
+        final Long renterId = DASHBOARD_RENTER_ID;
+        final LocalDate today = BEFORE_RENTER4_PA_END;
+
+        // 2. Exercise
+        final boolean result = rentDao.existsRenterPendingAction(renterId, today);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testExistsRenterPendingActionWhenPaymentAcceptedAndPeriodEndedReturnsTrue() {
+        // 1. Arrange — renter 13 has only a PAYMENT_ACCEPTED rent (block_to 2026-05-10), no APPROVED.
+        final Long renterId = ISO_RENTER_PAYMENT_ACCEPTED_ID;
+        final LocalDate today = RENTER_PA_PERIOD_END;
+
+        // 2. Exercise
+        final boolean result = rentDao.existsRenterPendingAction(renterId, today);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testExistsRenterPendingActionWhenPaymentAcceptedAndPeriodNotEndedReturnsFalse() {
+        // 1. Arrange — renter 13's PAYMENT_ACCEPTED rental period ends 2026-05-10; today is the day before.
+        final Long renterId = ISO_RENTER_PAYMENT_ACCEPTED_ID;
+        final LocalDate today = RENTER_PA_BEFORE_END;
+
+        // 2. Exercise
+        final boolean result = rentDao.existsRenterPendingAction(renterId, today);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testExistsRenterPendingActionWhenPaymentPendingReturnsFalse() {
+        // 1. Arrange — renter 14 has PAYMENT_PENDING + RETURN_PENDING rents; neither is a renter pending action.
+        final Long renterId = ISO_RENTER_PAYMENT_PENDING_ID;
+        final LocalDate today = DASHBOARD_TODAY_REF;
+
+        // 2. Exercise
+        final boolean result = rentDao.existsRenterPendingAction(renterId, today);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testExistsRenterPendingActionWhenNoPendingActionReturnsFalse() {
+        // 1. Arrange — renter 2 has only PENDING + CANCELLED rents; neither is a renter pending action.
+        final Long renterId = POPULATOR_RENTER_A_ID;
+        final LocalDate today = DASHBOARD_TODAY_REF;
+
+        // 2. Exercise
+        final boolean result = rentDao.existsRenterPendingAction(renterId, today);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    // --- existsProviderPendingAction (true iff a rent is PENDING, PAYMENT_PENDING or RETURN_PENDING) ---
+
+    @Test
+    public void testExistsProviderPendingActionWhenPendingReturnsTrue() {
+        // 1. Arrange — provider 1 owns product 1, which has a PENDING rent (#1).
+        final Long providerId = POPULATOR_PROVIDER_ID;
+
+        // 2. Exercise
+        final boolean result = rentDao.existsProviderPendingAction(providerId);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testExistsProviderPendingActionWhenPaymentPendingReturnsTrue() {
+        // 1. Arrange — provider 8 owns only product 41, which has a single PAYMENT_PENDING rent.
+        final Long providerId = ISO_PROVIDER_PAYMENT_PENDING_ID;
+
+        // 2. Exercise
+        final boolean result = rentDao.existsProviderPendingAction(providerId);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testExistsProviderPendingActionWhenReturnPendingReturnsTrue() {
+        // 1. Arrange — provider 9 owns only product 42, which has a single RETURN_PENDING rent.
+        final Long providerId = ISO_PROVIDER_RETURN_PENDING_ID;
+
+        // 2. Exercise
+        final boolean result = rentDao.existsProviderPendingAction(providerId);
+
+        // 3. Assert
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void testExistsProviderPendingActionWhenOnlyPassiveStatusesReturnsFalse() {
+        // 1. Arrange — provider 7's product 40 has PAYMENT_ACCEPTED + APPROVED rents; neither needs provider action.
+        final Long providerId = ISO_PROVIDER_PASSIVE_ID;
+
+        // 2. Exercise
+        final boolean result = rentDao.existsProviderPendingAction(providerId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testExistsProviderPendingActionWhenNoRentsReturnsFalse() {
+        // 1. Arrange — no provider with this id exists.
+        final Long providerId = NON_EXISTENT_PROVIDER_ID;
+
+        // 2. Exercise
+        final boolean result = rentDao.existsProviderPendingAction(providerId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
     }
 }

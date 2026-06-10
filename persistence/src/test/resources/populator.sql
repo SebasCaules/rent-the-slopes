@@ -93,6 +93,17 @@ INSERT INTO products (id, provider_id, title, description, location_id, conditio
     (38, 5,  'Fixture Block Returned',                    '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00'),
     (39, 5,  'Fixture Block Return Late',                 '[DESCRIPTION]', 1, 'NEW',      'M',     '[BRAND]',     'MEN',   'JACKET',    'DELETED', '2020-01-01 00:00:00');
 
+-- Dashboard pending-action isolation fixtures (RentJpaDaoTest exists*PendingAction). DELETED + JACKET/size M
+-- mirrors fixtures 23-39 (keeps them out of catalog/count tests; status is irrelevant to the exists* queries).
+-- Owned by EXISTING no-rent users (7/8/9) so the user count stays 14 (UserJpaDaoTest search/role tests unaffected).
+--   product 40 (provider 7): hosts the passive provider fixture (PAYMENT_ACCEPTED + APPROVED rents).
+--   product 41 (provider 8): hosts a PAYMENT_PENDING rent → provider 8 has a pending action.
+--   product 42 (provider 9): hosts a RETURN_PENDING rent → provider 9 has a pending action.
+INSERT INTO products (id, provider_id, title, description, location_id, condition, size, brand, gender, category, status, created_at) VALUES
+    (40, 7, 'Fixture Provider Passive',        '[DESCRIPTION]', 1, 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED', '2020-01-01 00:00:00'),
+    (41, 8, 'Fixture Provider PaymentPending', '[DESCRIPTION]', 1, 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED', '2020-01-01 00:00:00'),
+    (42, 9, 'Fixture Provider ReturnPending',  '[DESCRIPTION]', 1, 'NEW', 'M', '[BRAND]', 'MEN', 'JACKET', 'DELETED', '2020-01-01 00:00:00');
+
 -- Pickup spots: catálogo por usuario (provider 1) con horario propio cada uno.
 --   - spots 1, 2, 4 activos; spot 3 soft-deleteado del catálogo (active = FALSE).
 INSERT INTO user_delivery_spots (id, user_id, description, availability_from, availability_to, active) VALUES
@@ -163,6 +174,12 @@ INSERT INTO prices (id, price_from, price_to, product_id, amount, currency, inse
     (47, '2020-01-01', NULL, 38, 100.00, 'ARS', '2025-01-01 00:00:00'),
     (48, '2020-01-01', NULL, 39, 100.00, 'ARS', '2025-01-01 00:00:00');
 
+-- Default prices for the dashboard pending-action isolation fixtures (products 40-42).
+INSERT INTO prices (id, price_from, price_to, product_id, amount, currency, inserted_at) VALUES
+    (49, '2020-01-01', NULL, 40, 100.00, 'ARS', '2025-01-01 00:00:00'),
+    (50, '2020-01-01', NULL, 41, 100.00, 'ARS', '2025-01-01 00:00:00'),
+    (51, '2020-01-01', NULL, 42, 100.00, 'ARS', '2025-01-01 00:00:00');
+
 INSERT INTO blocks (id, block_from, block_to, product_id) VALUES
     (1, '2025-01-01', '2025-01-31', 1),
     (2, '2025-03-01', '2025-03-07', 15),
@@ -186,6 +203,14 @@ INSERT INTO blocks (id, block_from, block_to, product_id) VALUES
     (20, '2026-06-01', '2026-06-07', 37),
     (21, '2026-06-01', '2026-06-07', 38),
     (22, '2026-06-01', '2026-06-07', 39);
+
+-- Blocks for the dashboard pending-action isolation fixtures. block_to = 2026-05-10 is the date pivot for
+-- existsRenterPendingAction (PAYMENT_ACCEPTED whose rental period has ended). After the 2026-01-01 cutoff used
+-- by the *BlockToBefore cron tests, so those tests are unaffected.
+INSERT INTO blocks (id, block_from, block_to, product_id) VALUES
+    (23, '2026-05-01', '2026-05-10', 40),
+    (24, '2026-05-01', '2026-05-10', 41),
+    (25, '2026-05-01', '2026-05-10', 42);
 
 INSERT INTO rents (id, product_id, block_id, renter_id, status, total_price, currency) VALUES
     (1, 1, 1, 2, 'PENDING', 100.00, 'ARS'),
@@ -226,6 +251,20 @@ UPDATE rents SET reminder_sent = TRUE WHERE id = 12;
 --   - rent #11: PAYMENT_ACCEPTED, block 2 (2025-03-01 → 2025-03-07), return_reminder_sent=TRUE → ya-enviado case.
 --   - rent #13: PAYMENT_ACCEPTED, block 6 (2026-06-01 → 2026-06-07), return_reminder_sent=FALSE → match case.
 UPDATE rents SET return_reminder_sent = TRUE WHERE id = 11;
+
+-- Dashboard pending-action isolation rents (RentJpaDaoTest exists*PendingAction). All counterparties are
+-- EXISTING no-rent users, so no UserJpaDaoTest count/role assertion changes.
+--   32: renter 13 PAYMENT_ACCEPTED, block_to 2026-05-10, NO APPROVED for renter 13 → isolates the renter
+--       date branch (existsRenterPendingAction(13) true iff today >= 2026-05-10). Also passive for provider 7.
+--   33: renter 9 APPROVED on the same product 40 → completes provider 7's passive set (APPROVED does not
+--       trigger a PROVIDER action). Renter 9's renter-side state is not asserted by any test.
+--   34: renter 14 PAYMENT_PENDING → renter 14 has NO renter pending action; provider 8 DOES (PAYMENT_PENDING).
+--   35: renter 14 RETURN_PENDING → still no renter pending action; provider 9 DOES (RETURN_PENDING).
+INSERT INTO rents (id, product_id, block_id, renter_id, status, total_price, currency) VALUES
+    (32, 40, 23, 13, 'PAYMENT_ACCEPTED', 100.00, 'ARS'),
+    (33, 40, 23,  9, 'APPROVED',         100.00, 'ARS'),
+    (34, 41, 24, 14, 'PAYMENT_PENDING',  100.00, 'ARS'),
+    (35, 42, 25, 14, 'RETURN_PENDING',   100.00, 'ARS');
 
 INSERT INTO product_images (product_id, image_id, position) VALUES
     (1, 1, 1),

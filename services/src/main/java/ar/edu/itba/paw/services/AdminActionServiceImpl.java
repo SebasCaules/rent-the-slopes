@@ -75,12 +75,6 @@ public class AdminActionServiceImpl implements AdminActionService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<AdminAction> findByTarget(final AdminActionTargetType targetType, final Long targetId) {
-        return adminActionDao.findByTarget(targetType, targetId);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public Map<Long, List<AdminAction>> findByTargets(final AdminActionTargetType targetType,
                                                       final Collection<Long> targetIds) {
         return adminActionDao.findByTargets(targetType, targetIds);

@@ -23,12 +23,10 @@ public interface AdminActionService {
      */
     Page<AdminAction> findByCriteria(AdminActionCriteria criteria);
 
-    List<AdminAction> findByTarget(AdminActionTargetType targetType, Long targetId);
-
     /**
-     * Batch variant of {@link #findByTarget}: all admin actions for the given target type whose
-     * targetId is in {@code targetIds}, grouped by targetId (each list newest-first). Fetched in a
-     * single query. Target ids with no actions are absent from the returned map.
+     * All admin actions for the given target type whose targetId is in {@code targetIds}, grouped by
+     * targetId (each list newest-first). Fetched in a single query. Target ids with no actions are
+     * absent from the returned map.
      */
     Map<Long, List<AdminAction>> findByTargets(AdminActionTargetType targetType, Collection<Long> targetIds);
 

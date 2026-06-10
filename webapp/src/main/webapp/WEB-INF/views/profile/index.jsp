@@ -209,6 +209,7 @@
                  the per-spot edit modals below. --%>
             <spring:message code="profile.pickupSpots.description.label" var="spotDescLabel" />
             <spring:message code="product.pickupSpots.descPlaceholder" var="spotDescPlaceholder" />
+            <spring:message code="NotBlank" var="spotDescRequired" />
             <spring:message code="profile.pickupSpots.from.label" var="spotFromLabel" />
             <spring:message code="profile.pickupSpots.to.label" var="spotToLabel" />
             <spring:message code="profile.modal.cancel" var="modalCancel" />
@@ -390,7 +391,7 @@
     <div class="modal fade profile-modal" id="pickupSpotEditModal-${spot.id}" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg rounded-4">
-                <form action="${spotEditUrl}" method="post" novalidate="novalidate">
+                <form action="${spotEditUrl}" method="post" novalidate="novalidate" data-pickup-spot-edit-form>
                     <div class="modal-header border-0 pb-0">
                         <h5 class="modal-title"><c:out value="${pickupSpotEditTitle}" /></h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${confirmClose}"></button>
@@ -401,7 +402,8 @@
                             <input type="text" id="ps-edit-desc-${spot.id}" name="description" maxlength="200"
                                    value="<c:out value='${spot.description}'/>"
                                    placeholder="<c:out value='${spotDescPlaceholder}'/>"
-                                   class="form-control publish-field__control" />
+                                   class="form-control publish-field__control" data-pickup-spot-desc />
+                            <p class="publish-field__error is-hidden" data-pickup-spot-desc-error><c:out value="${spotDescRequired}" /></p>
                         </div>
                         <div class="profile-time-range mt-3" data-time-wheel-group>
                             <div class="profile-time-range__group">
@@ -496,6 +498,29 @@
     }
     if (addToggle) addToggle.addEventListener('click', showAddCard);
     if (addCancel) addCancel.addEventListener('click', hideAddCard);
+
+    // Edit pickup spot: client-side guard so a blank description keeps the modal open with an inline
+    // error instead of submitting, closing the modal and bouncing back a generic flash. The server's
+    // @Valid on PickupSpotForm stays the authority (backstop if JS is bypassed). Description is the
+    // only field that can be empty here — the time-wheel always supplies from/to.
+    document.querySelectorAll('[data-pickup-spot-edit-form]').forEach(function (form) {
+        var desc  = form.querySelector('[data-pickup-spot-desc]');
+        var error = form.querySelector('[data-pickup-spot-desc-error]');
+        if (!desc) return;
+
+        form.addEventListener('submit', function (e) {
+            if (desc.value.trim() === '') {
+                e.preventDefault();
+                if (error) error.classList.remove('is-hidden');
+                desc.classList.add('publish-field__control--error');
+                desc.focus();
+            }
+        });
+        desc.addEventListener('input', function () {
+            if (error) error.classList.add('is-hidden');
+            desc.classList.remove('publish-field__control--error');
+        });
+    });
 }());
 </script>
 

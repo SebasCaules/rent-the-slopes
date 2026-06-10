@@ -503,12 +503,11 @@ div.share-modal__icon {
   width: 100%;
 }
 
-/* The reservation modal's date error (#modal-dates-error) and any server-rendered
-   form:errors for the dates are hidden/shown by toggling `.is-hidden` in JS. The
-   block rule above (specificity 0,0,2,0) outranks the global
-   `.is-hidden { display: none }` (0,0,1,0), so without this the "select your dates"
-   hint stayed visible permanently — even after a valid range was picked. Re-assert
-   the hide at matching specificity (no !important) so the JS toggle takes effect. */
+/* The `.is-hidden` utility (0-1-0) loses to the `.modal-content .publish-field__error` rule above
+   (0-2-0) inside a modal, so a client-side error <p> marked is-hidden would show on open. Re-assert
+   hidden with higher specificity (0-3-0), no !important. Covers both the pickup-spot edit modal's
+   "required" message and the reservation modal's date error (#modal-dates-error), which otherwise
+   stayed visible permanently even after a valid range was picked. */
 .modal-content .publish-field__error.is-hidden {
   display: none;
 }

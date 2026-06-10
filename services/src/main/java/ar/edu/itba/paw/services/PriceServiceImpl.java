@@ -78,7 +78,7 @@ public class PriceServiceImpl implements PriceService {
                             return a.getInsertedAt().isAfter(b.getInsertedAt()) ? a : b;
                         }
                 )).values());
-        specials.sort(Comparator.comparing(Price::getPriceFrom));
+        specials.sort(Price.EFFECTIVE_ORDER);
         final Price effective = selectEffectivePrice(all, today).orElse(null);
         return new ProductPriceBundle(effective, defaultPrice, specials);
     }

@@ -207,15 +207,16 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public List<SpecialPriceDto> getActiveSpecialDtos(final Product product) {
         if (product == null) return Collections.emptyList();
-        return filterTombstones(product.getEffectiveSpecialPrices(), product.getDefaultPrice());
-    }
-
-    private static List<SpecialPriceDto> filterTombstones(final List<Price> specials,
-                                                          final Price defaultPrice) {
-        if (specials == null || specials.isEmpty()) return Collections.emptyList();
-        final BigDecimal defaultAmount = defaultPrice != null ? defaultPrice.getAmount() : null;
+        final List<Price> specials = product.getEffectiveSpecialPrices();
+        if (specials == null || specials.isEmpty()) {
+            return Collections.emptyList();
+        }
+        
+        // Don't filter out special prices that have the same amount as default price.
+        // According to Price.EFFECTIVE_ORDER, special prices always take precedence over 
+        // default prices regardless of amount. A special price with same amount as default
+        // is still a special price that should be shown in the calendar.
         return specials.stream()
-                .filter(p -> defaultAmount == null || p.getAmount().compareTo(defaultAmount) != 0)
                 .map(p -> new SpecialPriceDto(p.getAmount(), p.getPriceFrom(), p.getPriceTo()))
                 .collect(Collectors.toList());
     }

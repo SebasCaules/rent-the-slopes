@@ -1196,6 +1196,72 @@ public class ProductJpaDaoTest {
     }
 
     @Test
+    public void testUpdateStatusAndSnapshotWhenCurrentMatchesExpectedUpdatesStatusAndSnapshot() {
+        // 1. Arrange — product 1 is ACTIVE in the populator (status_before_review defaults to NULL).
+        //              Admin starts a review: snapshot the current ACTIVE status and move to UNDER_REVIEW,
+        //              guarded by expectedCurrent = ACTIVE.
+        final Long productId = POPULATOR_ACTIVE_PRODUCT_ID;
+        final ProductStatus newStatus = ProductStatus.UNDER_REVIEW;
+        final ProductStatus statusBeforeReview = ProductStatus.ACTIVE;
+        final ProductStatus expectedCurrent = ProductStatus.ACTIVE;
+        final int expectedUpdated = 1;
+
+        // 2. Exercise
+        final int result = productDao.updateStatusAndSnapshot(
+                productId, newStatus, statusBeforeReview, expectedCurrent);
+        em.flush();
+
+        // 3. Assert
+        Assertions.assertEquals(expectedUpdated, result);
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCTS_TABLE,
+                "id = " + productId
+                        + " AND status = " + sqlString(newStatus.name())
+                        + " AND status_before_review = " + sqlString(statusBeforeReview.name())));
+    }
+
+    @Test
+    public void testUpdateStatusAndSnapshotWhenCurrentDoesNotMatchExpectedDoesNotUpdate() {
+        // 1. Arrange — product 1 is ACTIVE; the optimistic guard expects PAUSED, so the conditional
+        //              UPDATE matches no row and leaves both columns untouched (status stays ACTIVE,
+        //              status_before_review stays NULL).
+        final Long productId = POPULATOR_ACTIVE_PRODUCT_ID;
+        final ProductStatus newStatus = ProductStatus.UNDER_REVIEW;
+        final ProductStatus statusBeforeReview = ProductStatus.ACTIVE;
+        final ProductStatus expectedCurrent = ProductStatus.PAUSED;
+        final int expectedUpdated = 0;
+
+        // 2. Exercise
+        final int result = productDao.updateStatusAndSnapshot(
+                productId, newStatus, statusBeforeReview, expectedCurrent);
+        em.flush();
+
+        // 3. Assert
+        Assertions.assertEquals(expectedUpdated, result);
+        Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, PRODUCTS_TABLE,
+                "id = " + productId
+                        + " AND status = " + sqlString(ProductStatus.ACTIVE.name())
+                        + " AND status_before_review IS NULL"));
+    }
+
+    @Test
+    public void testUpdateStatusAndSnapshotWhenProductDoesNotExistReturnsZero() {
+        // 1. Arrange — no product matches the id, so the conditional UPDATE affects no rows.
+        final Long productId = NON_EXISTENT_PRODUCT_ID;
+        final ProductStatus newStatus = ProductStatus.UNDER_REVIEW;
+        final ProductStatus statusBeforeReview = ProductStatus.ACTIVE;
+        final ProductStatus expectedCurrent = ProductStatus.ACTIVE;
+        final int expectedUpdated = 0;
+
+        // 2. Exercise
+        final int result = productDao.updateStatusAndSnapshot(
+                productId, newStatus, statusBeforeReview, expectedCurrent);
+        em.flush();
+
+        // 3. Assert
+        Assertions.assertEquals(expectedUpdated, result);
+    }
+
+    @Test
     public void testUpdateStatusForLocationWhenMatchingProductsExistTransitionsThem() {
         // 1. Arrange — seed two PENDING_LOCATION products for a brand new location via
         // raw JdbcTemplate (preconditions are not in populator.sql, and we must not use the

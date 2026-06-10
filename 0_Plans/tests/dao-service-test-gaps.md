@@ -64,10 +64,7 @@ Notas:
 
 ## Services
 
-### `AdminActionService` -> `AdminActionServiceImplTest`
-
-- [ ] `findByTargets(AdminActionTargetType targetType, Collection<Long> targetIds)`
-  - Verificar delegacion al DAO y comportamiento con input vacio/nulo si el service lo normaliza.
+Se excluyen metodos que son passthrough puro al DAO, aunque no aparezcan invocados directamente en tests de service. Esos metodos quedan cubiertos en la capa DAO.
 
 ### `BlockService` -> `BlockServiceImplTest`
 
@@ -114,34 +111,12 @@ Falta cobertura directa para la mayoria de metodos de envio especificos:
 
 Casos minimos por familia: payload valido retorna true y despacha, destinatario disabled se suprime cuando aplica, locale nulo usa fallback, template/clave i18n faltante retorna false o excepcion esperada segun contrato.
 
-### `FavoriteService` -> `FavoriteServiceImplTest`
-
-- [ ] `getFavoriteProductIds(Long userId, Collection<Long> productIds)`
-  - Casos minimos: subset correcto, input vacio, delegacion sin N+1.
-
 ### `ImageService` -> `ImageServiceImplTest`
 
 - [ ] `copyImages(Collection<Long> imageIds)`
   - Casos minimos: copia blobs/metadatos, input vacio, ids inexistentes.
 - [ ] `detectContentType(byte[] bytes)`
   - Casos minimos: JPEG/PNG/GIF conocidos, bytes invalidos, input nulo/vacio.
-
-### `LocationService` -> `LocationServiceImplTest`
-
-- [ ] `findAllActive`
-- [ ] `findByStatus`
-- [ ] `hasPendingLocations`
-- [ ] `findById`
-- [ ] `findBySlug`
-- [ ] `findBySlugs`
-  - Casos minimos: delegacion, vacios, slugs inexistentes, orden/normalizacion si corresponde.
-
-### `PriceService` -> `PriceServiceImplTest`
-
-- [ ] `createPrice`
-  - Casos minimos: default vs special, validacion de rango, precio actual.
-- [ ] `findOverlappingPrices`
-  - Casos minimos: overlap parcial/total, bordes inclusivos, sin overlap, producto sin precios.
 
 ### `ProductImageService` -> `ProductImageServiceImplTest`
 
@@ -150,34 +125,16 @@ Casos minimos por familia: payload valido retorna true y despacha, destinatario 
 - [ ] `findCoverImageIdsByProductIds`
   - Casos minimos: cover por primer orden, productos sin imagen ausentes o nulos segun contrato, input vacio.
 
-### `ProductPickupSpotService` -> `ProductPickupSpotServiceImplTest`
-
-- [ ] `findOfferedByProductId`
-- [ ] `deactivateOfferingsForSpot`
-  - Casos minimos: delegacion, spot sin offerings, ownership si aplica.
-
 ### `ProductService` -> `ProductServiceImplTest`
 
 - [ ] `getProductByIdForUpdate`
 - [ ] `findProductIdsPublishedBefore`
 - [ ] `getProviderFilterableStatuses`
 - [ ] `parseProviderStatusFilters`
-- [ ] `activatePendingForLocation`
 - [ ] `adminDeleteProduct`
-- [ ] `clearReviewSnapshot`
-- [ ] `userHasAnyProduct`
 - [ ] `getApplicableSizesByCategory`
-- [ ] `providerOffersBankTransfer`
 
-Casos minimos prioritarios: conflictos de estado en moderacion (`adminDeleteProduct`, `clearReviewSnapshot`), parsing con tokens invalidos/duplicados, activacion por location, invariantes de bank transfer.
-
-### `ProductViewService` -> `ProductViewServiceImplTest`
-
-- [ ] `sumViewCountByProduct`
-- [ ] `countIdentifiedViewers`
-- [ ] `countAnonymousViews`
-- [ ] `sumViewsByProductPerMonth`
-  - Casos minimos: delegacion, producto sin vistas, rango temporal, agrupacion mensual.
+Casos minimos prioritarios: lock + not found en `getProductByIdForUpdate`, null/empty guard en `findProductIdsPublishedBefore`, parsing con tokens invalidos/duplicados, delete admin con conclusion de reports, mapa de talles por categoria.
 
 ### `RentService` -> `RentServiceImplTest`
 
@@ -191,25 +148,13 @@ Casos minimos prioritarios: conflictos de estado en moderacion (`adminDeleteProd
 - [ ] `groupForActiveTab`
 - [ ] `groupForFinishedTab`
 - [ ] `findActiveRentedRangesByProduct`
-- [ ] `findBlocksByProductAndStatuses`
-- [ ] `findRentedBlockIdsByProduct`
-- [ ] `providerHasUnsettledBankTransferRent`
-- [ ] `countByStatusForProduct`
-- [ ] `sumRevenueByProduct`
-- [ ] `sumRevenueByProductPerMonth`
-- [ ] `findMonthsWithCompletedRents`
-- [ ] `avgRentDurationDaysByProduct`
-- [ ] `countRepeatRenters`
 
-Casos minimos prioritarios: buckets de dashboard dependientes de fecha, permisos participant/renter/provider, acciones pendientes, estadisticas con cero datos y con datos, estados activos vs terminados.
+Casos minimos prioritarios: permisos participant/renter/provider, null guards de acciones pendientes, buckets de tabs, transformacion de rents activos a rangos bloqueados.
 
 ### `ReportService` -> `ReportServiceImplTest`
 
 - [ ] `findByCriteria`
 - [ ] `findByProductIdPaginated`
-- [ ] `countByProductId`
-- [ ] `hasPendingReports`
-- [ ] `countByStatus`
 - [ ] `getRepeatedProductReports`
 - [ ] `getRepeatedProviderReports`
 - [ ] `findReportsGroupedByProduct`
@@ -220,29 +165,22 @@ Casos minimos prioritarios: buckets de dashboard dependientes de fecha, permisos
 - [ ] `countReportsAwaitingProviderResponse`
 - [ ] `getProductReportSummary`
 
-Casos minimos prioritarios: resoluciones bulk vs individuales, transiciones de estado, agrupaciones repetidas, conteos vacios, reportes esperando respuesta.
+Casos minimos prioritarios: normalizacion de paginas/filtros, minCount minimo 2, agrupaciones con ids sin reports, resoluciones `NO_ACTION` vs otras, reportes esperando respuesta con provider nulo, summary nulo/vacio.
 
 ### `ReviewService` -> `ReviewServiceImplTest`
 
 - [ ] `getReviewViewsByProduct`
 - [ ] `findReviewViewByRentId`
-- [ ] `findEligibleRentForReview`
-- [ ] `findReviewedRentIds`
-- [ ] `isEligibleForReview`
 - [ ] `isReviewWindowOpen`
 - [ ] `findReviewableRentIds`
-- [ ] `countByProductId`
 
-Casos minimos prioritarios: ventana temporal, review duplicada, rent no elegible, usuario incorrecto, imagenes/reply en view.
+Casos minimos prioritarios: armado de `ReviewView`, ventana temporal, filtrado de rents reviewables y exclusion de ya revieweados.
 
 ### `UserService` -> `UserServiceImplTest`
 
 - [ ] `findAsMapByIds`
-- [ ] `findProfilePictureIdsByUserIds`
 - [ ] `searchPaginated`
 - [ ] `completeGuestRegistration`
 - [ ] `completeRegistration`
-- [ ] `findAdmins`
-- [ ] `findAdminsExcept`
 
-Casos minimos prioritarios: usuarios inexistentes, admin invite/registro completo, busqueda paginada, exclusion de admin actual.
+Casos minimos prioritarios: mapping por id, normalizacion de pagina, hashing en registro guest, registro completo con idioma/verificacion.

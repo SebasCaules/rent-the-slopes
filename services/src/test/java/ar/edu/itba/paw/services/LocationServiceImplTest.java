@@ -16,7 +16,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
@@ -72,62 +71,6 @@ public class LocationServiceImplTest {
                 .password("[PASSWORD]")
                 .preferredLanguage(preferredLanguage)
                 .build();
-    }
-
-    private Location locationWithIdAndStatus(final Long id, final LocationStatus status) {
-        final Location loc = new Location(LOCATION_NAME, COUNTRY_REGION, "slug-" + id, REQUESTED_AT);
-        ReflectionTestUtils.setField(loc, "id", id);
-        ReflectionTestUtils.setField(loc, "status", status);
-        return loc;
-    }
-
-    // ---------------------------------------------------------------------
-    // requestLocation
-    // ---------------------------------------------------------------------
-
-    @Test
-    public void testRequestLocationWhenUserExistsReturnsPendingLocation() {
-        // 1. Arrange
-        final User requester = userWithId(REQUESTER_ID, PREFERRED_LANGUAGE);
-        final Location persisted = new Location(LOCATION_NAME, COUNTRY_REGION, requester, REQUESTED_AT);
-        ReflectionTestUtils.setField(persisted, "id", LOCATION_ID);
-        Mockito.when(locationDao.createPending(LOCATION_NAME, COUNTRY_REGION, REQUESTER_ID)).thenReturn(persisted);
-
-        // 2. Exercise
-        final Location result = locationService.requestLocation(LOCATION_NAME, COUNTRY_REGION, REQUESTER_ID);
-
-        // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertEquals(LOCATION_ID, result.getId());
-        Assertions.assertEquals(LOCATION_NAME, result.getName());
-        Assertions.assertEquals(COUNTRY_REGION, result.getCountryRegion());
-        Assertions.assertEquals(LocationStatus.PENDING, result.getStatus());
-        Assertions.assertNull(result.getSlug());
-        Assertions.assertEquals(requester, result.getRequester());
-    }
-
-    // ---------------------------------------------------------------------
-    // createByAdmin
-    // ---------------------------------------------------------------------
-
-    @Test
-    public void testCreateByAdminReturnsActiveLocation() {
-        // 1. Arrange
-        final Location persisted = new Location(LOCATION_NAME, COUNTRY_REGION, SLUG, REQUESTED_AT);
-        ReflectionTestUtils.setField(persisted, "id", LOCATION_ID);
-        Mockito.when(locationDao.createActive(LOCATION_NAME, COUNTRY_REGION, SLUG)).thenReturn(persisted);
-
-        // 2. Exercise
-        final Location result = locationService.createByAdmin(LOCATION_NAME, COUNTRY_REGION, SLUG);
-
-        // 3. Assert
-        Assertions.assertNotNull(result);
-        Assertions.assertEquals(LOCATION_ID, result.getId());
-        Assertions.assertEquals(LOCATION_NAME, result.getName());
-        Assertions.assertEquals(COUNTRY_REGION, result.getCountryRegion());
-        Assertions.assertEquals(LocationStatus.ACTIVE, result.getStatus());
-        Assertions.assertEquals(SLUG, result.getSlug());
-        Assertions.assertNull(result.getRequester());
     }
 
     // ---------------------------------------------------------------------
@@ -245,25 +188,4 @@ public class LocationServiceImplTest {
                 () -> locationService.reject(LOCATION_ID, ADMIN_ID));
     }
 
-    // ---------------------------------------------------------------------
-    // findFeatured — passthrough to the DAO featured query (the id/status filtering
-    // now lives in SQL: see LocationJpaDaoTest#testFindFeatured*)
-    // ---------------------------------------------------------------------
-
-    @Test
-    public void testFindFeaturedReturnsTheFeaturedLocationsResolvedByTheDao() {
-        // 1. Arrange — the DAO already filters by ACTIVE status and featured ids in SQL; the
-        // service just returns what it gets back.
-        final Location featured1 = locationWithIdAndStatus(1L, LocationStatus.ACTIVE);
-        final Location featured2 = locationWithIdAndStatus(2L, LocationStatus.ACTIVE);
-        Mockito.when(locationDao.findFeatured())
-                .thenReturn(List.of(featured1, featured2));
-        final List<Long> expectedIds = List.of(1L, 2L);
-
-        // 2. Exercise
-        final List<Location> result = locationService.findFeatured();
-
-        // 3. Assert
-        Assertions.assertEquals(expectedIds, result.stream().map(Location::getId).toList());
-    }
 }

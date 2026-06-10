@@ -91,7 +91,8 @@ public class LocationJpaDaoTest {
                         + " AND status = " + sqlString(LocationStatus.PENDING.name())
                         + " AND requester_id = " + POPULATOR_REQUESTER_ID
                         + " AND slug IS NULL"
-                        + " AND requested_at IS NOT NULL"));
+                        + " AND requested_at IS NOT NULL"
+                        + " AND featured = FALSE"));
     }
 
     @Test
@@ -119,7 +120,8 @@ public class LocationJpaDaoTest {
                         + " AND status = " + sqlString(LocationStatus.ACTIVE.name())
                         + " AND slug = " + sqlString(slug)
                         + " AND requester_id IS NULL"
-                        + " AND requested_at IS NOT NULL"));
+                        + " AND requested_at IS NOT NULL"
+                        + " AND featured = FALSE"));
     }
 
     // ---------------------------------------------------------------------
@@ -386,6 +388,20 @@ public class LocationJpaDaoTest {
 
         // 3. Assert
         Assertions.assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testFindByIdWithRequesterWhenLocationHasNoRequesterReturnsLocationWithNullRequester() {
+        // 1. Arrange — Bariloche (id=1) is ACTIVE with requester_id = NULL in the populator
+        final Long locationId = POPULATOR_BARILOCHE_ID;
+
+        // 2. Exercise
+        final Optional<Location> result = locationDao.findByIdWithRequester(locationId);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isPresent());
+        Assertions.assertEquals(locationId, result.get().getId());
+        Assertions.assertNull(result.get().getRequester());
     }
 
 }

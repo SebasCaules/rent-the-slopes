@@ -173,6 +173,7 @@
 | [plan_rent-pickup-spot-selection.md](rents/plan_rent-pickup-spot-selection.md) | Feature | El renter elige un pickup spot al crear la reserva; se guarda en `rents.pickup_spot_id` (V57); se muestra en la vista de gestión |
 | [plan_rent-lifecycle-stage-rename.md](rents/plan_rent-lifecycle-stage-rename.md) | Refactor | Saca ambigüedad Aprobada/Confirmada en la barra de progreso (Aprobada→Aceptada, Confirmada→En alquiler) + agrega 6º nodo "Finalizada" con reseña opcional. Display-only (sin tocar enum/BD); i18n es/en/fr |
 | [plan_update-rent-stage-messages.md](rents/plan_update-rent-stage-messages.md) | Refactor | Actualiza mensajes desactualizados de la vista de gestión: título/subtítulo no son por-etapa (provider dice "aceptás o rechazás" siempre) + `action.info`/`accept`/`accepted.contact` saltean el paso de pago y predan pickup spots. Display-only; i18n es/en/fr. Coordinar con el rename de etapas |
+| [fix-remove-duplicate-self-provider-validator.md](rents/fix-remove-duplicate-self-provider-validator.md) | Bug Fix | Elimina `@NotSelfProvider`/`NotSelfProviderValidator` (código muerto: `@PreAuthorize canCreateRent` ya deniega antes de que el controller lea el `BindingResult`); deja `RentAccessHandler.canCreateRent` como única fuente de verdad |
 
 ---
 

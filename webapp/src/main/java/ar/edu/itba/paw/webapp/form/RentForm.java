@@ -3,7 +3,6 @@ package ar.edu.itba.paw.webapp.form;
 import ar.edu.itba.paw.webapp.validation.DateRange;
 import ar.edu.itba.paw.webapp.validation.annotations.ExistingProductId;
 import ar.edu.itba.paw.webapp.validation.annotations.FutureOrPresentDate;
-import ar.edu.itba.paw.webapp.validation.annotations.NotSelfProvider;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidRentAvailability;
 import ar.edu.itba.paw.webapp.validation.annotations.ValidDateRange;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -13,7 +12,6 @@ import java.time.LocalDate;
 
 @ValidDateRange
 @ValidRentAvailability
-@NotSelfProvider
 public class RentForm implements DateRange {
 
     @ExistingProductId

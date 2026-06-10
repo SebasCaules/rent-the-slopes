@@ -362,7 +362,7 @@ public class AdminController {
 
     @GetMapping("/reports/repeated")
     public ModelAndView listRepeatedReports() {
-        final RepeatedReportsView view = reportService.buildRepeatedReportsView(2);
+        final RepeatedReportsView view = reportService.buildRepeatedReportsView();
         final ModelAndView mav = new ModelAndView("admin/reports-repeated");
         mav.addObject("repeatedProducts",       view.getRepeatedProducts());
         mav.addObject("repeatedProviders",      view.getRepeatedProviders());

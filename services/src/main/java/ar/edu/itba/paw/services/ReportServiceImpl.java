@@ -46,6 +46,9 @@ public class ReportServiceImpl implements ReportService {
 
     private static final int REPORTS_PAGE_SIZE = 20;
 
+    // Domain rule: a product/provider is "repeatedly reported" once it has at least this many reports.
+    private static final int REPEATED_REPORTS_THRESHOLD = 2;
+
     private final ReportDao reportDao;
     private final ProductService productService;
     private final UserService userService;
@@ -184,16 +187,14 @@ public class ReportServiceImpl implements ReportService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ProductReportCount> getRepeatedProductReports(final int minCount) {
-        final int safe = Math.max(2, minCount);
-        return reportDao.findProductReportCounts(safe);
+    public List<ProductReportCount> getRepeatedProductReports() {
+        return reportDao.findProductReportCounts(REPEATED_REPORTS_THRESHOLD);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<ProviderReportCount> getRepeatedProviderReports(final int minCount) {
-        final int safe = Math.max(2, minCount);
-        return reportDao.findProviderReportCounts(safe);
+    public List<ProviderReportCount> getRepeatedProviderReports() {
+        return reportDao.findProviderReportCounts(REPEATED_REPORTS_THRESHOLD);
     }
 
     @Override
@@ -369,9 +370,9 @@ public class ReportServiceImpl implements ReportService {
 
     @Override
     @Transactional(readOnly = true)
-    public RepeatedReportsView buildRepeatedReportsView(final int minCount) {
-        final List<ProductReportCount> products = getRepeatedProductReports(minCount);
-        final List<ProviderReportCount> providers = getRepeatedProviderReports(minCount);
+    public RepeatedReportsView buildRepeatedReportsView() {
+        final List<ProductReportCount> products = getRepeatedProductReports();
+        final List<ProviderReportCount> providers = getRepeatedProviderReports();
 
         final List<Long> productIds = products.stream()
                 .map(ProductReportCount::getProductId)

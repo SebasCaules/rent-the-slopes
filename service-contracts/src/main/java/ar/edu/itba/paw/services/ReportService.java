@@ -38,8 +38,10 @@ public interface ReportService {
     /** Total number of reports in the given status — drives the pending-reports summary card. */
     long countByStatus(ReportStatus status);
 
-    List<ProductReportCount> getRepeatedProductReports(int minCount);
-    List<ProviderReportCount> getRepeatedProviderReports(int minCount);
+    /** Products with enough reports to be considered "repeatedly reported" (see the threshold in the impl). */
+    List<ProductReportCount> getRepeatedProductReports();
+    /** Providers with enough reports to be considered "repeatedly reported" (see the threshold in the impl). */
+    List<ProviderReportCount> getRepeatedProviderReports();
 
     /** Returns every report grouped by product id, for the given products. Used to render the
      *  per-product report list in the "repeated reports" view without N+1 queries. */
@@ -51,10 +53,9 @@ public interface ReportService {
 
     /**
      * Pre-assembled view for /admin/reports/repeated: leaderboards + per-product + per-provider
-     * grouped reports + cover-image map + reporter-avatar map. The {@code minCount} threshold is
-     * applied to both leaderboards (typically 2).
+     * grouped reports + cover-image map + reporter-avatar map.
      */
-    RepeatedReportsView buildRepeatedReportsView(int minCount);
+    RepeatedReportsView buildRepeatedReportsView();
 
     /** Resolves a report (status = RESOLVED). Cascades to the relevant action depending on resolution.
      *  Throws ConflictException if the report is not PENDING.

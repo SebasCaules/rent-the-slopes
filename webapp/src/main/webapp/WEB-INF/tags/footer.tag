@@ -28,7 +28,7 @@
             <div class="col-12 col-lg-4 pe-lg-5 mb-4 mb-lg-0 text-center text-lg-start">
                 <div class="d-flex align-items-center justify-content-center justify-content-lg-start mb-3">
                     <div class="d-inline-flex align-items-center justify-content-center rounded-circle me-3 footer-logo-circle">
-                        <img src="<c:url value='/assets/favicon.ico'/>" alt="${faviconAlt}" class="footer-favicon" />
+                        <img src="<c:url value='/assets/images/logo.png'/>" alt="${faviconAlt}" class="footer-favicon" />
                     </div>
                     <div class="d-flex flex-column align-items-start">
                         <span class="footer-brand-title mb-0">RENT THE SLOPES</span>

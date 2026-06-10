@@ -32,8 +32,6 @@ public interface ReviewService {
      */
     Review createReview(Long rentId, int rating, String comment, List<byte[]> imageBytes);
 
-    Optional<Long> findEligibleRentForReview(Long userId, Long productId);
-
     /** Returns the subset of {@code rentIds} that already have a review by {@code userId}.
      *  Empty input → empty output. Used by the dashboard to hide the review CTA on already-reviewed rents. */
     Set<Long> findReviewedRentIds(Long userId, Collection<Long> rentIds);

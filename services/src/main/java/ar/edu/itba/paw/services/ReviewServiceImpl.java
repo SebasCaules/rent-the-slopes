@@ -129,12 +129,6 @@ public class ReviewServiceImpl implements ReviewService {
 
     @Transactional(readOnly = true)
     @Override
-    public Optional<Long> findEligibleRentForReview(final Long userId, final Long productId) {
-        return reviewDao.findEligibleRentForReview(userId, productId);
-    }
-
-    @Transactional(readOnly = true)
-    @Override
     public boolean isEligibleForReview(final Long userId, final Long rentId) {
         return reviewDao.isEligibleForReview(userId, rentId);
     }

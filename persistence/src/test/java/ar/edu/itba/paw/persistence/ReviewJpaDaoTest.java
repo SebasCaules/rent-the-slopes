@@ -20,9 +20,11 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.sql.DataSource;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Rollback
 @Transactional
@@ -30,48 +32,54 @@ import java.util.Optional;
 @ContextConfiguration(classes = TestConfiguration.class)
 public class ReviewJpaDaoTest {
 
-    private static final String REVIEWS_TABLE = "reviews";
+    private static final String REVIEWS_TABLE       = "reviews";
     private static final String REVIEW_IMAGES_TABLE = "review_images";
 
-    // Review 1 (rent 1, product 1) has two photos in the populator.
-    private static final Long REVIEW_1_IMAGE_ID_1 = 5L;
-    private static final Long REVIEW_1_IMAGE_ID_2 = 6L;
-    // Free image ids used by the mapping write test (review 2 has no photos in the populator).
-    private static final Long ADDED_IMAGE_ID_1 = 1L;
-    private static final Long ADDED_IMAGE_ID_2 = 4L;
+    // ── Test infrastructure (not from populator) ─────────────────────────────
+    private static final int    PAGE_SIZE             = 2;
+    private static final String COMMENT               = "[COMMENT]";
+    private static final double RATING_DELTA          = 0.0001;
+    private static final Long   NON_EXISTENT_PRODUCT_ID = -1L;
 
-    private static final Long POPULATOR_REVIEWED_PRODUCT_ID = 1L;
+    // ── Products ──────────────────────────────────────────────────────────────
+    private static final Long POPULATOR_REVIEWED_PRODUCT_ID      = 1L;
     private static final Long POPULATOR_PRODUCT_WITHOUT_REVIEWS_ID = 2L;
-    private static final Long POPULATOR_ALREADY_REVIEWED_PRODUCT_ID = 15L;
-    private static final Long POPULATOR_ELIGIBLE_PRODUCT_ID = 16L;
-    private static final Long POPULATOR_REVIEW_ID_1 = 1L;
-    private static final Long POPULATOR_REVIEW_ID_2 = 2L;
-    private static final Long POPULATOR_REVIEW_ID_3 = 3L;
-    private static final Long POPULATOR_REVIEW_ID_4 = 4L;
-    private static final Long POPULATOR_REVIEWER_ID = 2L;
-    private static final Long POPULATOR_RENTER_B_ID = 3L;
-    private static final Long POPULATOR_USER_WITHOUT_TARGET_RENT_ID = 10L;
-    private static final Long POPULATOR_SAVE_RENT_ID = 4L;
-    private static final Long POPULATOR_RENT_ID_WITH_REVIEW = 1L;
-    private static final Long POPULATOR_RENT_ID_WITHOUT_REVIEW = 4L;
-    private static final int POPULATOR_REVIEW_1_RATING = 3;
+    private static final Long POPULATOR_PRODUCT_WITH_ONE_REVIEW_ID = 15L;
+
+    // ── Reviews ───────────────────────────────────────────────────────────────
+    private static final Long POPULATOR_REVIEW_ID_1            = 1L;
+    private static final Long POPULATOR_REVIEW_ID_2            = 2L;
+    private static final Long POPULATOR_REVIEW_ID_3            = 3L;
+    private static final Long POPULATOR_REVIEW_ID_WITH_REPLY   = 5L;
+
+    // ── Users ─────────────────────────────────────────────────────────────────
+    private static final Long POPULATOR_RENTER_A_ID            = 2L;
+    private static final Long POPULATOR_RENTER_B_ID            = 3L;
+    private static final Long POPULATOR_UNRELATED_USER_ID      = 10L;
+    private static final Long POPULATOR_RENTER_RETURN_PENDING_ID = 4L;
+
+    // ── Rents ─────────────────────────────────────────────────────────────────
+    private static final Long POPULATOR_RENT_ID_WITH_REVIEW       = 1L;
+    private static final Long POPULATOR_RENT_ID_WITH_REVIEW_2     = 2L;
+    private static final Long POPULATOR_RENT_ID_WITH_REVIEW_3     = 3L;
+    private static final Long POPULATOR_RENT_ID_WITHOUT_REVIEW    = 4L;
+    private static final Long POPULATOR_APPROVED_RENT_ID          = 7L;
+    private static final Long POPULATOR_PAYMENT_ACCEPTED_RENT_ID  = 8L;
+    private static final Long POPULATOR_ELIGIBLE_RENT_ID          = 26L;
+    private static final Long POPULATOR_ALREADY_REVIEWED_RENT_ID  = 27L;
+    private static final Long POPULATOR_RENT_ID_RETURN_PENDING    = 29L;
+
+    // ── Images ────────────────────────────────────────────────────────────────
+    private static final Long POPULATOR_REVIEW_1_IMAGE_ID_1 = 5L;
+    private static final Long POPULATOR_REVIEW_1_IMAGE_ID_2 = 6L;
+    private static final Long POPULATOR_FREE_IMAGE_ID_1     = 1L;
+    private static final Long POPULATOR_FREE_IMAGE_ID_2     = 4L;
+
+    // ── Expected values from populator ────────────────────────────────────────
+    private static final int    POPULATOR_REVIEW_1_RATING  = 3;
     private static final String POPULATOR_REVIEW_1_COMMENT = "[COMMENT_1]";
-    private static final Long POPULATOR_DUPLICATE_RENT_ID = 1L;
-    private static final Long POPULATOR_ELIGIBLE_RENT_ID = 26L;
-    private static final Long POPULATOR_ALREADY_REVIEWED_RENT_ID = 27L;
-    private static final Long POPULATOR_APPROVED_RENT_ID = 7L;
-    private static final Long POPULATOR_PAYMENT_ACCEPTED_RENT_ID = 8L;
-    private static final int PAGE_SIZE = 2;
-    private static final String COMMENT = "[COMMENT]";
-    // Rating summary fixtures: product 1 has reviews 1/2/3 (ratings 3/5/4) -> avg 4.0, count 3.
-    private static final double PRODUCT_1_AVG_RATING = 4.0;
-    private static final long PRODUCT_1_REVIEW_COUNT = 3L;
-    private static final double RATING_DELTA = 0.0001;
-    private static final Long NON_EXISTENT_PRODUCT_ID = -1L;
-    private static final long REVIEW_ID_NO_REPLY   = 1L;   // review id=1, rent_id=1, sin reply
-    private static final long REVIEW_ID_WITH_REPLY = 5L;   // review id=5, rent_id=27, con reply
-    private static final long RENT_ID_WITH_REPLY   = 27L;  // rent 27 → product 16 → provider userId=4, RETURNED
-    private static final long RENT_ID_NO_REPLY     = 1L;
+    private static final double PRODUCT_1_AVG_RATING       = 4.0;
+    private static final long   PRODUCT_1_REVIEW_COUNT     = 3L;
 
     @Autowired
     private ReviewDao reviewDao;
@@ -187,7 +195,7 @@ public class ReviewJpaDaoTest {
     public void testFindByRentIdWhenReviewHasImagesReturnsOrderedImages() {
         // 1. Arrange — review 1 (rent 1) has photos image 5 (position 1) and image 6 (position 2)
         final Long rentId = POPULATOR_RENT_ID_WITH_REVIEW;
-        final List<Long> expectedImageIds = List.of(REVIEW_1_IMAGE_ID_1, REVIEW_1_IMAGE_ID_2);
+        final List<Long> expectedImageIds = List.of(POPULATOR_REVIEW_1_IMAGE_ID_1, POPULATOR_REVIEW_1_IMAGE_ID_2);
 
         // 2. Exercise
         final Optional<Review> result = reviewDao.findByRentId(rentId);
@@ -202,7 +210,7 @@ public class ReviewJpaDaoTest {
         // 1. Arrange — product 1, page 2 returns review 1 (the only one with photos: 5, 6)
         final Long productId = POPULATOR_REVIEWED_PRODUCT_ID;
         final int pageNumber = 2;
-        final List<Long> expectedImageIds = List.of(REVIEW_1_IMAGE_ID_1, REVIEW_1_IMAGE_ID_2);
+        final List<Long> expectedImageIds = List.of(POPULATOR_REVIEW_1_IMAGE_ID_1, POPULATOR_REVIEW_1_IMAGE_ID_2);
 
         // 2. Exercise
         final Page<Review> result = reviewDao.findByProductId(productId, pageNumber, PAGE_SIZE);
@@ -221,15 +229,15 @@ public class ReviewJpaDaoTest {
 
         // 2. Exercise — write-once association via the entity mapping
         review.addImages(List.of(
-                em.getReference(Image.class, ADDED_IMAGE_ID_1),
-                em.getReference(Image.class, ADDED_IMAGE_ID_2)));
+                em.getReference(Image.class, POPULATOR_FREE_IMAGE_ID_1),
+                em.getReference(Image.class, POPULATOR_FREE_IMAGE_ID_2)));
         em.flush();
 
         // 3. Assert — both join rows persisted with 1-based positions in insertion order
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, REVIEW_IMAGES_TABLE,
-                "review_id = " + reviewId + " AND image_id = " + ADDED_IMAGE_ID_1 + " AND position = 1"));
+                "review_id = " + reviewId + " AND image_id = " + POPULATOR_FREE_IMAGE_ID_1 + " AND position = 1"));
         Assertions.assertEquals(1, JdbcTestUtils.countRowsInTableWhere(jdbcTemplate, REVIEW_IMAGES_TABLE,
-                "review_id = " + reviewId + " AND image_id = " + ADDED_IMAGE_ID_2 + " AND position = 2"));
+                "review_id = " + reviewId + " AND image_id = " + POPULATOR_FREE_IMAGE_ID_2 + " AND position = 2"));
     }
 
     @Test
@@ -247,9 +255,7 @@ public class ReviewJpaDaoTest {
     @Test
     public void testSaveReturnsReview() {
         // 1. Arrange
-        final Long productId = POPULATOR_REVIEWED_PRODUCT_ID;
-        final Long reviewerId = POPULATOR_REVIEWER_ID;
-        final Long rentId = POPULATOR_SAVE_RENT_ID;
+        final Long rentId = POPULATOR_RENT_ID_WITHOUT_REVIEW;
         final int rating = 5;
         final String comment = COMMENT;
 
@@ -298,7 +304,7 @@ public class ReviewJpaDaoTest {
     @Test
     public void testIsEligibleForReviewWhenNotRenterReturnsFalse() {
         // 1. Arrange
-        final Long userId = POPULATOR_USER_WITHOUT_TARGET_RENT_ID;
+        final Long userId = POPULATOR_UNRELATED_USER_ID;
         final Long rentId = POPULATOR_ELIGIBLE_RENT_ID;
 
         // 2. Exercise
@@ -326,6 +332,19 @@ public class ReviewJpaDaoTest {
         // 1. Arrange — review is gated on the return flow: PAYMENT_ACCEPTED is not enough.
         final Long userId = POPULATOR_RENTER_B_ID;
         final Long rentId = POPULATOR_PAYMENT_ACCEPTED_RENT_ID;
+
+        // 2. Exercise
+        final boolean result = reviewDao.isEligibleForReview(userId, rentId);
+
+        // 3. Assert
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void testIsEligibleForReviewWhenStatusReturnPendingReturnsFalse() {
+        // 1. Arrange — rent 29 is RETURN_PENDING; only RETURNED qualifies for review
+        final Long userId = POPULATOR_RENTER_RETURN_PENDING_ID;
+        final Long rentId = POPULATOR_RENT_ID_RETURN_PENDING;
 
         // 2. Exercise
         final boolean result = reviewDao.isEligibleForReview(userId, rentId);
@@ -407,7 +426,7 @@ public class ReviewJpaDaoTest {
     @Test
     public void testAddReplyWhenReviewExistsPersistsReply() {
         // 1. Arrange
-        final long reviewId = REVIEW_ID_NO_REPLY;
+        final Long reviewId = POPULATOR_REVIEW_ID_1;
         final String reply = "[REPLY]";
         final LocalDateTime repliedAt = LocalDateTime.of(2025, 6, 1, 10, 0);
 
@@ -427,7 +446,7 @@ public class ReviewJpaDaoTest {
     @Test
     public void testAddReplyWhenAlreadyHasReplyReturnsFalse() {
         // 1. Arrange
-        final long reviewId = REVIEW_ID_WITH_REPLY;
+        final Long reviewId = POPULATOR_REVIEW_ID_WITH_REPLY;
         final String newReply = "[NEW_REPLY]";
         final LocalDateTime repliedAt = LocalDateTime.of(2025, 6, 1, 10, 0);
 
@@ -444,7 +463,7 @@ public class ReviewJpaDaoTest {
     @Test
     public void testFindByRentIdWhenReviewHasReplyReturnsReply() {
         // 1. Arrange
-        final long rentId = RENT_ID_WITH_REPLY;
+        final Long rentId = POPULATOR_ALREADY_REVIEWED_RENT_ID;
 
         // 2. Exercise
         final Optional<Review> result = reviewDao.findByRentId(rentId);
@@ -459,7 +478,7 @@ public class ReviewJpaDaoTest {
     @Test
     public void testFindByRentIdWhenReviewHasNoReplyReturnsNullReply() {
         // 1. Arrange
-        final long rentId = RENT_ID_NO_REPLY;
+        final Long rentId = POPULATOR_RENT_ID_WITH_REVIEW;
 
         // 2. Exercise
         final Optional<Review> result = reviewDao.findByRentId(rentId);
@@ -468,5 +487,38 @@ public class ReviewJpaDaoTest {
         Assertions.assertTrue(result.isPresent());
         Assertions.assertNull(result.get().getReply());
         Assertions.assertFalse(result.get().hasReply());
+    }
+
+    @Test
+    public void testFindReviewedRentIdsWhenSomeRentsReviewedReturnsSubset() {
+        // 1. Arrange — renter A has reviews for rents 1/2/3 but not for rent 4
+        final Long userId = POPULATOR_RENTER_A_ID;
+        final Collection<Long> rentIds = List.of(
+                POPULATOR_RENT_ID_WITH_REVIEW,
+                POPULATOR_RENT_ID_WITH_REVIEW_2,
+                POPULATOR_RENT_ID_WITH_REVIEW_3,
+                POPULATOR_RENT_ID_WITHOUT_REVIEW);
+
+        // 2. Exercise
+        final Set<Long> result = reviewDao.findReviewedRentIds(userId, rentIds);
+
+        // 3. Assert
+        Assertions.assertEquals(Set.of(
+                POPULATOR_RENT_ID_WITH_REVIEW,
+                POPULATOR_RENT_ID_WITH_REVIEW_2,
+                POPULATOR_RENT_ID_WITH_REVIEW_3), result);
+    }
+
+    @Test
+    public void testFindReviewedRentIdsWhenNoneReviewedReturnsEmptySet() {
+        // 1. Arrange — renter B has no review for rent 26
+        final Long userId = POPULATOR_RENTER_B_ID;
+        final Collection<Long> rentIds = List.of(POPULATOR_ELIGIBLE_RENT_ID);
+
+        // 2. Exercise
+        final Set<Long> result = reviewDao.findReviewedRentIds(userId, rentIds);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
     }
 }

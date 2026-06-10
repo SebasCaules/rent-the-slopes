@@ -119,22 +119,6 @@ public class ReviewJpaDao implements ReviewDao {
     }
 
     @Override
-    public Optional<Long> findEligibleRentForReview(final Long userId, final Long productId) {
-        final List<Long> results = em.createQuery(
-                "SELECT r.id FROM Rent r " +
-                        "WHERE r.renter.id = :userId AND r.product.id = :productId " +
-                        "  AND r.status = :returned " +
-                        "  AND NOT EXISTS (SELECT 1 FROM Review rv WHERE rv.rent.id = r.id) " +
-                        "ORDER BY r.id DESC", Long.class)
-                .setParameter("userId", userId)
-                .setParameter("productId", productId)
-                .setParameter("returned", RentStatus.RETURNED)
-                .setMaxResults(1)
-                .getResultList();
-        return results.isEmpty() ? Optional.empty() : Optional.of(results.get(0));
-    }
-
-    @Override
     public boolean isEligibleForReview(final Long userId, final Long rentId) {
         final List<Long> results = em.createQuery(
                 "SELECT r.id FROM Rent r " +

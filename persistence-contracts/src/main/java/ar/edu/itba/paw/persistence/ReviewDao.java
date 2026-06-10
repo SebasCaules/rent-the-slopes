@@ -26,8 +26,6 @@ public interface ReviewDao { // Jose
 
     Review save(Long rentId, int rating, String comment);
 
-    Optional<Long> findEligibleRentForReview(Long userId, Long productId);
-
     /** Returns the subset of {@code rentIds} for which {@code userId} already submitted a review. */
     Set<Long> findReviewedRentIds(Long userId, Collection<Long> rentIds);
     boolean isEligibleForReview(Long userId, Long rentId);

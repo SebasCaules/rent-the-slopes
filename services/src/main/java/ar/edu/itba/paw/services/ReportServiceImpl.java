@@ -209,9 +209,7 @@ public class ReportServiceImpl implements ReportService {
             grouped.put(pid, new ArrayList<>());
         }
         for (final Report r : all) {
-            final Long pid = r.getProduct() != null ? r.getProduct().getId() : null;
-            if (pid == null) continue;
-            grouped.computeIfAbsent(pid, k -> new ArrayList<>()).add(r);
+            grouped.get(r.getProduct().getId()).add(r);
         }
         return grouped;
     }
@@ -228,10 +226,7 @@ public class ReportServiceImpl implements ReportService {
             grouped.put(uid, new ArrayList<>());
         }
         for (final Report r : all) {
-            final Long uid = r.getProduct() != null && r.getProduct().getProvider() != null
-                    ? r.getProduct().getProvider().getId() : null;
-            if (uid == null) continue;
-            grouped.computeIfAbsent(uid, k -> new ArrayList<>()).add(r);
+            grouped.get(r.getProduct().getProvider().getId()).add(r);
         }
         return grouped;
     }

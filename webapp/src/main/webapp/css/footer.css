@@ -12,9 +12,10 @@
   color: var(--color-footer-title);
   font-weight: 800;
   letter-spacing: 0.06em;
-  font-size: 1.4rem;
+  font-size: 1.1rem;
   line-height: 1.2;
   margin-bottom: 0.25rem;
+  white-space: nowrap;
 }
 
 .footer-brand-underline {

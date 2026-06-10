@@ -317,10 +317,13 @@
   height: 56px;
   background: white;
   box-shadow: 0 4px 15px rgba(14, 165, 233, 0.3);
+  overflow: hidden;
+  flex-shrink: 0;
 }
 .footer-logo-img {
-  width: 32px;
-  height: 32px;
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
 }
 .footer-tagline {
   font-size: 0.85rem;

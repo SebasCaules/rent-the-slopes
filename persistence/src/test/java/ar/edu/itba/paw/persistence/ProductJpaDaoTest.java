@@ -1484,6 +1484,57 @@ public class ProductJpaDaoTest {
     }
 
     @Test
+    public void testFindByIdsOrderedWhenEmptyListReturnsEmptyList() {
+        // 1. Arrange
+        final List<Long> productIds = List.of();
+
+        // 2. Exercise
+        final List<Product> result = productDao.findByIdsOrdered(productIds);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindByIdsOrderedWhenNullReturnsEmptyList() {
+        // 1. Arrange — the method guards against a null id list.
+        final List<Long> productIds = null;
+
+        // 2. Exercise
+        final List<Product> result = productDao.findByIdsOrdered(productIds);
+
+        // 3. Assert
+        Assertions.assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testFindByIdsOrderedReturnsProductsInProvidedOrder() {
+        // 1. Arrange — pass the ids in a non-natural (reverse) order; the result must honour it exactly.
+        final List<Long> productIds = List.of(POPULATOR_ACTIVE_PRODUCT_ID_2, POPULATOR_ACTIVE_PRODUCT_ID);
+        final List<Long> expectedProductIds = List.of(POPULATOR_ACTIVE_PRODUCT_ID_2, POPULATOR_ACTIVE_PRODUCT_ID);
+
+        // 2. Exercise
+        final List<Product> result = productDao.findByIdsOrdered(productIds);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedProductIds, result.stream().map(Product::getId).toList());
+    }
+
+    @Test
+    public void testFindByIdsOrderedWhenSomeIdsDoNotExistSkipsThemPreservingOrder() {
+        // 1. Arrange — a non-existent id sits between two real ones; it is dropped, order is preserved.
+        final List<Long> productIds = List.of(
+                POPULATOR_ACTIVE_PRODUCT_ID, NON_EXISTENT_PRODUCT_ID, POPULATOR_PAUSED_PRODUCT_ID);
+        final List<Long> expectedProductIds = List.of(POPULATOR_ACTIVE_PRODUCT_ID, POPULATOR_PAUSED_PRODUCT_ID);
+
+        // 2. Exercise
+        final List<Product> result = productDao.findByIdsOrdered(productIds);
+
+        // 3. Assert
+        Assertions.assertEquals(expectedProductIds, result.stream().map(Product::getId).toList());
+    }
+
+    @Test
     public void testFindByCriteriaWhenNoFiltersReturnsProducts() {
         // 1. Arrange
         final CatalogCriteria criteria = defaultCriteria();

@@ -457,7 +457,7 @@ public class RentJpaDao implements RentDao {
         // row to a YearMonth key — no per-rent materialization + merge loop.
         @SuppressWarnings("unchecked")
         final List<Object[]> rows = em.createNativeQuery(
-                "SELECT EXTRACT(YEAR FROM b.block_to), EXTRACT(MONTH FROM b.block_to), SUM(r.total_price) " +
+                "SELECT EXTRACT(YEAR FROM b.block_to) AS yr, EXTRACT(MONTH FROM b.block_to) AS mo, SUM(r.total_price) AS total " +
                 "FROM rents r JOIN blocks b ON r.block_id = b.id " +
                 "WHERE r.product_id = :pid AND r.status IN :statuses AND b.block_to >= :since " +
                 "GROUP BY EXTRACT(YEAR FROM b.block_to), EXTRACT(MONTH FROM b.block_to)")
@@ -478,7 +478,7 @@ public class RentJpaDao implements RentDao {
         // H-14: DISTINCT (year, month) pairs in SQL; Java only maps rows to YearMonth keys.
         @SuppressWarnings("unchecked")
         final List<Object[]> rows = em.createNativeQuery(
-                "SELECT DISTINCT EXTRACT(YEAR FROM b.block_to), EXTRACT(MONTH FROM b.block_to) " +
+                "SELECT DISTINCT EXTRACT(YEAR FROM b.block_to) AS yr, EXTRACT(MONTH FROM b.block_to) AS mo " +
                 "FROM rents r JOIN blocks b ON r.block_id = b.id " +
                 "WHERE r.product_id = :pid AND r.status IN :statuses")
                 .setParameter("pid", productId)

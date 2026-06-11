@@ -121,7 +121,7 @@ public class ProductViewJpaDao implements ProductViewDao {
         // to a YearMonth key — no per-row materialization + merge loop.
         @SuppressWarnings("unchecked")
         final List<Object[]> rows = em.createNativeQuery(
-                "SELECT EXTRACT(YEAR FROM pv.last_viewed_at), EXTRACT(MONTH FROM pv.last_viewed_at), SUM(pv.view_count) " +
+                "SELECT EXTRACT(YEAR FROM pv.last_viewed_at) AS yr, EXTRACT(MONTH FROM pv.last_viewed_at) AS mo, SUM(pv.view_count) AS total " +
                 "FROM product_views pv " +
                 "WHERE pv.product_id = :pid AND pv.last_viewed_at >= :since " +
                 "GROUP BY EXTRACT(YEAR FROM pv.last_viewed_at), EXTRACT(MONTH FROM pv.last_viewed_at)")

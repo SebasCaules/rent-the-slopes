@@ -1,0 +1,1547 @@
+openapi: 3.0.3
+info:
+  title: Rent The Slopes — REST API (propuesta de migración)
+  version: 1.0.0-draft
+  contact:
+    name: PAW 2026A — Grupo 10
+  license:
+    name: Uso académico — ITBA PAW 2026-1C
+  description: |
+    **API REST propuesta** para migrar la webapp Spring MVC + JSP de **Rent The Slopes**
+    a una arquitectura **API REST (Jersey / JAX-RS) + SPA**. Es un **borrador de diseño**
+    para consultar con la cátedra — no una spec definitiva.
+
+    **[Documento de diseño completo + las 14 preguntas para los profes →](../plans/API_DOCUMENTATION.md)**
+
+    ### Principios de diseño
+
+    | Tema | Decisión |
+    |------|----------|
+    | **Auth** | Stateless con **JWT** en `Authorization: Bearer` — sin sesión ni cookies |
+    | **Paginación** | Header **`Link`** (`rel` = first/prev/next/last) sobre el patrón 1+1 de JPA |
+    | **Versionado** | Media type custom `application/vnd.paw.<recurso>.v1+json` _(P1 — esta spec usa `application/json`)_ |
+    | **Datos** | **DTOs** en la frontera (nunca entidades JPA); errores como lista de `ErrorDto {field, errorMessage}` |
+    | **Transiciones de Rent** | Modelo **híbrido**: sub-recurso con payload + `PATCH {status}` _(P5)_ |
+
+    ### Cómo leerla
+
+    - Los **Pn** en cada endpoint marcan **decisiones abiertas** (detalle en §10 del documento de diseño).
+    - **Alcance:** Jersey reemplaza _solo_ la capa de controllers; services, persistencia (JPA/Hibernate),
+      seguridad y transacciones **no se tocan**.
+
+tags:
+  - name: auth
+    description: Autenticación stateless (login / refresh)
+  - name: users
+    description: Cuentas, perfil, favoritos, pickup spots
+  - name: products
+    description: Catálogo, publicación, disponibilidad, pausas, estadísticas
+  - name: rents
+    description: Reservas y su ciclo de vida
+  - name: reports
+    description: Moderación de publicaciones
+  - name: locations
+    description: Ubicaciones y solicitudes
+  - name: admin
+    description: Audit log de acciones de administración
+  - name: images
+    description: Binarios (imágenes / comprobantes)
+
+servers:
+  - url: http://localhost:8080
+    description: Jetty local (dev)
+  - url: http://pawserver.it.itba.edu.ar/paw-2026a-10
+    description: Deploy de cátedra (HTTP)
+
+security:
+  - bearerAuth: []
+
+paths:
+
+  # ──────────────────────────────── AUTH ────────────────────────────────
+  /auth/login:
+    post:
+      operationId: postAuthLogin
+      tags: [auth]
+      summary: Login — devuelve un JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Credenciales válidas; token emitido
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResponse' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/refresh:
+    post:
+      operationId: postAuthRefresh
+      tags: [auth]
+      summary: Renovar el access token (P2 — sólo si se usa refresh token)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken: { type: string }
+      responses:
+        '200':
+          description: Nuevo access token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  # ──────────────────────────────── USERS ───────────────────────────────
+  /users:
+    get:
+      operationId: getUsers
+      tags: [users]
+      summary: Listar usuarios (admin) — paginado
+      parameters:
+        - { $ref: '#/components/parameters/Search' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: Página de usuarios
+          headers:
+            Link: { $ref: '#/components/headers/Link' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/UserDto' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: postUsers
+      tags: [users]
+      summary: Registrar un usuario
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserCreateDto' }
+      responses:
+        '201':
+          description: Usuario creado
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /users/me:
+    get:
+      operationId: getUsersMe
+      tags: [users]
+      summary: Usuario autenticado actual
+      responses:
+        '200':
+          description: El usuario del token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /users/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      operationId: getUsersById
+      tags: [users]
+      summary: Obtener un usuario
+      responses:
+        '200':
+          description: El usuario
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDto' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: patchUsersById
+      tags: [users]
+      summary: Actualización parcial del perfil (name/surname/cbu/role/enabled — P6 para admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserPatchDto' }
+      responses:
+        '200':
+          description: Usuario actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDto' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /users/{id}/password:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    put:
+      operationId: putUsersByIdPassword
+      tags: [users]
+      summary: Cambiar contraseña
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [oldPassword, newPassword]
+              properties:
+                oldPassword: { type: string, format: password }
+                newPassword: { type: string, format: password, minLength: 8 }
+      responses:
+        '204': { description: Contraseña cambiada }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /users/{id}/profile-picture:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    put:
+      operationId: putUsersByIdProfilePicture
+      tags: [users]
+      summary: Subir foto de perfil (P11 — multipart vs base64)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                picture: { type: string, format: binary }
+      responses:
+        '204': { description: Foto actualizada }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+  /users/{id}/favorites:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      operationId: getUsersByIdFavorites
+      tags: [users]
+      summary: Favoritos del usuario — paginado
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: Página de productos favoritos
+          headers:
+            Link: { $ref: '#/components/headers/Link' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ProductSummaryDto' }
+  /users/{id}/favorites/{productId}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+      - name: productId
+        in: path
+        required: true
+        schema: { type: integer, format: int64 }
+    put:
+      operationId: putUsersByIdFavoritesByProductId
+      tags: [users]
+      summary: Agregar a favoritos (idempotente)
+      responses:
+        '204': { description: Favorito agregado (o ya existía) }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    delete:
+      operationId: deleteUsersByIdFavoritesByProductId
+      tags: [users]
+      summary: Quitar de favoritos
+      responses:
+        '204': { description: Favorito eliminado }
+  /users/{id}/pickup-spots:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      operationId: getUsersByIdPickupSpots
+      tags: [users]
+      summary: Pickup spots del usuario
+      responses:
+        '200':
+          description: Lista de pickup spots activos
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PickupSpotDto' }
+    post:
+      operationId: postUsersByIdPickupSpots
+      tags: [users]
+      summary: Crear pickup spot (el primero hace backfill a publicaciones huérfanas)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PickupSpotCreateDto' }
+      responses:
+        '201':
+          description: Pickup spot creado
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ──────────── TOKENS (password reset / email verify / reactivate / admin invite) + sub-recursos de user ────────────
+  /password-resets:
+    post:
+      operationId: postPasswordResets
+      tags: [auth]
+      summary: Solicitar reset de contraseña — envía email con token (respuesta genérica anti-enumeración)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '202': { description: Si el email existe, se envía un token de reset }
+  /password-resets/{token}:
+    parameters:
+      - { name: token, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: postPasswordResetByToken
+      tags: [auth]
+      summary: Aplicar la nueva contraseña usando el token de reset
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string, format: password, minLength: 8 }
+      responses:
+        '204': { description: Contraseña actualizada }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '410': { $ref: '#/components/responses/Gone' }
+  /email-verifications:
+    post:
+      operationId: postEmailVerifications
+      tags: [auth]
+      summary: Confirmar el email con el token de verificación
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+      responses:
+        '204': { description: Email verificado }
+        '410': { $ref: '#/components/responses/Gone' }
+  /account-reactivations:
+    post:
+      operationId: postAccountReactivations
+      tags: [auth]
+      summary: Reactivar una cuenta desactivada (valida credenciales)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+      responses:
+        '204': { description: Cuenta reactivada }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin-invites:
+    post:
+      operationId: postAdminInvites
+      tags: [admin]
+      summary: Invitar un admin o promover un usuario existente — emite token de invitación (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '201': { description: Invitación creada / usuario promovido }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /users/{id}/email-verification:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    post:
+      operationId: postUsersByIdEmailVerification
+      tags: [users]
+      summary: Reenviar el email de verificación al usuario
+      responses:
+        '202': { description: Email de verificación reenviado }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /users/{id}/password-reset:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    post:
+      operationId: postUsersByIdPasswordReset
+      tags: [users]
+      summary: Disparar un reset de contraseña para el usuario (admin)
+      responses:
+        '202': { description: Email de reset enviado }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /users/{id}/history:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      operationId: getUsersByIdHistory
+      tags: [users]
+      summary: Historial de productos vistos por el usuario — paginado
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: Página del historial
+          headers:
+            Link: { $ref: '#/components/headers/Link' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ProductSummaryDto' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /users/{id}/pickup-spots/{spotId}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+      - { name: spotId, in: path, required: true, schema: { type: integer, format: int64 } }
+    put:
+      operationId: putUsersByIdPickupSpotsBySpotId
+      tags: [users]
+      summary: Editar un pickup spot (owner)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PickupSpotCreateDto' }
+      responses:
+        '200':
+          description: Pickup spot actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PickupSpotDto' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    delete:
+      operationId: deleteUsersByIdPickupSpotsBySpotId
+      tags: [users]
+      summary: Eliminar un pickup spot (owner) — falla si es el único en uso
+      responses:
+        '204': { description: Pickup spot eliminado }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ─────────────────────────────── PRODUCTS ──────────────────────────────
+  /products:
+    get:
+      operationId: getProducts
+      tags: [products]
+      summary: Catálogo — filtros + paginación (público)
+      security: []
+      parameters:
+        - { name: search,    in: query, schema: { type: string } }
+        - { name: location,  in: query, schema: { type: string } }
+        - { name: category,  in: query, schema: { $ref: '#/components/schemas/Category' } }
+        - { name: gender,    in: query, schema: { $ref: '#/components/schemas/Gender' } }
+        - { name: condition, in: query, schema: { $ref: '#/components/schemas/Condition' } }
+        - { name: currency,  in: query, schema: { $ref: '#/components/schemas/Currency' } }
+        - { name: minRating, in: query, schema: { type: number, format: float, minimum: 0.5, maximum: 5 } }
+        - { name: minPrice,  in: query, schema: { type: number } }
+        - { name: maxPrice,  in: query, schema: { type: number } }
+        - { name: dateFrom,  in: query, schema: { type: string, format: date } }
+        - { name: dateTo,    in: query, schema: { type: string, format: date } }
+        - { name: orderBy,   in: query, schema: { $ref: '#/components/schemas/CatalogOrderBy' } }
+        - { name: owner,    in: query, schema: { type: string }, description: '"me" para mis publicaciones (/my-listings)' }
+        - { name: status,   in: query, schema: { $ref: '#/components/schemas/ProductStatus' }, description: 'Solo admin: filtra por estado (el catálogo público es solo ACTIVE)' }
+        - { name: provider, in: query, schema: { type: string }, description: 'Solo admin: filtra por provider' }
+        - { name: direction, in: query, schema: { type: string, enum: [ASC, DESC] } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: Página de productos ACTIVE que matchean
+          headers:
+            Link: { $ref: '#/components/headers/Link' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ProductSummaryDto' }
+    post:
+      operationId: postProducts
+      tags: [products]
+      summary: Publicar un producto (P8 — replicateFrom para replicar; P11 — imágenes)
+      parameters:
+        - { name: replicateFrom, in: query, required: false, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductCreateDto' }
+      responses:
+        '201':
+          description: Producto creado
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /products/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      operationId: getProductsById
+      tags: [products]
+      summary: Detalle de producto (público)
+      security: []
+      responses:
+        '200':
+          description: El producto
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductDto' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: putProductsById
+      tags: [products]
+      summary: Editar metadata del producto (owner)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductCreateDto' }
+      responses:
+        '200':
+          description: Producto actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductDto' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    patch:
+      operationId: patchProductsById
+      tags: [products]
+      summary: Cambiar estado (ACTIVE/PAUSED/DELETED — owner; admin pause/resume/delete)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { $ref: '#/components/schemas/ProductStatus' }
+      responses:
+        '200':
+          description: Estado actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductDto' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      operationId: deleteProductsById
+      tags: [products]
+      summary: Soft delete del producto (owner)
+      responses:
+        '204': { description: Producto marcado DELETED }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /products/{id}/quote:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      operationId: getProductsByIdQuote
+      tags: [products]
+      summary: Cotización de un rango de fechas (público; ya es JSON hoy)
+      security: []
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to,   in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Desglose de precio
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuoteDto' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+  /products/{id}/availability:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      operationId: getProductsByIdAvailability
+      tags: [products]
+      summary: Rangos ocupados/pausados + precios especiales (público)
+      security: []
+      responses:
+        '200':
+          description: Disponibilidad
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AvailabilityDto' }
+  /products/{id}/statistics:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      operationId: getProductsByIdStatistics
+      tags: [products]
+      summary: Estadísticas (owner)
+      responses:
+        '200':
+          description: Estadísticas del producto
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductStatisticsDto' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /products/{id}/pauses:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      operationId: getProductsByIdPauses
+      tags: [products]
+      summary: Pausas programadas del producto (owner)
+      responses:
+        '200':
+          description: Lista de pausas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PauseDto' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: postProductsByIdPauses
+      tags: [products]
+      summary: Crear una pausa (owner)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PauseCreateDto' }
+      responses:
+        '201':
+          description: Pausa creada
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /products/{id}/pauses/{blockId}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+      - name: blockId
+        in: path
+        required: true
+        schema: { type: integer, format: int64 }
+    delete:
+      operationId: deleteProductsByIdPausesByBlockId
+      tags: [products]
+      summary: Eliminar una pausa (owner)
+      responses:
+        '204': { description: Pausa eliminada }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /products/{id}/reviews:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      operationId: getProductsByIdReviews
+      tags: [products]
+      summary: Reseñas del producto — paginado (público)
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: Página de reseñas
+          headers:
+            Link: { $ref: '#/components/headers/Link' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ReviewDto' }
+
+  /products/{id}/reports:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      operationId: getProductsByIdReports
+      tags: [reports]
+      summary: Timeline de reportes de un producto (owner read-only / admin) — paginado
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: Página de reportes del producto
+          headers:
+            Link: { $ref: '#/components/headers/Link' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ReportDto' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    patch:
+      operationId: patchProductsByIdReports
+      tags: [reports]
+      summary: Resolver en lote los reportes pendientes del producto (admin; no el provider)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolution]
+              properties:
+                resolution: { $ref: '#/components/schemas/ReportResolution' }
+                reason: { type: string }
+      responses:
+        '200': { description: Reportes resueltos en lote }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ──────────────────────────────── RENTS ───────────────────────────────
+  /rents:
+    get:
+      operationId: getRents
+      tags: [rents]
+      summary: Mis reservas por rol — paginado
+      parameters:
+        - { name: role, in: query, required: true, schema: { type: string, enum: [renter, provider] } }
+        - { name: filter, in: query, schema: { type: string } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: Página de reservas
+          headers:
+            Link: { $ref: '#/components/headers/Link' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RentDto' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      operationId: postRents
+      tags: [rents]
+      summary: Crear una reserva (renter)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RentCreateDto' }
+      responses:
+        '201':
+          description: Reserva creada (PENDING)
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /rents/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      operationId: getRentsById
+      tags: [rents]
+      summary: Detalle de reserva (participante)
+      responses:
+        '200':
+          description: La reserva
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RentDto' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: patchRentsById
+      tags: [rents]
+      summary: >
+        Transición de estado (P5 — modelo híbrido). Provider:
+        APPROVED/REJECTED, PAYMENT_ACCEPTED (aceptar pago), RETURNED (confirmar devolución).
+        Renter: RETURN_PENDING. Participante: CANCELLED / PAYMENT_CANCELLED.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { $ref: '#/components/schemas/RentStatus' }
+      responses:
+        '200':
+          description: Reserva transicionada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RentDto' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /rents/{id}/payment:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    put:
+      operationId: putRentsByIdPayment
+      tags: [rents]
+      summary: Iniciar el pago (renter) — método + comprobante opcional (P11)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentDto' }
+      responses:
+        '200':
+          description: Pago iniciado (PAYMENT_PENDING)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RentDto' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /rents/{id}/review:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    post:
+      operationId: postRentsByIdReview
+      tags: [rents]
+      summary: Crear reseña al completar (renter; P11 fotos)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewCreateDto' }
+      responses:
+        '201':
+          description: Reseña creada
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /rents/{id}/review/reply:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    put:
+      operationId: putRentsByIdReviewReply
+      tags: [rents]
+      summary: Responder la reseña (provider)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, maxLength: 1000 }
+      responses:
+        '200': { description: Respuesta agregada }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ─────────────────────────────── REPORTS ──────────────────────────────
+  /reports:
+    get:
+      operationId: getReports
+      tags: [reports]
+      summary: Listar reportes (admin) — filtros + paginación
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ReportStatus' } }
+        - { name: reason, in: query, schema: { $ref: '#/components/schemas/ReportReason' } }
+        - { name: product, in: query, schema: { type: string } }
+        - { name: reporter, in: query, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: groupBy, in: query, schema: { type: string, enum: [product] } }
+        - { name: role, in: query, schema: { type: string, enum: [admin, provider] }, description: 'provider = reportes de mis productos que esperan mi respuesta (/my-listings/reports)' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: Página de reportes
+          headers:
+            Link: { $ref: '#/components/headers/Link' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ReportDto' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: postReports
+      tags: [reports]
+      summary: Reportar un producto (usuario; no el owner)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportCreateDto' }
+      responses:
+        '201':
+          description: Reporte creado
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /reports/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      operationId: getReportsById
+      tags: [reports]
+      summary: Detalle de reporte (admin / provider del producto)
+      responses:
+        '200':
+          description: El reporte
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportDto' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: patchReportsById
+      tags: [reports]
+      summary: Resolver / iniciar revisión (admin; no provider del producto)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { $ref: '#/components/schemas/ReportStatus' }
+                resolution: { $ref: '#/components/schemas/ReportResolution' }
+                reason: { type: string }
+      responses:
+        '200':
+          description: Reporte actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportDto' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /reports/{id}/questions:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    post:
+      operationId: postReportsByIdQuestions
+      tags: [reports]
+      summary: Preguntar al provider (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties: { text: { type: string } }
+      responses:
+        '201': { description: Pregunta enviada }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /reports/{id}/responses:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    post:
+      operationId: postReportsByIdResponses
+      tags: [reports]
+      summary: Responder al admin (provider del producto)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties: { text: { type: string } }
+      responses:
+        '201': { description: Respuesta enviada }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ────────────────────────── LOCATIONS / ADMIN ─────────────────────────
+  /locations:
+    get:
+      operationId: getLocations
+      tags: [locations]
+      summary: Ubicaciones activas (público — usado por el catálogo)
+      security: []
+      responses:
+        '200':
+          description: Lista de ubicaciones
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/LocationDto' }
+    post:
+      operationId: postLocations
+      tags: [locations]
+      summary: Crear ubicación directamente (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LocationCreateDto' }
+      responses:
+        '201':
+          description: Ubicación creada
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /location-requests:
+    get:
+      operationId: getLocationRequests
+      tags: [locations]
+      summary: Solicitudes de ubicación (admin)
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [PENDING, ACTIVE, REJECTED] } }
+      responses:
+        '200':
+          description: Lista de solicitudes
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/LocationRequestDto' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: postLocationRequests
+      tags: [locations]
+      summary: Solicitar una nueva ubicación (usuario)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LocationCreateDto' }
+      responses:
+        '201':
+          description: Solicitud creada (PENDING)
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+  /location-requests/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    patch:
+      operationId: patchLocationRequestsById
+      tags: [locations]
+      summary: Aprobar / rechazar una solicitud (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [ACTIVE, REJECTED] }
+                slug: { type: string }
+      responses:
+        '200':
+          description: Solicitud resuelta
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LocationRequestDto' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin-actions:
+    get:
+      operationId: getAdminActions
+      tags: [admin]
+      summary: Audit log de acciones admin — filtros + paginación
+      parameters:
+        - { name: actionType, in: query, schema: { type: string } }
+        - { name: actor, in: query, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: Página de acciones
+          headers:
+            Link: { $ref: '#/components/headers/Link' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AdminActionDto' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  # ──────────────────────────────── IMAGES ──────────────────────────────
+  /images/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      operationId: getImagesById
+      tags: [images]
+      summary: Servir un binario (imagen/comprobante) — ACL por fila
+      security: []
+      responses:
+        '200':
+          description: El binario
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png:  { schema: { type: string, format: binary } }
+            application/pdf: { schema: { type: string, format: binary } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+# ════════════════════════════════ COMPONENTS ═══════════════════════════════
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: 'Token JWT obtenido en POST /auth/login, enviado en el header Authorization: Bearer <token>.'
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, default: 1, minimum: 1 }
+      description: Página (1-based). Fuera de rango → se clampea a la última en el DAO.
+    PageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, default: 10, minimum: 1 }
+    Search:
+      name: search
+      in: query
+      schema: { type: string }
+
+  headers:
+    Link:
+      description: Paginación RFC 5988 (`rel="first|prev|next|last"`).
+      schema: { type: string }
+      example: '<https://host/products?page=1>; rel="first", <https://host/products?page=3>; rel="next"'
+    Location:
+      description: URI del recurso recién creado.
+      schema: { type: string, format: uri }
+
+  responses:
+    Unauthorized:
+      description: Falta token o es inválido (401)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorList' }
+    Forbidden:
+      description: Sin permiso / ownership (403)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorList' }
+    NotFound:
+      description: Recurso inexistente (404)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorList' }
+    Conflict:
+      description: Conflicto de estado / regla de negocio (409)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorList' }
+    Gone:
+      description: Token inválido o expirado (410)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorList' }
+    ValidationError:
+      description: Validación de Bean Validation fallida (400) — lista de ErrorDto
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorList' }
+          example:
+            - { field: password, errorMessage: La contraseña debe tener al menos 8 caracteres. }
+    PayloadTooLarge:
+      description: Upload demasiado grande (413)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorList' }
+
+  schemas:
+
+    # ── Errores ──
+    ErrorDto:
+      type: object
+      properties:
+        field: { type: string, example: password }
+        errorMessage: { type: string, example: La contraseña debe tener al menos 8 caracteres. }
+    ErrorList:
+      type: array
+      items: { $ref: '#/components/schemas/ErrorDto' }
+
+    # ── Auth ──
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, format: password }
+    LoginResponse:
+      type: object
+      properties:
+        token: { type: string, description: JWT access token }
+        refreshToken: { type: string, description: 'P2 — sólo si se usa refresh token' }
+        user: { $ref: '#/components/schemas/UserDto' }
+
+    # ── Users ──
+    UserDto:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        email: { type: string, format: email }
+        name: { type: string }
+        surname: { type: string }
+        cbu: { type: string, nullable: true }
+        role: { type: string, enum: [USER, ADMIN] }
+        enabled: { type: boolean }
+        emailVerified: { type: boolean }
+        preferredLanguage: { type: string, example: es }
+        self: { type: string, format: uri }
+      description: password NUNCA se expone.
+    UserCreateDto:
+      type: object
+      required: [email, password, name, surname]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, format: password, minLength: 8 }
+        name: { type: string }
+        surname: { type: string }
+        adminInviteToken: { type: string, nullable: true }
+    UserPatchDto:
+      type: object
+      description: Todos opcionales (actualización parcial). role/enabled sólo admin (P6).
+      properties:
+        name: { type: string }
+        surname: { type: string }
+        cbu: { type: string, nullable: true }
+        preferredLanguage: { type: string }
+        role: { type: string, enum: [USER, ADMIN] }
+        enabled: { type: boolean }
+        deactivationReason: { type: string }
+
+    PickupSpotDto:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        description: { type: string }
+        availabilityFrom: { type: string, example: "09:00" }
+        availabilityTo: { type: string, example: "18:00" }
+        self: { type: string, format: uri }
+    PickupSpotCreateDto:
+      type: object
+      required: [description]
+      properties:
+        description: { type: string }
+        availabilityFrom: { type: string, example: "09:00" }
+        availabilityTo: { type: string, example: "18:00" }
+
+    # ── Products ──
+    PriceDto:
+      type: object
+      properties:
+        amount: { type: number }
+        currency: { $ref: '#/components/schemas/Currency' }
+        priceFrom: { type: string, format: date, nullable: true }
+        priceTo: { type: string, format: date, nullable: true }
+    ProductSummaryDto:
+      type: object
+      description: Forma compacta para listados de catálogo.
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        location: { type: string }
+        category: { $ref: '#/components/schemas/Category' }
+        status: { $ref: '#/components/schemas/ProductStatus' }
+        currentPrice: { $ref: '#/components/schemas/PriceDto' }
+        rating: { type: number, format: float, nullable: true }
+        ratingCount: { type: integer }
+        imageIds:
+          type: array
+          items: { type: integer, format: int64 }
+        self: { type: string, format: uri }
+    ProductDto:
+      allOf:
+        - $ref: '#/components/schemas/ProductSummaryDto'
+        - type: object
+          properties:
+            description: { type: string }
+            condition: { $ref: '#/components/schemas/Condition' }
+            gender: { $ref: '#/components/schemas/Gender' }
+            size: { type: string, nullable: true }
+            brand: { type: string }
+            providerId: { type: integer, format: int64 }
+            paymentPreference: { $ref: '#/components/schemas/PaymentPreference' }
+            specialPrices:
+              type: array
+              items: { $ref: '#/components/schemas/PriceDto' }
+    ProductCreateDto:
+      type: object
+      required: [title, description, location, category, condition, paymentPreference, price]
+      properties:
+        title: { type: string }
+        description: { type: string }
+        location: { type: string }
+        category: { $ref: '#/components/schemas/Category' }
+        condition: { $ref: '#/components/schemas/Condition' }
+        gender: { $ref: '#/components/schemas/Gender' }
+        size: { type: string, nullable: true, description: Obligatorio sólo si la categoría usa talle }
+        brand: { type: string }
+        paymentPreference: { $ref: '#/components/schemas/PaymentPreference' }
+        price: { $ref: '#/components/schemas/PriceDto' }
+        specialPrices:
+          type: array
+          items: { $ref: '#/components/schemas/PriceDto' }
+        pickupSpotIds:
+          type: array
+          items: { type: integer, format: int64 }
+        imageIds:
+          type: array
+          items: { type: integer, format: int64 }
+
+    QuoteDto:
+      type: object
+      properties:
+        total: { type: number }
+        currency: { $ref: '#/components/schemas/Currency' }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        segments:
+          type: array
+          items:
+            type: object
+            properties:
+              from: { type: string, format: date }
+              to: { type: string, format: date }
+              amount: { type: number }
+              special: { type: boolean }
+    AvailabilityDto:
+      type: object
+      properties:
+        rentedRanges:
+          type: array
+          items: { $ref: '#/components/schemas/DateRange' }
+        pausedRanges:
+          type: array
+          items: { $ref: '#/components/schemas/DateRange' }
+        specialPrices:
+          type: array
+          items: { $ref: '#/components/schemas/PriceDto' }
+    DateRange:
+      type: object
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+    PauseDto:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+    PauseCreateDto:
+      type: object
+      required: [from, to]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+    ProductStatisticsDto:
+      type: object
+      properties:
+        totalViews: { type: integer }
+        totalRents: { type: integer }
+        averageRating: { type: number, format: float, nullable: true }
+        rentsByMonth:
+          type: array
+          items:
+            type: object
+            properties:
+              month: { type: string, example: "2026-06" }
+              value: { type: integer }
+        rentsByStatus:
+          type: array
+          items:
+            type: object
+            properties:
+              label: { type: string }
+              value: { type: integer }
+
+    # ── Rents ──
+    RentDto:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        productId: { type: integer, format: int64 }
+        renterId: { type: integer, format: int64 }
+        providerId: { type: integer, format: int64 }
+        status: { $ref: '#/components/schemas/RentStatus' }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        total: { type: number }
+        currency: { $ref: '#/components/schemas/Currency' }
+        paymentMethod: { $ref: '#/components/schemas/PaymentMethod' }
+        pickupSpotId: { type: integer, format: int64, nullable: true }
+        self: { type: string, format: uri }
+    RentCreateDto:
+      type: object
+      required: [productId, from, to]
+      properties:
+        productId: { type: integer, format: int64 }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        pickupSpotId: { type: integer, format: int64, nullable: true }
+        paymentMethod: { $ref: '#/components/schemas/PaymentMethod' }
+    PaymentDto:
+      type: object
+      required: [method]
+      properties:
+        method: { $ref: '#/components/schemas/PaymentMethod' }
+        proofImageId: { type: integer, format: int64, nullable: true, description: 'id de imagen ya subida (P11)' }
+
+    # ── Reviews ──
+    ReviewDto:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        rentId: { type: integer, format: int64 }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string }
+        reply: { type: string, nullable: true }
+        imageIds:
+          type: array
+          items: { type: integer, format: int64 }
+        createdAt: { type: string, format: date-time }
+    ReviewCreateDto:
+      type: object
+      required: [rating]
+      properties:
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, maxLength: 1000 }
+        imageIds:
+          type: array
+          items: { type: integer, format: int64 }
+
+    # ── Reports ──
+    ReportDto:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        productId: { type: integer, format: int64 }
+        reason: { $ref: '#/components/schemas/ReportReason' }
+        comments: { type: string, nullable: true }
+        status: { $ref: '#/components/schemas/ReportStatus' }
+        resolution: { $ref: '#/components/schemas/ReportResolution' }
+        createdAt: { type: string, format: date-time }
+        self: { type: string, format: uri }
+    ReportCreateDto:
+      type: object
+      required: [productId, reason]
+      properties:
+        productId: { type: integer, format: int64 }
+        reason: { $ref: '#/components/schemas/ReportReason' }
+        comments: { type: string, nullable: true }
+
+    # ── Locations / Admin ──
+    LocationDto:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        slug: { type: string }
+    LocationCreateDto:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        region: { type: string }
+        slug: { type: string }
+    LocationRequestDto:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        region: { type: string }
+        status: { type: string, enum: [PENDING, ACTIVE, REJECTED] }
+        requesterId: { type: integer, format: int64 }
+    AdminActionDto:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        actionType: { type: string }
+        targetType: { type: string }
+        targetId: { type: integer, format: int64 }
+        actorId: { type: integer, format: int64 }
+        createdAt: { type: string, format: date-time }
+
+    # ── Enums (vocabularios controlados) ──
+    Category:
+      type: string
+      enum: [JACKET, PANTS, BASE_LAYER, MID_LAYER, SNOWSUIT, VEST, SKIS, SKI_POLES, SNOWBOARD, SKI_BOOTS, SNOWBOARD_BOOTS, GLOVES, HELMET, GOGGLES]
+    Condition:
+      type: string
+      enum: [NEW, LIKE_NEW, GOOD, FAIR]
+    Gender:
+      type: string
+      enum: [MEN, WOMEN, UNISEX]
+    Currency:
+      type: string
+      enum: [USD, ARS, EUR]
+    CatalogOrderBy:
+      type: string
+      enum: [TITLE, CONDITION, PRICE, TOTAL_PRICE, RATING]
+    ProductStatus:
+      type: string
+      enum: [ACTIVE, PAUSED, DELETED, PENDING_LOCATION, UNDER_REVIEW, PAUSED_NO_PICKUP_SPOT]
+    RentStatus:
+      type: string
+      enum: [PENDING, APPROVED, REJECTED, CANCELLED, PAYMENT_PENDING, PAYMENT_ACCEPTED, PAYMENT_CANCELLED, EXPIRED, PAYMENT_ACCEPTANCE_EXPIRED, RETURN_PENDING, RETURNED, RETURN_LATE]
+    PaymentMethod:
+      type: string
+      enum: [UPLOAD, CASH]
+    PaymentPreference:
+      type: string
+      enum: [CASH, BANK_TRANSFER, BOTH]
+    ReportReason:
+      type: string
+      enum: [INAPPROPRIATE_CONTENT, FRAUDULENT_LISTING, MISLEADING_INFO, PROHIBITED_ITEM, SPAM_DUPLICATE, OTHER]
+    ReportStatus:
+      type: string
+      enum: [PENDING, RESOLVED, REJECTED]
+    ReportResolution:
+      type: string
+      enum: [NO_ACTION, PRODUCT_PAUSED, PRODUCT_DELETED, USER_DEACTIVATED, PROVIDER_DELETED_PRODUCT]

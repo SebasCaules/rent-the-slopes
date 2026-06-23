@@ -1,14 +1,14 @@
 # Catálogo de Planes — `0_Plans/`
 
 > Índice de **todos** los planes, por **tópico** → **tipo**. Auditorías: [`audits/README.md`](audits/README.md).
-> Última actualización: **2026-06-06**.
+> Última actualización: **2026-06-23**.
 
 ## Reglas para crear un plan
 
 1. Nada en el root de `0_Plans/` salvo este `CATALOG.md`; cada plan va en una carpeta de tópico.
 2. Si ningún tópico encaja, crear carpeta nueva (lowercase, kebab-case) + su sección acá.
 3. Naming: `plan_<slug>.md` (feature/refactor) · `fix-<slug>.md` (bug fix) · `prompt_<slug>.md` (prompt) · `<NOMBRE>.md` (doc).
-4. Carpetas: `auth/`, `prices/`, `products/`, `rents/`, `reviews/`, `users/`, `ui-ux/`, `locations/`, `moderation/`, `tests/persistence/`, `tests/services/`, `persistence/`, `cross-cutting/`, `sprint-6/`, `demo-prep/`, `audits/`.
+4. Carpetas: `auth/`, `prices/`, `products/`, `rents/`, `reviews/`, `users/`, `ui-ux/`, `locations/`, `moderation/`, `tests/persistence/`, `tests/services/`, `persistence/`, `cross-cutting/`, `sprint-6/`, `rest-migration/`, `demo-prep/`, `audits/`.
 5. Tras crear el plan, registrarlo acá con tipo y una línea de descripción.
 
 > Citada en `CLAUDE.md` (`docs/guidelines.md`, "Implementation Plans").
@@ -27,6 +27,22 @@
 | [E-provider-product-management.md](sprint-6/E-provider-product-management.md) | Feature | PAW20-222/218: contadores de caracteres, alerta 30 días sin reservas |
 | [F-reviews-and-reputation.md](sprint-6/F-reviews-and-reputation.md) | Feature | PAW20-213/214/216/215: avg rating, breakdown, reply, foto. Define contrato de reputación. Schema ⚠️ |
 | [G-user-account-management.md](sprint-6/G-user-account-management.md) | Feature | PAW20-219: soft delete recuperable de cuenta. Reusa V24; necesita V39 |
+
+---
+
+## `rest-migration/` — Entrega final: migración a API REST + SPA (empezar por el índice)
+
+| Archivo | Tipo | Descripción |
+|---|---|---|
+| [00-index.md](rest-migration/plans/00-index.md) | Doc | Índice maestro de la entrega final: documento de consulta + 5 planes en orden de dependencia, orden de trabajo, decisiones abiertas |
+| [API_DOCUMENTATION.md](rest-migration/plans/API_DOCUMENTATION.md) | Doc (consulta) | **El contrato y el doc para los profes.** Modelo de recursos REST (mapeo de los ~70 endpoints Spring MVC → REST), verbos/status/content-negotiation/versionado por media type, auth stateless JWT, paginación `Link`, mapeo de las ~26 excepciones → `ExceptionMapper`, DTOs, y **14 preguntas abiertas para la consulta** (§10) |
+| [openapi.yaml](rest-migration/swagger-ui/openapi.yaml) | Doc (spec) | **Spec OpenAPI 3.0** de la API propuesta (42 paths · 59 operaciones · 42 schemas), cubre todos los endpoints de hoy; derivada de `API_DOCUMENTATION.md §7`. Cargable en Swagger UI / editor.swagger.io; los marcadores `Pn` marcan decisiones abiertas |
+| [index.html](rest-migration/swagger-ui/index.html) | Doc (viewer) | **Distribución oficial de Swagger UI** (`swagger-ui-dist@5.17.14`) apuntada a `openapi.yaml`. Servir la carpeta **padre** (`cd 0_Plans/rest-migration && python3 -m http.server 9090`) y abrir `http://localhost:9090/swagger-ui/` (así resuelve el link al documento de diseño en `../plans/`). Descripción con tabla + link al doc; render verificado headless (59 operaciones, 8 tags) |
+| [01-infra-jersey-setup.md](rest-migration/plans/01-infra-jersey-setup.md) | Feature/Refactor | Deps Jersey (pom padre, versión por property, exclusión de `validation-api`), `web.xml` (sacar `DispatcherServlet` → filtro Jersey detrás de OEMIV + Security, `forwardOn404`), beans de `WebConfig` que sobreviven, JSON provider (Jackson vs MOXy), coexistencia JSP↔API |
+| [02-auth-jwt-stateless.md](rest-migration/plans/02-auth-jwt-stateless.md) | Feature/Refactor | Sesión → JWT stateless: `JwtTokenService` (`@Component`), filtro JWT que puebla el `SecurityContext`, `WebAuthConfig` STATELESS (entry point 401 JSON), `POST /auth/login`+refresh, reuso de los 5 access handlers + `@PreAuthorize`, locale por `Accept-Language` |
+| [03-dtos-and-exception-mappers.md](rest-migration/plans/03-dtos-and-exception-mappers.md) | Feature/Refactor | DTOs con `fromEntity(UriInfo,…)`+`self` (oculta password/cbu/tokens, evita lazy), Bean Validation en el recurso (`jersey-bean-validation` + `ConstraintViolationMapper` localizado), `ExceptionMapper`s 1:1 del `GlobalExceptionHandler` (~6 por familia/status), multipart (base64) |
+| [04-resource-rollout.md](rest-migration/plans/04-resource-rollout.md) | Feature | Rollout recurso-por-recurso en **5 olas** (auth/users → products → rents → mgmt/favorites → moderación/admin), esqueleto JAX-RS canónico, helper de paginación `Link`, decisión de transiciones de Rent (modelo A/B/C, recomienda híbrido B) |
+| [05-spa-frontend.md](rest-migration/plans/05-spa-frontend.md) | Feature | SPA (React+Vite recomendado / Angular), build+hosting desde el WAR (`frontend-maven-plugin`, file revving, `Cache-Control`, deep links vía `forwardOn404`), auth por token (LocalStorage vs cookie), routing, i18n, testing, mapeo pantalla JSP → ruta |
 
 ---
 

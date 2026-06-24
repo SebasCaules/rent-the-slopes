@@ -689,45 +689,11 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/ReviewDto' }
 
-  /products/{id}/reports:
-    parameters:
-      - { $ref: '#/components/parameters/Id' }
-    get:
-      operationId: getProductsByIdReports
-      tags: [reports]
-      summary: Timeline de reportes de un producto (owner read-only / admin) — paginado
-      parameters:
-        - { $ref: '#/components/parameters/Page' }
-        - { $ref: '#/components/parameters/PageSize' }
-      responses:
-        '200':
-          description: Página de reportes del producto
-          headers:
-            Link: { $ref: '#/components/headers/Link' }
-          content:
-            application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/ReportDto' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-    patch:
-      operationId: patchProductsByIdReports
-      tags: [reports]
-      summary: Resolver en lote los reportes pendientes del producto (admin; no el provider)
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [resolution]
-              properties:
-                resolution: { $ref: '#/components/schemas/ReportResolution' }
-                reason: { type: string }
-      responses:
-        '200': { description: Reportes resueltos en lote }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '409': { $ref: '#/components/responses/Conflict' }
+  # NOTE: NO hay /products/{id}/reports. Los reportes tienen hogar canónico único en /reports
+  # (item en /reports/{id}). "Reportes de un producto" se modela como FILTRO — GET /reports?product={id}
+  # y el bulk-resolve como PATCH /reports?product={id} — no como segmento de path. Un query param es
+  # una vista de la misma colección; un segmento de path sería un segundo hogar (duplicación de URN).
+  # Ver el principio "una entidad = una URN canónica" en plans/API_DOCUMENTATION.md §2.2.
 
   # ──────────────────────────────── RENTS ───────────────────────────────
   /rents:
@@ -913,6 +879,30 @@ paths:
             Location: { $ref: '#/components/headers/Location' }
         '400': { $ref: '#/components/responses/ValidationError' }
         '403': { $ref: '#/components/responses/Forbidden' }
+    patch:
+      operationId: patchReports
+      tags: [reports]
+      summary: Resolver en lote los reportes de un producto (admin; no el provider) — selector por query
+      description: >
+        Bulk-resolve. El producto va como SELECTOR en el query (criterio: cuáles reportes ya existentes
+        tocar), no en el path. El cuerpo lleva el nuevo estado. Reemplaza al viejo
+        POST /admin/reports/by-product/{id}/bulk-resolve. Ver PREGUNTA 15.
+      parameters:
+        - { name: product, in: query, required: true, schema: { type: string }, description: 'Selector: los reportes de este producto' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolution]
+              properties:
+                resolution: { $ref: '#/components/schemas/ReportResolution' }
+                reason: { type: string }
+      responses:
+        '200': { description: Reportes resueltos en lote }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /reports/{id}:
     parameters:
       - { $ref: '#/components/parameters/Id' }

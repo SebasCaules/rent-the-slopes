@@ -57,6 +57,23 @@
 
 Nada de `/getProduct`, `/products/create`, `/pauseProduct`. → `GET /products/34`, `POST /products`, `PATCH /products/34 {status:PAUSED}`.
 
+#### Una entidad = una URN canónica (regla anti-duplicación)
+
+Cada recurso tiene **un solo** hogar de path. El corolario que más se viola: **un segmento de path crea un recurso nuevo; un query param solo crea una vista/filtro del mismo recurso.** Por eso una relación "X es sobre / pertenece a Y" **no** se modela anidando el path — eso da dos hogares para la misma colección:
+
+- ✗ `/reports` **y** `/products/{id}/reports` → la misma colección de reportes con dos URN. Duplicación.
+- ✓ `/reports` (hogar canónico) + `/reports?product={id}` (vista filtrada). El producto es un **filtro**, no un segmento.
+
+**Dónde va el id del recurso relacionado** (la decisión que originó la duplicación):
+
+| Va en… | Cuándo | Ejemplo |
+|---|---|---|
+| **Body** | Es **estado del recurso que se crea/reemplaza** (atributo propio) | `POST /reports {productId,…}` — el reporte *es sobre* ese producto |
+| **Query** | Es **criterio de selección** sobre una colección existente | `GET /reports?product={id}`, `PATCH /reports?product={id}` — filtra *cuáles* reportes ya existentes leer/tocar |
+| **Path** | Identifica al **recurso mismo** de la operación | `/reports/{id}` |
+
+Anidar (`/products/{id}/…`) se reserva para sub-recursos que **solo existen dentro del padre** y no tienen colección global propia (`/products/{id}/pauses`, `/products/{id}/quote`, `/products/{id}/availability`). Los reportes tienen identidad y vida propias (cola de moderación global, `/reports/{id}`, estado, resolución, preguntas/respuestas), así que su hogar es **top-level `/reports`**, nunca anidado.
+
 ### 2.3 Status codes
 
 `200` lectura/actualización OK · `201 Created` + header **`Location`** al crear · `204 No Content` al borrar/acciones sin body · `400` validación · `401` sin token / token inválido · `403` sin permiso (ownership) · `404` no existe · `405` verbo no soportado · `409` conflicto de estado (máquina de estados de Rent, reporte ya resuelto, etc.) · `413` upload demasiado grande.
@@ -201,7 +218,7 @@ Se exponen **DTOs**, nunca entidades JPA (evita filtrar `password`/`cbu`, desaco
 | `GET/POST /products/{id}/pauses`, `/{blockId}/delete` | `GET/POST /products/{id}/pauses` · `DELETE /products/{id}/pauses/{blockId}` | owner |
 | (imágenes en `/images/{id}`) | `GET /products/{id}/images` (ids) · `GET /images/{id}` (binario) | público/ACL |
 | `GET /my-listings?page` | `GET /products?owner={id}&page=` o `GET /users/{id}/products`  | USER |
-| `GET /my-listings/products/{id}/reports` | `GET /products/{id}/reports` | owner |
+| `GET /my-listings/products/{id}/reports` | `GET /reports?product={id}` (vista filtrada — ver §2.2 y §7.5) | owner |
 | `POST /profile/pickup-spots/setup` (onboarding) | `POST /users/{id}/pickup-spots` (primer spot + backfill lo hace el service) | USER |
 
 ### 7.4 `rents` — reservas y ciclo de vida ( decisión central)
@@ -228,17 +245,20 @@ Se exponen **DTOs**, nunca entidades JPA (evita filtrar `password`/`cbu`, desaco
 
 ### 7.5 `reports` — moderación
 
+**Hogar canónico único: `/reports`** (colección) y `/reports/{id}` (item). La relación con el producto se expresa como **filtro** (`?product={id}`) al leer/operar en lote, y como **campo del body** (`{productId}`) al crear — **nunca** como segmento de path. **No existe `/products/{id}/reports`.** Ver el principio "una entidad = una URN canónica" en §2.2.
+
 | Actual | REST propuesto | Auth |
 |---|---|---|
-| `POST /products/{id}/report` | `POST /reports {productId, reason, comments}` ó `POST /products/{id}/reports`  | USER (no owner) |
+| `POST /products/{id}/report` | `POST /reports {productId, reason, comments}` → `201 + Location` (`productId` = atributo del reporte, va en el **body**) | USER (no owner) |
 | `GET /admin/reports?...` | `GET /reports?status=&reason=&product=&reporter=&from=&to=&page=` | ADMIN |
 | `GET /admin/reports/repeated` | `GET /reports?groupBy=product` | ADMIN |
+| `GET /my-listings/products/{id}/reports` | `GET /reports?product={id}` (vista filtrada; ownership por `@PreAuthorize` sobre `#product`) | owner |
 | `GET /admin/reports/{id}` | `GET /reports/{id}` | ADMIN/provider-scoped |
 | `POST /admin/reports/{id}/resolve` | `PATCH /reports/{id} {resolution}` | ADMIN (no provider del producto) |
 | `POST /admin/reports/{id}/start-review` | `PATCH /reports/{id} {status:UNDER_REVIEW}` | ADMIN |
 | `POST /admin/reports/{id}/ask` | `POST /reports/{id}/questions {text}` | ADMIN |
 | `POST /my-listings/reports/{id}/respond` | `POST /reports/{id}/responses {text}` | provider |
-| `POST /admin/reports/by-product/{id}/bulk-resolve` | `PATCH /products/{id}/reports {resolution}` (bulk)  | ADMIN |
+| `POST /admin/reports/by-product/{id}/bulk-resolve` | `PATCH /reports?product={id} {resolution}` (bulk; `product` = **selector** en query, body = nuevo estado — ver PREGUNTA 15) | ADMIN |
 
 ### 7.6 `locations`, `admin-actions`, `images`, `i18n`
 
@@ -291,6 +311,7 @@ Se exponen **DTOs**, nunca entidades JPA (evita filtrar `password`/`cbu`, desaco
 12. **`/api` namespace** — ¿paths de recurso al top level (como el ejemplo de la cátedra: `@Path("users")`) o bajo `/api`?
 13. **Coexistencia** — ¿migración big-bang (la SPA reemplaza todo el front de una) o conviven JSP + API durante la transición (lo permite `forwardOn404`)?
 14. **Alcance del final** — ¿hace falta cubrir el 100% de los ~70 endpoints, o un subconjunto representativo (catálogo + reserva + auth + moderación) alcanza para la nota?
+15. **Bulk-resolve de reportes** — fijamos `/reports` como hogar canónico único (no reintroducir `/products/{id}/reports`). El reemplazo del viejo `by-product/{id}/bulk-resolve` es `PATCH /reports?product={id} {resolution}` (query = selector de cuáles reportes tocar, body = nuevo estado). ¿Lo aceptan así, o prefieren un sub-recurso de acción explícito para el lote?
 
 ---
 

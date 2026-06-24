@@ -184,11 +184,11 @@ public final class PaginationLinks {
 
 | Endpoint REST | Verbo | DTO in / out | Auth | Pag.? | Transformación (qué se borra del controller) |
 |---|---|---|---|---|---|
-| `POST /auth/login` | POST | `LoginDto` / `{token, UserDto}` | público | — | Reemplaza el formLogin de Spring; el token lo emite el filtro/endpoint del plan 02. `LoginController` desaparece |
-| `POST /auth/logout` *(opc. P3)* | POST | — / 204 | auth | — | Stateless: por default el cliente descarta el token; no hay `POST /logout` propio (era de Spring) |
+| `POST /auth` | POST | `LoginDto` / `{token, UserDto}` | público | — | Crea la autenticación (login). Reemplaza el formLogin de Spring; el token lo emite el filtro/endpoint del plan 02. `LoginController` desaparece. `/auth` es sustantivo: el verbo lo da el método HTTP, no la URL |
+| `DELETE /auth` *(opc. P3)* | DELETE | — / 204 | auth | — | Destruye la autenticación (logout). Stateless: por default el cliente descarta el token; no hay `POST /logout` propio (era de Spring) |
 | `POST /users` | POST | `CreateUserDto` / 201+Location | público | — | `RegisterController`: el armado de `User`/validación queda en `@Valid` DTO + `UserService.register`. Se borra el manejo de `BindingResult`/redirect PRG |
 | `GET /users` | GET | — / `List<UserDto>` | ADMIN | sí (`Link`) | `AdminController` (`/admin/users?search&page`): el clamp/paginado ya está en `UserService`/DAO; recurso solo arma `Link` |
-| `GET /users/{id}` | GET | — / `UserDto` | self/ADMIN | — | Reemplaza la resolución de `loggedUser` de `CurrentUserAdvice`. **Sin `/users/me`** (viola la canonicidad de la URI): el id propio sale de la respuesta de `POST /auth/login` (`{token, user}`) / claim `sub` del JWT; `@PreAuthorize` compara `#id` contra el token |
+| `GET /users/{id}` | GET | — / `UserDto` | self/ADMIN | — | Reemplaza la resolución de `loggedUser` de `CurrentUserAdvice`. **Sin `/users/me`** (viola la canonicidad de la URI): el id propio sale de la respuesta de `POST /auth` (`{token, user}`) / claim `sub` del JWT; `@PreAuthorize` compara `#id` contra el token |
 | `PATCH /users/{id}` | PATCH | `UserPatchDto` (parcial: name/surname/cbu/address/availability) / `UserDto` | self | — | `ProfileController.name/surname/cbu/address/availability`: 5 POSTs → 1 PATCH parcial. Validación cross-field (availability range) ya es validador de form → DTO `@Valid` |
 | `PUT /users/{id}/password` | PUT | `ChangePasswordDto` / 200 | self | — | `ProfileController.password`: `@PasswordMatch` se reusa sobre el DTO |
 | `PUT /users/{id}/profile-picture` | PUT | multipart (P11) / 200 | self | — | `ProfileController.photo`: multipart vía `jersey-media-multipart`; el `ImageService` ya guarda el blob |
@@ -336,7 +336,7 @@ Por ola, con la app en Jetty (`mvn jetty:run`, `localhost:8080`), `curl -v` veri
 ```bash
 # --- Ola 0 ---
 curl -v -H 'Content-Type: application/json' -d '{"email":"a@b.com","password":"secret123"}' \
-     http://localhost:8080/auth/login                       # 200 + {token,user}
+     http://localhost:8080/auth                             # 201 + {token,user}
 TOKEN=...   # del paso anterior
 UID=...     # user.id de la respuesta del login (no hay /users/me — la URI debe ser canónica)
 curl -v -H "Authorization: Bearer $TOKEN" http://localhost:8080/users/$UID   # 200 + UserDto

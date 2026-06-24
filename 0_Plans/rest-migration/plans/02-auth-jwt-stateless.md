@@ -239,9 +239,10 @@ public SecurityFilterChain filterChain(final HttpSecurity http) throws Exception
             .requestMatchers("/images/**").permitAll()                  // ACL fina la decide ImageService
             .requestMatchers("/.well-known/**").permitAll()
             .requestMatchers("/error/**").permitAll()
-            // Endpoints de auth REST públicos (reemplazan a GET/POST /login):
-            .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
-            .requestMatchers(HttpMethod.POST, "/auth/refresh").permitAll()   // si P2 = refresh token
+            // Endpoints de auth REST públicos (reemplazan a GET/POST /login). /auth es sustantivo:
+            // POST crea (login), PUT renueva (refresh). El verbo lo da el método HTTP, no la URL.
+            .requestMatchers(HttpMethod.POST, "/auth").permitAll()
+            .requestMatchers(HttpMethod.PUT, "/auth").permitAll()            // si P2 = refresh token
             .requestMatchers(HttpMethod.POST, "/users").permitAll()          // registro (API_DOCUMENTATION.md §7.2)
             // Flujos de token por email (verificación/reset/reactivación) — públicos, como hoy:
             .requestMatchers(HttpMethod.POST, "/email-verifications", "/password-resets",
@@ -294,14 +295,14 @@ El `AccessDeniedHandler` análogo devuelve **403 JSON** (autenticado pero sin pe
 
 Recurso nuevo `ar.edu.itba.paw.webapp.controller.AuthController` (`@Component @Path("auth")`), siguiendo el esqueleto JAX-RS del `wiki §6/§7` (inyección por constructor, `@Context UriInfo`, devuelve `Response`).
 
-### `POST /auth/login`
+### `POST /auth` — crear la autenticación (login)
 
-`API_DOCUMENTATION.md §3/§7.1`: `body {email, password}` → `200 {token, user:{...}}` (token también en header).
+`API_DOCUMENTATION.md §3/§7.1`: `body {email, password}` → `201 {token, user:{...}}` (token también en header). `/auth` es un sustantivo (el recurso "autenticación"); el verbo lo da el método HTTP — `POST` crea, así que **no** hace falta `/login` en la URL.
 
 Valida credenciales **a través de Spring Security**, no a mano — reusa el `AuthenticationManager`/`DaoAuthenticationProvider` que internamente llama a nuestro `UserDetailsService` y compara con el `PasswordEncoder`. Hay que exponer el `AuthenticationManager` como bean (en `WebAuthConfig`, vía `AuthenticationConfiguration.getAuthenticationManager()`), porque sin `formLogin` Spring ya no lo arma solo.
 
 ```java
-@POST @Path("/login")
+@POST   // path completo = /auth (el @Path("auth") está en la clase); sin sub-path de verbo
 @Consumes(MediaType.APPLICATION_JSON) @Produces(MediaType.APPLICATION_JSON)
 public Response login(@Valid final LoginDto dto) {
     final Authentication auth;
@@ -317,7 +318,10 @@ public Response login(@Valid final LoginDto dto) {
     }
     final AuthUser principal = (AuthUser) auth.getPrincipal();
     final String token = jwtTokenService.generate(principal);
-    return Response.ok(LoginResponseDto.from(uriInfo, principal.getUser(), token))
+    // 201: POST /auth crea la autenticación. (Sin Location: el recurso "autenticación"
+    // no es GET-eable; el token ES su representación, va en el body + header.)
+    return Response.status(Response.Status.CREATED)
+                   .entity(LoginResponseDto.from(uriInfo, principal.getUser(), token))
                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                    .build();
 }
@@ -335,11 +339,11 @@ Hoy `LoginFailureHandler` (`LoginFailureHandler.java`) traduce un `DisabledExcep
 - `AuthController.login`, al cazar `DisabledException`, llama al helper y devuelve `403` (o el status que defina el contrato) con `ErrorDto {field:"account", errorMessage:<código i18n>}`.
 - `LoginFailureHandler` (el filtro de formLogin) **se elimina** junto con `formLogin` (Fase 4), pero su lógica de clasificación sobrevive en el helper. No se pierde el distingo unverified/deactivated/banned que ya tiene tests/UX.
 
-### `POST /auth/refresh` — P2
+### `PUT /auth` — renovar la autenticación (refresh) — P2
 
-`API_DOCUMENTATION.md §10 P2`: ¿refresh token (equivalente al remember-me 30d) o un solo access token con TTL largo? **Decisión abierta.** El plan deja el endpoint declarado y el matcher `permitAll()`, pero la implementación depende de P2:
-- **Sin refresh** (un access token con TTL configurable): `POST /auth/refresh` no existe; el cliente re-loguea al expirar.
-- **Con refresh:** access token corto + refresh token largo (persistido o firmado aparte); `POST /auth/refresh` cambia el refresh válido por un access nuevo. Esto sí requiere algo de estado server-side si se quiere revocar (cae en P3).
+`API_DOCUMENTATION.md §10 P2`: ¿refresh token (equivalente al remember-me 30d) o un solo access token con TTL largo? **Decisión abierta.** El refresh **reemplaza** la autenticación actual por una renovada → `PUT /auth` (mismo recurso, sin verbo en la URL), `@PUT` en `AuthController`. El plan deja el endpoint declarado y el matcher `permitAll()`, pero la implementación depende de P2:
+- **Sin refresh** (un access token con TTL configurable): `PUT /auth` no existe; el cliente re-loguea al expirar (otro `POST /auth`).
+- **Con refresh:** access token corto + refresh token largo (persistido o firmado aparte); `PUT /auth` con `{refreshToken}` cambia el refresh válido por un access nuevo. Esto sí requiere algo de estado server-side si se quiere revocar (cae en P3).
 
 ### `POST /users` — registro
 
@@ -382,11 +386,11 @@ Hoy `LoginFailureHandler` (`LoginFailureHandler.java`) traduce un `DisabledExcep
 Igual que el video (`wiki §8`: todo se prueba con `curl -v` contra Jetty en `localhost:8080`). **Regla del equipo (MEMORY): siempre contra localhost, nunca el deploy.**
 
 ```bash
-# 1. Login → obtener token
+# 1. Login (crear autenticación) → obtener token
 curl -v -H 'Content-Type: application/json' \
      -d '{"email":"renter@example.com","password":"secret123"}' \
-     http://localhost:8080/auth/login
-#   → 200, body {"token":"...", "user":{...}}, header Authorization: Bearer <jwt>
+     http://localhost:8080/auth
+#   → 201, body {"token":"...", "user":{...}}, header Authorization: Bearer <jwt>
 
 TOKEN="<pegar el jwt>"
 
@@ -416,7 +420,7 @@ Verificar en cada caso: **status code**, header `Authorization` (en login), `Con
 
 ## Decisiones abiertas (referir al contrato)
 
-- **P2 (auth/JWT)** — `API_DOCUMENTATION.md §10`: ¿`jjwt` OK? ¿refresh token (equivalente al remember-me 30d) o un solo access token con TTL largo? Define si `POST /auth/refresh` existe (Fase 5) y la property `jwt.refresh.expiration.seconds` (Fase 1.3).
+- **P2 (auth/JWT)** — `API_DOCUMENTATION.md §10`: ¿`jjwt` OK? ¿refresh token (equivalente al remember-me 30d) o un solo access token con TTL largo? Define si `PUT /auth` (refresh) existe (Fase 5) y la property `jwt.refresh.expiration.seconds` (Fase 1.3).
 - **P3 (logout/revocación)** — `API_DOCUMENTATION.md §10`: stateless puro (el cliente descarta el token, sin endpoint server-side) vs revocación server-side (blacklist de jti / token versioning por usuario). Stateless puro no requiere nada; revocación reintroduce estado server-side (tensión con §4 de la wiki) y condiciona la Opción A/B del filtro (Fase 3).
 - **Storage del token del lado SPA** (trade-off, `API_DOCUMENTATION.md §3/§9`, `wiki §4`): **Local Storage** (vulnerable a XSS) vs **Cookie** (vulnerable a MITM, manda el token en todos los requests incl. assets, menos control de cuándo se envía). Decisión del plan `05-spa-frontend.md`, no de éste — pero condiciona si CSRF tiene que volver (si el token viaja en cookie, CSRF vuelve a ser relevante; con header `Authorization` no).
 - **Opción A vs B del filtro JWT** (Fase 3): rehidratar por email (revocación inmediata de bans, 1 read/request) vs authorities desde el claim (sin DB, revocación solo al expirar). Arrancamos con A.
@@ -437,7 +441,7 @@ Verificar en cada caso: **status code**, header `Authorization` (en login), `Con
 - [ ] `AuthenticationEntryPoint` → **401 JSON** (no redirect a `/login`); `AccessDeniedHandler` → **403 JSON**. Mensajes vía `MessageSource`/`Accept-Language`.
 - [ ] CSRF **disabled** (conservado) — NO re-flaggear (`docs/security.md`).
 - [ ] `AuthenticationManager` expuesto como bean (sin `formLogin` ya no se arma solo).
-- [ ] `POST /auth/login` valida con el `AuthenticationManager` (mismo `PasswordEncoder` + gate de cuenta); devuelve `{token, user}` + header. **No** se duplica la verificación de password.
+- [ ] `POST /auth` (crear autenticación) valida con el `AuthenticationManager` (mismo `PasswordEncoder` + gate de cuenta); devuelve `{token, user}` + header. **No** se duplica la verificación de password.
 - [ ] Clasificación unverified/deactivated/banned de `LoginFailureHandler` extraída a un helper y reusada para el body de error 403; `LoginFailureHandler` (filtro de formLogin) eliminado.
 - [ ] `AuthSupport.autoLogin` adaptado para emitir token JWT (gate `isEnabled()` conservado).
 - [ ] Los 5 access handlers, `AuthUser`, `UserDetailsService`, `AuthenticationFacade`, `@PreAuthorize`: **sin cambios**.

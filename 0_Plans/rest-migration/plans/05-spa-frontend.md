@@ -141,7 +141,7 @@ Solución de la migración (ver `API_DOCUMENTATION.md` §0 y §9): Jersey se mon
 
 ## Fase 3 — Auth (token JWT en el cliente)
 
-La API es **stateless** (ver `API_DOCUMENTATION.md` §3): `POST /auth/login {email, password}` → `200 {token, user:{...}}` (token también en header). La SPA guarda el token y lo manda en cada request:
+La API es **stateless** (ver `API_DOCUMENTATION.md` §3): `POST /auth {email, password}` → `201 {token, user:{...}}` (token también en header; `/auth` es el recurso "autenticación", sin verbo en la URL). La SPA guarda el token y lo manda en cada request:
 
 ```
 Authorization: Bearer <JWT>
@@ -278,7 +278,7 @@ Inventario de las 43 JSPs actuales (`webapp/src/main/webapp/WEB-INF/views/`). `l
 | `profile/index.jsp` | `/profile` | `GET /users/:id`, `PATCH /users/:id`, `PUT …/password`, `PUT …/profile-picture` (multipart P11) |
 | `profile/pickup-spot-setup.jsp` | `/profile/pickup-spots/setup` (onboarding wall) | `POST /users/:id/pickup-spots` |
 | `location/requestLocation.jsp` | `/locations/request` | `POST /location-requests {city, region}` |
-| `auth/login.jsp` | `/login` | `POST /auth/login` → guarda token |
+| `auth/login.jsp` | `/login` | `POST /auth` → guarda token (`/login` es ruta de la SPA, no recurso de la API) |
 | `auth/register.jsp` | `/register` | `POST /users` |
 | `auth/reset-password.jsp` / `reset-password-invalid.jsp` | `/reset-password` (con `?token`) | `POST /password-resets/:token`; estado inválido = vista client-side (token 410) |
 | `auth/verify-email-sent.jsp` / `verify-email-invalid.jsp` | `/verify-email` | `POST /email-verifications {token}` |

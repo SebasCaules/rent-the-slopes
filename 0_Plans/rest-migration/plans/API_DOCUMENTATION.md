@@ -78,8 +78,12 @@ Content-Type: application/vnd.paw.rent.v1+json
 
 Una API REST de verdad es **stateless** → **no** sesiones/cookies para auth (`wiki §4`). Se reemplaza el flujo de sesión de Spring Security por **token en header**:
 
+`/auth` es la **autenticación como recurso** (sustantivo): el verbo lo da el método HTTP, no la URL. Nada de `/auth/login` (`login` es un verbo en el path).
+
 ```
-POST /auth/login        body: {email, password}    → 200 {token, user:{...}}   (token también en header)
+POST   /auth        body: {email, password}      → 201 {token, user:{...}}   (token también en header)   ← crear (login)
+PUT    /auth        body: {refreshToken}          → 200 {token, ...}                                       ← reemplazar (refresh, P2)
+DELETE /auth                                       → 204                                                    ← destruir (logout, P3)
 Authorization: Bearer <JWT>     ← en cada request subsiguiente
 ```
 
@@ -141,15 +145,15 @@ Se exponen **DTOs**, nunca entidades JPA (evita filtrar `password`/`cbu`, desaco
 
 ## 7. Catálogo de recursos y endpoints (mapeo actual → REST)
 
-> Verbos/paths propuestos. Donde hay decisión abierta, se marca ****. **No usamos `/me`**: una URI debe ser una representación **canónica** (un recurso fijo), y `/me` devuelve algo distinto según quién seas, violando esa identidad (y rompiendo cacheabilidad). El cliente obtiene su propio `id` de la respuesta de `POST /auth/login` (`{token, user}`) y/o del claim `sub` del JWT, y usa `/users/{id}` como cualquier otro usuario (ownership por `@PreAuthorize` sobre `#id`).
+> Verbos/paths propuestos. Donde hay decisión abierta, se marca ****. **No usamos `/me`**: una URI debe ser una representación **canónica** (un recurso fijo), y `/me` devuelve algo distinto según quién seas, violando esa identidad (y rompiendo cacheabilidad). El cliente obtiene su propio `id` de la respuesta de `POST /auth` (`{token, user}`) y/o del claim `sub` del JWT, y usa `/users/{id}` como cualquier otro usuario (ownership por `@PreAuthorize` sobre `#id`).
 
 ### 7.1 `auth` — sesión
 
 | Actual | REST propuesto | Notas |
 |---|---|---|
-| `POST /login` (Spring formLogin) | `POST /auth/login` → `200 {token, user}` | Devuelve token en body + header |
-| `/logout` (Spring) | (cliente descarta token) o `POST /auth/logout` | P3 |
-| remember-me cookie | `POST /auth/refresh` (si hay refresh token) | P2 |
+| `POST /login` (Spring formLogin) | `POST /auth` → `201 {token, user}` (crear autenticación) | Devuelve token en body + header. `/auth` es sustantivo: el verbo lo da el método, no la URL (nada de `/auth/login`) |
+| `/logout` (Spring) | `DELETE /auth` (cliente descarta token; opc. blacklist server-side) | P3 |
+| remember-me cookie | `PUT /auth` con `{refreshToken}` (reemplaza la autenticación, si hay refresh token) | P2 |
 
 ### 7.2 `users` — cuentas, perfil, sub-recursos
 

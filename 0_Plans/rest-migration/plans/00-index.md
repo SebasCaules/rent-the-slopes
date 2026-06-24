@@ -19,7 +19,7 @@
 | # | Plan | Cubre | Depende de |
 |---|---|---|---|
 | 01 | [`01-infra-jersey-setup.md`](01-infra-jersey-setup.md) | Deps Jersey en el pom, `web.xml` (sacar `DispatcherServlet`, filtro de Jersey detrás de OEMIV + Security con `forwardOn404`), qué beans de `WebConfig` sobreviven, JSON provider (Jackson vs MOXy), coexistencia JSP↔API | — |
-| 02 | [`02-auth-jwt-stateless.md`](02-auth-jwt-stateless.md) | Sesión → JWT stateless: `JwtTokenService`, filtro JWT, `WebAuthConfig` STATELESS, `POST /auth/login` + refresh, reuso de los 5 access handlers + `@PreAuthorize`, locale por `Accept-Language` | 01 |
+| 02 | [`02-auth-jwt-stateless.md`](02-auth-jwt-stateless.md) | Sesión → JWT stateless: `JwtTokenService`, filtro JWT, `WebAuthConfig` STATELESS, `POST /auth` (login) + `PUT /auth` (refresh), reuso de los 5 access handlers + `@PreAuthorize`, locale por `Accept-Language` | 01 |
 | 03 | [`03-dtos-and-exception-mappers.md`](03-dtos-and-exception-mappers.md) | DTOs con factory `fromEntity(UriInfo,…)` + `self`, Bean Validation en el recurso (`jersey-bean-validation` + `ConstraintViolationMapper` localizado), `ExceptionMapper`s 1:1 del `GlobalExceptionHandler`, multipart | 01 |
 | 04 | [`04-resource-rollout.md`](04-resource-rollout.md) | Rollout recurso-por-recurso en **5 olas** (auth/users → products → rents → mgmt/favorites → moderación/admin), esqueleto JAX-RS canónico, helper de paginación `Link`, decisión de transiciones de Rent | 01, 02, 03 |
 | 05 | [`05-spa-frontend.md`](05-spa-frontend.md) | SPA (React+Vite / Angular), build + hosting desde el WAR (`frontend-maven-plugin`, file revving, `forwardOn404`), auth por token, routing, i18n, mapeo pantalla JSP → ruta | 02, 04 (la API) |

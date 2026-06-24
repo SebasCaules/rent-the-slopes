@@ -59,11 +59,14 @@ security:
 paths:
 
   # ──────────────────────────────── AUTH ────────────────────────────────
-  /auth/login:
+  # /auth es la autenticación como recurso (sustantivo). El verbo lo da el método HTTP,
+  # no la URL: POST crea (login), PUT reemplaza (refresh), DELETE destruye (logout).
+  # Nada de /auth/login, /auth/logout, /auth/refresh (verbos en el path).
+  /auth:
     post:
-      operationId: postAuthLogin
+      operationId: createAuth
       tags: [auth]
-      summary: Login — devuelve un JWT
+      summary: Crear una autenticación (login) — devuelve un JWT
       security: []
       requestBody:
         required: true
@@ -71,18 +74,17 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/LoginRequest' }
       responses:
-        '200':
-          description: Credenciales válidas; token emitido
+        '201':
+          description: Credenciales válidas; autenticación creada y token emitido
           content:
             application/json:
               schema: { $ref: '#/components/schemas/LoginResponse' }
         '401':
           $ref: '#/components/responses/Unauthorized'
-  /auth/refresh:
-    post:
-      operationId: postAuthRefresh
+    put:
+      operationId: refreshAuth
       tags: [auth]
-      summary: Renovar el access token (P2 — sólo si se usa refresh token)
+      summary: Renovar la autenticación (refresh) — reemplaza el access token (P2 — sólo si se usa refresh token)
       security: []
       requestBody:
         required: true
@@ -98,6 +100,13 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/LoginResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      operationId: deleteAuth
+      tags: [auth]
+      summary: Destruir la autenticación (logout) — P3; stateless ⇒ por default el cliente descarta el token
+      responses:
+        '204': { description: Autenticación destruida (o no-op si es stateless puro) }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   # ──────────────────────────────── USERS ───────────────────────────────
@@ -140,7 +149,7 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
   # Sin /users/me: una URI debe ser canónica (un recurso fijo), y /me devuelve algo distinto
   # según el token, violando esa identidad y rompiendo cacheabilidad. El cliente obtiene su
-  # propio id de la respuesta de POST /auth/login ({token, user}) y/o del claim `sub` del JWT,
+  # propio id de la respuesta de POST /auth ({token, user}) y/o del claim `sub` del JWT,
   # y usa /users/{id} como cualquier otro usuario (ownership por @PreAuthorize sobre #id).
   /users/{id}:
     parameters:
@@ -1116,7 +1125,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: 'Token JWT obtenido en POST /auth/login, enviado en el header Authorization: Bearer <token>.'
+      description: 'Token JWT obtenido en POST /auth, enviado en el header Authorization: Bearer <token>.'
 
   parameters:
     Id:

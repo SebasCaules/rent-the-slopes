@@ -190,7 +190,7 @@ Se exponen **DTOs**, nunca entidades JPA (evita filtrar `password`/`cbu`, desaco
 | `POST /admin/users/{id}/reset-password` | `POST /users/{id}/password-reset` (crea token) | ADMIN |
 | `POST /admin/users/invite-admin` | `POST /admin-invites` | ADMIN |
 | `GET/POST /favorites`, `/favorites/{pid}/add`,`/remove` | `GET /users/{id}/favorites` · `PUT /users/{id}/favorites/{pid}` (idempotente) · `DELETE …` | USER |
-| `POST /profile/pickup-spots`, `/{id}/edit`, `/{id}/delete` | `GET/POST /users/{id}/pickup-spots` · `PUT/DELETE /users/{id}/pickup-spots/{spotId}` | self |
+| `POST /profile/pickup-spots`, `/{id}/edit`, `/{id}/delete` | `GET/POST /users/{id}/pickup-spots` · `GET/PUT/DELETE /users/{id}/pickup-spots/{spotId}` | self |
 | `GET /my-history` | `GET /users/{id}/history` (`Link`) | USER |
 
 **Tokens (email / password / reactivación):**

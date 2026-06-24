@@ -1315,9 +1315,21 @@ components:
           type: array
           items: { type: integer, format: int64 }
         links:
-          allOf:
-            - $ref: '#/components/schemas/Links'
-          description: 'rels: self -> /products/{id}, provider -> /users/{providerId}, location -> /locations/{locationId}, images, quote, availability, pauses, statistics (owner), reports -> /reports?product={id} (owner).'
+          type: object
+          description: >-
+            Links HATEOAS del producto como propiedades concretas (no mapa generico).
+            statistics y reports se omiten para quien no es el owner.
+          required: [self, provider, location, images, quote, availability, pauses]
+          properties:
+            self: { type: string, format: uri, example: '/products/{id}', description: '/products/{id}' }
+            provider: { type: string, format: uri, example: '/users/{providerId}', description: '/users/{providerId}' }
+            location: { type: string, format: uri, example: '/locations/{locationId}', description: '/locations/{locationId}' }
+            images: { type: string, format: uri, example: '/products/{id}/images', description: '/products/{id}/images' }
+            quote: { type: string, format: uri, example: '/products/{id}/quote', description: '/products/{id}/quote' }
+            availability: { type: string, format: uri, example: '/products/{id}/availability', description: '/products/{id}/availability' }
+            pauses: { type: string, format: uri, example: '/products/{id}/pauses', description: '/products/{id}/pauses' }
+            statistics: { type: string, format: uri, nullable: true, example: '/products/{id}/statistics', description: '/products/{id}/statistics (solo owner)' }
+            reports: { type: string, format: uri, nullable: true, example: '/reports?product={id}', description: '/reports?product={id} (solo owner)' }
     ProductDto:
       allOf:
         - $ref: '#/components/schemas/ProductSummaryDto'

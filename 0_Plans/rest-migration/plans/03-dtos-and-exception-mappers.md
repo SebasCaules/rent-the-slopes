@@ -28,7 +28,7 @@ public class ProductDto {
     private Long id;
     private String title;
     // ... campos planos (nunca la entidad JPA) ...
-    private Map<String, URI> links;   // HATEOAS: self + recursos relacionados (provider, location, images, ...)
+    private Links links;          // objeto tipado con propiedades concretas, NO Map<String,URI>
 
     public ProductDto() {}     // constructor vacío — JAX-RS/MOXy lo necesita para deserializar
 
@@ -39,14 +39,7 @@ public class ProductDto {
         dto.id = p.getId();
         dto.title = p.getTitle();
         // ... resto de campos planos ...
-
-        final UriBuilder base = uriInfo.getBaseUriBuilder();
-        final Map<String, URI> links = new LinkedHashMap<>();   // LinkedHashMap = orden estable en el JSON
-        links.put("self",     base.clone().path("products").path(String.valueOf(p.getId())).build());
-        links.put("provider", base.clone().path("users").path(String.valueOf(p.getProviderId())).build());
-        links.put("images",   base.clone().path("products").path(String.valueOf(p.getId())).path("images").build());
-        links.put("quote",    base.clone().path("products").path(String.valueOf(p.getId())).path("quote").build());
-        dto.links = links;     // relaciones como URI, NUNCA el UserDto/LocationDto embebido
+        dto.links = Links.of(uriInfo, p);   // relaciones como URI, NUNCA el UserDto/LocationDto embebido
         return dto;
     }
 
@@ -57,21 +50,77 @@ public class ProductDto {
 
     // solo getters (+ setters si el DTO se usa también como body de entrada)
     public Long getId() { return id; }
-    public Map<String, URI> getLinks() { return links; }
+    public Links getLinks() { return links; }
     // ...
+
+    /** Links HATEOAS del producto: una propiedad concreta por recurso relacionado. */
+    public static class Links {
+        @Schema(example = "/products/{id}")
+        private URI self;
+        @Schema(example = "/users/{providerId}")
+        private URI provider;
+        @Schema(example = "/locations/{locationId}")
+        private URI location;
+        @Schema(example = "/products/{id}/images")
+        private URI images;
+        @Schema(example = "/products/{id}/quote")
+        private URI quote;
+        @Schema(example = "/products/{id}/availability")
+        private URI availability;
+        @Schema(example = "/products/{id}/pauses")
+        private URI pauses;
+        @Schema(example = "/products/{id}/statistics", nullable = true)
+        private URI statistics;   // solo owner — omitido para no-owner
+        @Schema(example = "/reports?product={id}", nullable = true)
+        private URI reports;      // solo owner — omitido para no-owner
+
+        static Links of(final UriInfo uriInfo, final Product p) {
+            final String id = String.valueOf(p.getId());
+            final Links l = new Links();
+            l.self         = base(uriInfo).path("products").path(id).build();
+            l.provider     = base(uriInfo).path("users").path(String.valueOf(p.getProviderId())).build();
+            l.location     = base(uriInfo).path("locations").path(String.valueOf(p.getLocationId())).build();
+            l.images       = base(uriInfo).path("products").path(id).path("images").build();
+            l.quote        = base(uriInfo).path("products").path(id).path("quote").build();
+            l.availability = base(uriInfo).path("products").path(id).path("availability").build();
+            l.pauses       = base(uriInfo).path("products").path(id).path("pauses").build();
+            // statistics + reports solo para el owner; un overload of(uriInfo, p, isOwner)
+            // los setea y los deja null (→ omitidos del JSON) cuando el caller no es el dueño.
+            l.statistics   = base(uriInfo).path("products").path(id).path("statistics").build();
+            l.reports      = base(uriInfo).path("reports").queryParam("product", id).build();  // /reports?product={id}
+            return l;
+        }
+
+        private static UriBuilder base(final UriInfo uriInfo) {
+            return uriInfo.getBaseUriBuilder();   // builder fresco por link (UriBuilder es mutable)
+        }
+
+        public URI getSelf() { return self; }
+        public URI getProvider() { return provider; }
+        public URI getLocation() { return location; }
+        public URI getImages() { return images; }
+        public URI getQuote() { return quote; }
+        public URI getAvailability() { return availability; }
+        public URI getPauses() { return pauses; }
+        public URI getStatistics() { return statistics; }
+        public URI getReports() { return reports; }
+    }
 }
 ```
+
+- `self` → `/products/{id}` · `provider` → `/users/{providerId}` · `location` → `/locations/{locationId}` · `images` → `/products/{id}/images` · `quote` → `/products/{id}/quote` · `availability` → `/products/{id}/availability` · `pauses` → `/products/{id}/pauses` · `statistics` → `/products/{id}/statistics` (solo owner) · `reports` → **`/reports?product={id}`** (solo owner; vista filtrada de la colección global, no un sub-recurso anidado — §2.2 del contrato).
 
 Reglas:
 - **Constructor público vacío** (MOXy/JAXB instancia el DTO al deserializar el body de un POST/PUT).
 - **Factory estática `fromEntity(UriInfo, entity)`** (+ overload `fromEntity(UriInfo)` que devuelve `Function<E, Dto>` para `.map(...)` en listas) — única vía de construcción desde una entidad.
-- **Campo `links` obligatorio** en todo DTO de salida; es un objeto cuyas claves son los *rel* (`self`, `provider`, `images`, `favorites`, …) y los valores son URIs absolutas construidas con `uriInfo.getBaseUriBuilder()`. Siempre incluye `self`. Hay dos formas de modelarlo:
-  - **`Map<String, URI>`** (default, serializa como objeto JSON) con `LinkedHashMap` para orden estable — lo más simple, no obliga a una clase por recurso. Es el que usa `ProductDto` arriba.
-  - **Objeto tipado con propiedades concretas** (una por recurso relacionado) cuando se prefiere un contrato explícito y autodocumentado — es el que usa **`UserDto`** (ver 1.1.1). Cada propiedad es un `URI` con nombre fijo, así el cliente/SPA conoce el shape sin inspeccionar claves dinámicas.
-  En cualquiera de las dos, clonar el `UriBuilder` (`base.clone()`) entre link y link porque `UriBuilder` es mutable.
-- **`self` se usa como header `Location` al crear**: `Response.created(dto.getLinks().get("self"))`.
+- **Campo `links` obligatorio** en todo DTO de salida; agrupa el `self` y los links a los recursos relacionados, todas URIs absolutas construidas con `uriInfo.getBaseUriBuilder()`. Siempre incluye `self`. Hay dos formas de modelarlo:
+  - **Objeto tipado con propiedades concretas** (una por recurso relacionado) — contrato explícito y autodocumentado, anotable con `@Schema(example=...)`. Lo usan **`ProductDto`** (arriba) y **`UserDto`** (§1.1.1). Es la forma preferida para los DTOs principales.
+  - **`Map<String, URI>`** (serializa igual como objeto JSON) con `LinkedHashMap` para orden estable — más simple, no obliga a una clase de links por recurso. Opción válida para los DTOs con pocos links donde no se quiere un objeto tipado dedicado (`RentDto`, `ReviewDto`, `ReportDto`, `LocationDto`, `PickupSpotDto`); se llena con `links.put("self", base.clone()...build())` clonando el `UriBuilder` entre `put` y `put`.
+
+  En ambas, cada link es un `URI` absoluto; clonar/reusar un `UriBuilder` **fresco** por link porque `UriBuilder` es mutable.
+- **`self` se usa como header `Location` al crear**: `Response.created(dto.getLinks().getSelf())` (objeto tipado) o `...get("self")` (Map).
 - **Relaciones por URI dentro de `links`, no embebidas.** Un `ProductDto` lleva `links.provider`/`links.location` (a `/users/{id}` y `/locations/{id}`), **no** un `UserDto`/`LocationDto` anidado. Esto corta de raíz el riesgo de tocar una relación lazy al serializar, mantiene los DTOs chatos y deja la decisión de "traer el provider" en manos del cliente (HATEOAS — P7 del contrato; con el bloque `links` ya cubrimos hipermedia self + relacionados, no solo `self`).
-- **Links condicionales por estado/rol.** Una relación que solo aplica a veces se omite del mapa cuando no corresponde (no se pone `null`): `links.paymentImage` solo si el rent tiene comprobante; `links.reporter` solo para ADMIN. El cliente descubre qué puede hacer mirando qué `rel` están presentes.
+- **Links condicionales por estado/rol.** Una relación que solo aplica a veces se omite cuando no corresponde (no se pone `null` visible): en el objeto tipado se deja la propiedad en `null` y se omite con `@JsonInclude(NON_NULL)` (`ProductDto.links.statistics`/`reports` solo para el owner; `UserDto.links.profilePicture` solo si hay foto); en el `Map` simplemente no se agrega la clave (`links.paymentImage` solo si el rent tiene comprobante; `links.reporter` solo para ADMIN). El cliente descubre qué puede hacer mirando qué links están presentes.
 - **Enums** se serializan con `.name()` (string exacto del dominio); el cliente/SPA traduce. No exponer `getMessageCode()` ni `getDisplayName()` (este último está prohibido — `docs/architecture.md`).
 - **Fechas** como ISO-8601 (`LocalDate`/`LocalDateTime`/`Instant` → string ISO); no formatear en el DTO (eso es presentación, vive en la SPA).
 
@@ -197,7 +246,7 @@ Para cada uno: **expone** (campos planos) vs **`links`** (bloque HATEOAS, claves
 | DTO | Expone (campos planos) | `links` (self + relacionados) | Oculta (NUNCA serializar) |
 |---|---|---|---|
 | **`UserDto`** | `id`, `email`, `name`, `surname`, `role` (`.name()`), `enabled`, `verified`, `address`, `availabilityFrom/To`, `hasCbu` (bool derivado, **no** el CBU), `preferredLanguage` | **objeto tipado** (propiedades concretas, no `Map` — ver §1.1.1): `self`→`/users/{id}`, `favorites`→`/users/{id}/favorites`, `pickupSpots`→`/users/{id}/pickup-spots`, `products`→`/products?owner={id}`, `history`→`/users/{id}/history`, `profilePicture`→`/images/{id}` (solo si tiene foto) | `password`, `cbu` (solo `hasCbu`), `verificationToken`(+exp/issuedAt), `resetToken`(+exp), `adminInviteToken`(+exp), `deactivatedBy`/`deactivationReason`/`deactivationSource` (solo para ADMIN o el propio `/users/{id}`) |
-| **`ProductDto`** | `id`, `title`, `description`, `category`/`gender`/`condition`/`size` (`.name()`), `brand`, `status` (`.name()`), `paymentPreference` (`.name()`), `createdAt`, `rating`+`ratingCount` (ya hidratados por el service), `effectivePrice` (PriceDto plano o monto+moneda) | `self`→`/products/{id}`, `provider`→`/users/{providerId}`, `location`→`/locations/{locationId}`, `images`→`/products/{id}/images`, `quote`→`/products/{id}/quote`, `availability`→`/products/{id}/availability`, `pauses`→`/products/{id}/pauses`, `statistics`→`/products/{id}/statistics` (solo owner), `reports`→`/reports?product={id}` (solo owner) | la entidad `provider`/`location` lazy, los BLOBs de imagen (solo ids→URI), `statusBeforeReview` |
+| **`ProductDto`** | `id`, `title`, `description`, `category`/`gender`/`condition`/`size` (`.name()`), `brand`, `status` (`.name()`), `paymentPreference` (`.name()`), `createdAt`, `rating`+`ratingCount` (ya hidratados por el service), `effectivePrice` (PriceDto plano o monto+moneda) | **objeto tipado** (propiedades concretas, no `Map` — ver §1.1): `self`→`/products/{id}`, `provider`→`/users/{providerId}`, `location`→`/locations/{locationId}`, `images`→`/products/{id}/images`, `quote`→`/products/{id}/quote`, `availability`→`/products/{id}/availability`, `pauses`→`/products/{id}/pauses`, `statistics`→`/products/{id}/statistics` (solo owner), `reports`→`/reports?product={id}` (solo owner) | la entidad `provider`/`location` lazy, los BLOBs de imagen (solo ids→URI), `statusBeforeReview` |
 | **`RentDto`** | `id`, `status` (`.name()`), `from`/`to` (del `Block`), `totalPrice`+`currency`, `paymentMethod`/`paymentPreference` (snapshot, `.name()`) | `self`→`/rents/{id}`, `product`→`/products/{productId}`, `renter`→`/users/{renterId}`, `pickupSpot`→`/users/{providerId}/pickup-spots/{spotId}` (si elegido), `review`→`/rents/{id}/review`, `paymentImage`→`/images/{id}` (solo si hay comprobante) | `block`/`product`/`renter` entidades lazy, `reminderSent`/`returnReminderSent` (interno del cron) |
 | **`ReviewDto`** | `id`, `rating`, `comment`, `createdAt`, `reply`+`replyCreatedAt`, `reviewer` (nombre del reviewer — el URI va en `links`) | `self`→`/rents/{rentId}/review`, `rent`→`/rents/{rentId}`, `product`→`/products/{productId}`, `reviewer`→`/users/{reviewerId}`, `images`→lista de URIs a `/images/{id}` | `rent` entidad lazy, BLOBs (solo URIs) |
 | **`ReportDto`** | `id`, `reason` (`.name()`), `comments`, `status`/`resolution` (`.name()`), `createdAt`/`resolvedAt`, `adminQuestion`+`At`, `providerResponse`+`At` | `self`→`/reports/{id}`, `product`→`/products/{productId}`, `reporter`→`/users/{reporterId}` (**solo ADMIN** — se omite del mapa para no-admin) | `reporter`/`resolvedBy`/`adminQuestionBy` entidades; `reporter` link omitido para no-admin (anti-doxing) |

@@ -56,7 +56,7 @@ public class ProductResource {
         // El DAO clampa la página (Pagination.clamp) — acá NO se re-clampa.
         final Page<Product> result = productService.findByCriteria(/* criteria armado con los query params */);
         final List<ProductDto> dtos = result.getContent().stream()
-                .map(ProductDto.fromProductFactory(uriInfo))     // entidad -> DTO con self link
+                .map(ProductDto.fromEntity(uriInfo))             // entidad -> DTO con bloque links (self + relacionados)
                 .collect(Collectors.toList());
         return PaginationLinks.attach(                            // helper §1.1: setea el header Link
                 Response.ok(new GenericEntity<List<ProductDto>>(dtos) {}),
@@ -70,7 +70,7 @@ public class ProductResource {
     @Produces(MediaType.APPLICATION_JSON)
     public Response get(@PathParam("id") final long id) {        // @PathParam con nombre EXPLÍCITO
         final Product product = productService.getProductById(id);   // 404 lo tira el service vía ResourceNotFoundException → mapper
-        return Response.ok(ProductDto.fromProduct(uriInfo, product)).build();
+        return Response.ok(ProductDto.fromEntity(uriInfo, product)).build();
     }
 
     // ---- Crear (POST) → 201 + Location ----
@@ -80,8 +80,9 @@ public class ProductResource {
     public Response create(@Valid final CreateProductDto dto,
                            @ModelAttribute("loggedUser") final User loggedUser /* o resuelto del SecurityContext en plan 02 */) {
         final Product created = productService.createProduct(/* dto.getX(), loggedUser.getId(), ... */);
-        final URI self = uriInfo.getAbsolutePathBuilder().path(String.valueOf(created.getId())).build();
-        return Response.created(self).build();                   // 201 + header Location
+        final ProductDto body = ProductDto.fromEntity(uriInfo, created);
+        return Response.created(body.getLinks().get("self"))     // 201 + header Location = links.self del DTO
+                       .entity(body).build();                    // (única fuente del self; no recomputar la URI a mano)
     }
 
     // ---- Reemplazo total (PUT) — owner ----
@@ -92,7 +93,7 @@ public class ProductResource {
     @Produces(MediaType.APPLICATION_JSON)
     public Response update(@PathParam("id") final long id, @Valid final EditProductDto dto) {
         productService.editProduct(/* id, dto... */);
-        return Response.ok(ProductDto.fromProduct(uriInfo, productService.getProductById(id))).build();
+        return Response.ok(ProductDto.fromEntity(uriInfo, productService.getProductById(id))).build();
     }
 
     // ---- Actualización parcial (PATCH) — transición de estado ----
@@ -103,7 +104,7 @@ public class ProductResource {
     @Produces(MediaType.APPLICATION_JSON)
     public Response patch(@PathParam("id") final long id, @Valid final ProductPatchDto dto) {
         productService.updateStatus(id, dto.getStatus());        // el service valida la transición → 409 vía mapper
-        return Response.ok(ProductDto.fromProduct(uriInfo, productService.getProductById(id))).build();
+        return Response.ok(ProductDto.fromEntity(uriInfo, productService.getProductById(id))).build();
     }
 
     // ---- Borrar (soft delete) → 204 ----
@@ -323,7 +324,7 @@ Se aplican **idénticas** a como hoy aplican a los `@Controller` — el recurso 
 - **Paginación con clamp en el DAO:** el recurso forwardea `page`/`pageSize` crudos; el DAO clampa (`Pagination.clamp`, ambos bounds). **No re-clampear** en el recurso ni en el service (`docs/pagination-and-search.md`).
 - **N+1 / patrón 1+1:** las colecciones paginadas usan el patrón 1+1 ya implementado en los DAOs (query IDs + query `IN (:ids)` con `JOIN FETCH`). El recurso no itera `findById`. DTOs se construyen sobre entidades ya hidratadas en la sesión (cuidado con lazy: hidratar en el service/DAO antes de mapear al DTO fuera de la transacción).
 - **`@PathParam`/`@QueryParam` con nombre explícito** siempre (`docs/guidelines.md`).
-- **DTOs en la frontera, nunca entidad JPA:** evita filtrar `password`/`cbu` y `LazyInitializationException` al serializar relaciones lazy. Factory estática `Dto.fromEntity(uriInfo, entity)` que arma el `self`.
+- **DTOs en la frontera, nunca entidad JPA:** evita filtrar `password`/`cbu` y `LazyInitializationException` al serializar relaciones lazy. Factory estática `Dto.fromEntity(uriInfo, entity)` que arma el bloque `links` (`self` + recursos relacionados como URI).
 - **No `try/catch` de negocio en el recurso:** las excepciones de service suben a los `ExceptionMapper`s (plan `03`). Mismo principio que el `@ControllerAdvice` de hoy.
 - **`@Valid` enforced** solo si `jersey-bean-validation` está en `webapp/pom.xml` (gotcha del video, plan `01`); validadores custom y validation groups se reusan tal cual sobre los DTOs.
 

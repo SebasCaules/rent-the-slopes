@@ -6,7 +6,7 @@
 
 ## Objetivo
 
-1. **Exponer DTOs, nunca entidades JPA** en la frontera REST. Convención del video de la clase final: factory estática `XxxDto.fromEntity(uriInfo, entity)` que arma el campo `self` (URI). Esto evita filtrar `password`/`cbu`/tokens, desacopla la representación de la wire de las entidades Hibernate, y **evita serializar relaciones lazy** (la trampa TP2 — ver abajo).
+1. **Exponer DTOs, nunca entidades JPA** en la frontera REST. Convención del video de la clase final: factory estática `XxxDto.fromEntity(uriInfo, entity)` que arma los links HATEOAS (`self` + recursos relacionados) en un campo **`links`** (objeto), todos construidos con `UriInfo`. Esto evita filtrar `password`/`cbu`/tokens, desacopla la representación de la wire de las entidades Hibernate, y **evita serializar relaciones lazy** (la trampa TP2 — ver abajo).
 2. **Validar los DTOs de entrada con Bean Validation** (`@Valid` + Validation Groups) **en el recurso**, reusando los grupos del proyecto. Requiere `jersey-bean-validation` en `webapp/pom.xml` (sin esto, `@Valid` se ignora → 500 en vez de 400 — el gotcha del video).
 3. **Reemplazar `GlobalExceptionHandler` por `ExceptionMapper<E>` JAX-RS.** Las ~26 excepciones que hoy mapea el `@ControllerAdvice` se portan 1:1 al mismo status, devolviendo JSON en vez de una vista de error.
 
@@ -20,7 +20,7 @@
 
 ### 1.1 Convención
 
-Cada recurso expone un `XxxDto` en `ar.edu.itba.paw.webapp.dto` con esta forma (espejo del `UserDto` del video, `wiki/concepts/rest-api-jersey.md` §7):
+Cada recurso expone un `XxxDto` en `ar.edu.itba.paw.webapp.dto` con esta forma (espejo del `UserDto` del video, `wiki/concepts/rest-api-jersey.md` §7). **Todos los links HATEOAS — `self` + los recursos relacionados — viven agrupados en un único campo `links`** (un objeto `{ "self": URI, "<rel>": URI, ... }`), no dispersos como campos sueltos del DTO:
 
 ```java
 public class ProductDto {
@@ -28,22 +28,25 @@ public class ProductDto {
     private Long id;
     private String title;
     // ... campos planos (nunca la entidad JPA) ...
-    private URI self;          // HATEOAS self link
-    private URI provider;      // link a sub-recurso, NO el UserDto embebido
+    private Map<String, URI> links;   // HATEOAS: self + recursos relacionados (provider, location, images, ...)
 
     public ProductDto() {}     // constructor vacío — JAX-RS/MOXy lo necesita para deserializar
 
-    // factory: entidad -> DTO, arma el self con uriInfo
+    // factory: entidad -> DTO, arma el bloque links con uriInfo
     public static ProductDto fromEntity(final UriInfo uriInfo, final Product p) {
         if (p == null) return null;
         final ProductDto dto = new ProductDto();
         dto.id = p.getId();
         dto.title = p.getTitle();
-        dto.self = uriInfo.getBaseUriBuilder()
-                .path("products").path(String.valueOf(p.getId())).build();
-        dto.provider = uriInfo.getBaseUriBuilder()
-                .path("users").path(String.valueOf(p.getProviderId())).build();
         // ... resto de campos planos ...
+
+        final UriBuilder base = uriInfo.getBaseUriBuilder();
+        final Map<String, URI> links = new LinkedHashMap<>();   // LinkedHashMap = orden estable en el JSON
+        links.put("self",     base.clone().path("products").path(String.valueOf(p.getId())).build());
+        links.put("provider", base.clone().path("users").path(String.valueOf(p.getProviderId())).build());
+        links.put("images",   base.clone().path("products").path(String.valueOf(p.getId())).path("images").build());
+        links.put("quote",    base.clone().path("products").path(String.valueOf(p.getId())).path("quote").build());
+        dto.links = links;     // relaciones como URI, NUNCA el UserDto/LocationDto embebido
         return dto;
     }
 
@@ -54,7 +57,7 @@ public class ProductDto {
 
     // solo getters (+ setters si el DTO se usa también como body de entrada)
     public Long getId() { return id; }
-    public URI getSelf() { return self; }
+    public Map<String, URI> getLinks() { return links; }
     // ...
 }
 ```
@@ -62,10 +65,97 @@ public class ProductDto {
 Reglas:
 - **Constructor público vacío** (MOXy/JAXB instancia el DTO al deserializar el body de un POST/PUT).
 - **Factory estática `fromEntity(UriInfo, entity)`** (+ overload `fromEntity(UriInfo)` que devuelve `Function<E, Dto>` para `.map(...)` en listas) — única vía de construcción desde una entidad.
-- **`self` (URI) obligatorio** en todo DTO de salida; se usa como header `Location` al crear (`Response.created(dto.getSelf())`).
-- **Relaciones por URI, no embebidas.** Un `ProductDto` lleva `URI provider`/`URI location` (links a `/users/{id}` y `/locations/{id}`), **no** un `UserDto`/`LocationDto` anidado. Esto corta de raíz el riesgo de tocar una relación lazy al serializar, mantiene los DTOs chatos y deja la decisión de "traer el provider" en manos del cliente (HATEOAS-lite — P7 del contrato decide si se enriquece).
+- **Campo `links` obligatorio** en todo DTO de salida; es un objeto cuyas claves son los *rel* (`self`, `provider`, `images`, `favorites`, …) y los valores son URIs absolutas construidas con `uriInfo.getBaseUriBuilder()`. Siempre incluye `self`. Hay dos formas de modelarlo:
+  - **`Map<String, URI>`** (default, serializa como objeto JSON) con `LinkedHashMap` para orden estable — lo más simple, no obliga a una clase por recurso. Es el que usa `ProductDto` arriba.
+  - **Objeto tipado con propiedades concretas** (una por recurso relacionado) cuando se prefiere un contrato explícito y autodocumentado — es el que usa **`UserDto`** (ver 1.1.1). Cada propiedad es un `URI` con nombre fijo, así el cliente/SPA conoce el shape sin inspeccionar claves dinámicas.
+  En cualquiera de las dos, clonar el `UriBuilder` (`base.clone()`) entre link y link porque `UriBuilder` es mutable.
+- **`self` se usa como header `Location` al crear**: `Response.created(dto.getLinks().get("self"))`.
+- **Relaciones por URI dentro de `links`, no embebidas.** Un `ProductDto` lleva `links.provider`/`links.location` (a `/users/{id}` y `/locations/{id}`), **no** un `UserDto`/`LocationDto` anidado. Esto corta de raíz el riesgo de tocar una relación lazy al serializar, mantiene los DTOs chatos y deja la decisión de "traer el provider" en manos del cliente (HATEOAS — P7 del contrato; con el bloque `links` ya cubrimos hipermedia self + relacionados, no solo `self`).
+- **Links condicionales por estado/rol.** Una relación que solo aplica a veces se omite del mapa cuando no corresponde (no se pone `null`): `links.paymentImage` solo si el rent tiene comprobante; `links.reporter` solo para ADMIN. El cliente descubre qué puede hacer mirando qué `rel` están presentes.
 - **Enums** se serializan con `.name()` (string exacto del dominio); el cliente/SPA traduce. No exponer `getMessageCode()` ni `getDisplayName()` (este último está prohibido — `docs/architecture.md`).
 - **Fechas** como ISO-8601 (`LocalDate`/`LocalDateTime`/`Instant` → string ISO); no formatear en el DTO (eso es presentación, vive en la SPA).
+
+### 1.1.1 `UserDto` — links tipados (propiedades concretas)
+
+`UserDto` usa la **variante tipada**: en vez del `Map` genérico, su bloque `links` es un objeto con una propiedad por recurso relacionado, cada una construida con `UriInfo` apuntando a su recurso. Esto deja el contrato explícito (la SPA sabe que existe `links.history` sin adivinar claves).
+
+```java
+public class UserDto {
+
+    private Long id;
+    private String email;
+    // ... resto de campos planos (nunca password/cbu/tokens) ...
+    private Links links;          // objeto tipado, NO Map<String,URI>
+
+    public UserDto() {}
+
+    public static UserDto fromEntity(final UriInfo uriInfo, final User u) {
+        if (u == null) return null;
+        final UserDto dto = new UserDto();
+        dto.id = u.getId();
+        dto.email = u.getEmail();
+        // ... resto de campos planos ...
+        dto.links = Links.of(uriInfo, u);
+        return dto;
+    }
+
+    public static Function<User, UserDto> fromEntity(final UriInfo uriInfo) {
+        return u -> fromEntity(uriInfo, u);
+    }
+
+    public Long getId() { return id; }
+    public Links getLinks() { return links; }
+
+    /** Links HATEOAS del usuario: una propiedad concreta por recurso relacionado. */
+    public static class Links {
+        // @Schema (io.swagger.v3.oas.annotations.media.Schema) → Swagger UI muestra una URL real
+        // como ejemplo en cada link, en vez del placeholder genérico "string".
+        @Schema(example = "/users/{id}")
+        private URI self;
+        @Schema(example = "/users/{id}/favorites")
+        private URI favorites;
+        @Schema(example = "/images/{id}", nullable = true)
+        private URI profilePicture;   // null si el usuario no tiene foto (se omite del JSON)
+        @Schema(example = "/users/{id}/pickup-spots")
+        private URI pickupSpots;
+        @Schema(example = "/products?owner={id}")
+        private URI products;
+        @Schema(example = "/users/{id}/history")
+        private URI history;
+
+        static Links of(final UriInfo uriInfo, final User u) {
+            final String id = String.valueOf(u.getId());
+            final Links l = new Links();
+            l.self        = base(uriInfo).path("users").path(id).build();
+            l.favorites   = base(uriInfo).path("users").path(id).path("favorites").build();
+            l.pickupSpots = base(uriInfo).path("users").path(id).path("pickup-spots").build();
+            l.history     = base(uriInfo).path("users").path(id).path("history").build();
+            l.products    = base(uriInfo).path("products").queryParam("owner", id).build();  // /products?owner={id}
+            if (u.getProfilePictureId() != null) {
+                l.profilePicture = base(uriInfo).path("images")
+                        .path(String.valueOf(u.getProfilePictureId())).build();
+            }
+            return l;
+        }
+
+        private static UriBuilder base(final UriInfo uriInfo) {
+            return uriInfo.getBaseUriBuilder();   // builder fresco por link (UriBuilder es mutable)
+        }
+
+        public URI getSelf() { return self; }
+        public URI getFavorites() { return favorites; }
+        public URI getProfilePicture() { return profilePicture; }
+        public URI getPickupSpots() { return pickupSpots; }
+        public URI getProducts() { return products; }
+        public URI getHistory() { return history; }
+    }
+}
+```
+
+- `self` → `/users/{id}` · `favorites` → `/users/{id}/favorites` · `pickupSpots` → `/users/{id}/pickup-spots` · `history` → `/users/{id}/history` · `products` → **`/products?owner={id}`** (vista filtrada de la colección global, no un sub-recurso anidado — coherente con §2.2 del contrato) · `profilePicture` → `/images/{id}` (solo si el usuario tiene foto; si no, queda `null` y no se serializa con la config Jackson `NON_NULL`).
+- El `self` se usa como `Location` al crear: `Response.created(dto.getLinks().getSelf())`.
+- Una propiedad concreta `null` (p.ej. `profilePicture` sin foto) se omite del JSON (config `@JsonInclude(NON_NULL)` / `MOXy` equivalente), igual que la omisión de claves en el `Map`.
+- **`@Schema(example = "…")`** (de `io.swagger.v3.oas.annotations.media.Schema`, dep `io.swagger.core.v3:swagger-annotations` — agregar al `<dependencyManagement>` del pom padre, versión por property) anota cada link con una URL real de ejemplo, así Swagger UI la muestra en vez del genérico `string`. Si la spec OpenAPI se mantiene a mano (como `swagger-ui/openapi.yaml` hoy), replicar el `example:` en el YAML; si se genera desde el código (`swagger-jaxrs2`), las anotaciones la producen solas.
 
 ### 1.2 Por qué DTO y no la entidad — la trampa TP2
 
@@ -102,19 +192,22 @@ Los **custom validators** del proyecto (`@NewUser`, `@PasswordsMatch`, `@Product
 
 ### 1.4 Inventario de DTOs principales a crear
 
-Para cada uno: **expone** vs **oculta**. (`me` = usuario del token.)
+Para cada uno: **expone** (campos planos) vs **`links`** (bloque HATEOAS, claves `rel`→URI) vs **oculta**. (`me` = usuario del token.) Todo DTO de salida lleva el bloque `links` con al menos `self`; las relaciones van ahí como URI, nunca embebidas.
 
-| DTO | Expone | Oculta (NUNCA serializar) |
-|---|---|---|
-| **`UserDto`** | `id`, `email`, `name`, `surname`, `role` (`.name()`), `enabled`, `verified`, `address`, `availabilityFrom/To`, `hasCbu` (bool derivado, **no** el CBU), `preferredLanguage`, `profilePicture` (URI a `/images/{id}`), `self` | `password`, `cbu` (solo `hasCbu`), `verificationToken`(+exp/issuedAt), `resetToken`(+exp), `adminInviteToken`(+exp), `deactivatedBy`/`deactivationReason`/`deactivationSource` (solo para ADMIN o el propio `/users/{id}`), `favorites` (sub-recurso `/users/{id}/favorites`) |
-| **`ProductDto`** | `id`, `title`, `description`, `category`/`gender`/`condition`/`size` (`.name()`), `brand`, `status` (`.name()`), `paymentPreference` (`.name()`), `createdAt`, `rating`+`ratingCount` (ya hidratados por el service), `effectivePrice` (PriceDto plano o monto+moneda), `provider` (URI), `location` (URI), `images` (lista de URIs a `/images/{id}`), `self` | la entidad `provider`/`location` lazy, los BLOBs de imagen (solo ids→URI), `statusBeforeReview` |
-| **`RentDto`** | `id`, `status` (`.name()`), `from`/`to` (del `Block`), `totalPrice`+`currency`, `paymentMethod`/`paymentPreference` (snapshot, `.name()`), `selectedPickupSpot` (PickupSpotDto plano o URI), `product` (URI), `renter` (URI), `paymentImage` (URI a `/images/{id}` si existe), `self` | `block`/`product`/`renter` entidades lazy, `reminderSent`/`returnReminderSent` (interno del cron) |
-| **`ReviewDto`** | `id`, `rating`, `comment`, `createdAt`, `reply`+`replyCreatedAt`, `images` (lista de URIs), `reviewer` (URI o nombre del reviewer — decidir), `rent`/`product` (URI), `self` | `rent` entidad lazy, BLOBs (solo URIs) |
-| **`ReportDto`** | `id`, `reason` (`.name()`), `comments`, `status`/`resolution` (`.name()`), `createdAt`/`resolvedAt`, `adminQuestion`+`At`, `providerResponse`+`At`, `product` (URI), `reporter` (URI, **solo ADMIN**), `self` | `reporter`/`resolvedBy`/`adminQuestionBy` entidades; `reporter` oculto para no-admin (anti-doxing) |
-| **`LocationDto`** | `id`, `name`, `countryRegion`, `slug`, `status` (`.name()`), `featured`, `self` | `requester` (entidad; URI solo para ADMIN en `/location-requests`), `requestedAt` (solo ADMIN) |
-| **`PriceDto`** | `id`, `amount`, `currency` (`.name()`), `priceFrom`, `priceTo` (nullable), `self` (o embebido en `ProductDto`) | `product` entidad lazy (solo URI/id), `insertedAt` |
-| **`ErrorDto`** | `field` (leaf node del property path), `errorMessage` (localizado) | — (objeto de error estándar; ver Fase 2/3) |
-| **Paginación** | **No es un DTO de body** — la metadata viaja en el **header `Link`** (`rel=first/prev/next/last`) sobre el patrón 1+1 (ver `04`/plan de paginación). El body es la lista de `XxxDto`. P4 decide si además se agrega `X-Total-Count`/envelope `PageDto<T>{content,page,totalCount}` |
+| DTO | Expone (campos planos) | `links` (self + relacionados) | Oculta (NUNCA serializar) |
+|---|---|---|---|
+| **`UserDto`** | `id`, `email`, `name`, `surname`, `role` (`.name()`), `enabled`, `verified`, `address`, `availabilityFrom/To`, `hasCbu` (bool derivado, **no** el CBU), `preferredLanguage` | **objeto tipado** (propiedades concretas, no `Map` — ver §1.1.1): `self`→`/users/{id}`, `favorites`→`/users/{id}/favorites`, `pickupSpots`→`/users/{id}/pickup-spots`, `products`→`/products?owner={id}`, `history`→`/users/{id}/history`, `profilePicture`→`/images/{id}` (solo si tiene foto) | `password`, `cbu` (solo `hasCbu`), `verificationToken`(+exp/issuedAt), `resetToken`(+exp), `adminInviteToken`(+exp), `deactivatedBy`/`deactivationReason`/`deactivationSource` (solo para ADMIN o el propio `/users/{id}`) |
+| **`ProductDto`** | `id`, `title`, `description`, `category`/`gender`/`condition`/`size` (`.name()`), `brand`, `status` (`.name()`), `paymentPreference` (`.name()`), `createdAt`, `rating`+`ratingCount` (ya hidratados por el service), `effectivePrice` (PriceDto plano o monto+moneda) | `self`→`/products/{id}`, `provider`→`/users/{providerId}`, `location`→`/locations/{locationId}`, `images`→`/products/{id}/images`, `quote`→`/products/{id}/quote`, `availability`→`/products/{id}/availability`, `pauses`→`/products/{id}/pauses`, `statistics`→`/products/{id}/statistics` (solo owner), `reports`→`/reports?product={id}` (solo owner) | la entidad `provider`/`location` lazy, los BLOBs de imagen (solo ids→URI), `statusBeforeReview` |
+| **`RentDto`** | `id`, `status` (`.name()`), `from`/`to` (del `Block`), `totalPrice`+`currency`, `paymentMethod`/`paymentPreference` (snapshot, `.name()`) | `self`→`/rents/{id}`, `product`→`/products/{productId}`, `renter`→`/users/{renterId}`, `pickupSpot`→`/users/{providerId}/pickup-spots/{spotId}` (si elegido), `review`→`/rents/{id}/review`, `paymentImage`→`/images/{id}` (solo si hay comprobante) | `block`/`product`/`renter` entidades lazy, `reminderSent`/`returnReminderSent` (interno del cron) |
+| **`ReviewDto`** | `id`, `rating`, `comment`, `createdAt`, `reply`+`replyCreatedAt`, `reviewer` (nombre del reviewer — el URI va en `links`) | `self`→`/rents/{rentId}/review`, `rent`→`/rents/{rentId}`, `product`→`/products/{productId}`, `reviewer`→`/users/{reviewerId}`, `images`→lista de URIs a `/images/{id}` | `rent` entidad lazy, BLOBs (solo URIs) |
+| **`ReportDto`** | `id`, `reason` (`.name()`), `comments`, `status`/`resolution` (`.name()`), `createdAt`/`resolvedAt`, `adminQuestion`+`At`, `providerResponse`+`At` | `self`→`/reports/{id}`, `product`→`/products/{productId}`, `reporter`→`/users/{reporterId}` (**solo ADMIN** — se omite del mapa para no-admin) | `reporter`/`resolvedBy`/`adminQuestionBy` entidades; `reporter` link omitido para no-admin (anti-doxing) |
+| **`LocationDto`** | `id`, `name`, `countryRegion`, `slug`, `status` (`.name()`), `featured` | `self`→`/locations/{id}` | `requester` (entidad; link `requester`→`/users/{id}` solo para ADMIN en `/location-requests`), `requestedAt` (solo ADMIN) |
+| **`PickupSpotDto`** | `id`, `description`, `availabilityFrom/To` | `self`→`/users/{userId}/pickup-spots/{id}`, `owner`→`/users/{userId}` | `user` entidad lazy, `active` (interno del soft-delete) |
+| **`PriceDto`** | `id`, `amount`, `currency` (`.name()`), `priceFrom`, `priceTo` (nullable) | embebido en `ProductDto`/`QuoteDto` → **sin `links`** (no es recurso direccionable propio); si algún día se expone en `/prices/{id}`, agregar `self` | `product` entidad lazy (solo URI/id), `insertedAt` |
+| **`ErrorDto`** | `field` (leaf node del property path), `errorMessage` (localizado) | — (objeto de error, no recurso → sin `links`) | — (objeto de error estándar; ver Fase 2/3) |
+| **Paginación** | **No es un DTO de body** — la metadata viaja en el **header `Link`** (`rel=first/prev/next/last`) sobre el patrón 1+1 (ver `04`/plan de paginación). El body es la lista de `XxxDto` (cada uno con su propio `links`). P4 decide si además se agrega `X-Total-Count`/envelope `PageDto<T>{content,page,totalCount}` | — | — |
+
+> **`links` (HATEOAS del recurso) vs header `Link` (paginación de la colección) — no confundir.** El campo `links` del body navega los recursos *relacionados con una entidad* (`self`, `provider`, `images`, …). El header `Link` navega las *páginas de una colección* (`first`/`prev`/`next`/`last`). Conviven: un `GET /products` devuelve el header `Link` (paginación) y cada item del array lleva su `links` propio.
 
 > El `Page<T>` del modelo (`content`/`pageNumber`/`pageSize`/`totalCount`) **no se serializa**; el recurso lo desarma: el `content` mapeado a DTOs va al body, y `pageNumber`/`totalCount` alimentan los `Link` headers. Si P4 pide envelope, se crea `PageDto<T>` en `webapp.dto` (genérico, con `content` ya mapeado a DTOs).
 
@@ -316,8 +409,10 @@ Verificar en cada caso: **status code**, **`Content-Type: application/json`**, q
 ### DTOs (Fase 1)
 - [ ] Todo recurso expone `XxxDto`, **nunca** la entidad JPA.
 - [ ] Cada DTO: constructor público vacío + factory `fromEntity(UriInfo, entity)` (+ overload `Function`).
-- [ ] Campo `self` (URI) en todo DTO de salida; usado como `Location` al crear (`Response.created(dto.getSelf())`).
-- [ ] Relaciones expuestas como **URI** (link al sub-recurso), no como objeto anidado → 0 navegación de relación lazy al serializar (cierra la trampa TP2 `@Async`/lazy).
+- [ ] Campo `links` (objeto `rel`→URI) en todo DTO de salida, con al menos `self`; `self` usado como `Location` al crear (`Response.created(dto.getLinks().get("self"))`).
+- [ ] Todas las URIs de `links` construidas con `uriInfo.getBaseUriBuilder()` (absolutas); `UriBuilder` clonado entre links (es mutable).
+- [ ] Links condicionales (por rol/estado: `reporter` solo ADMIN, `paymentImage` solo si hay comprobante) se **omiten** del mapa cuando no aplican (no `null`).
+- [ ] Relaciones expuestas como **URI dentro de `links`** (link al sub-recurso), no como objeto anidado → 0 navegación de relación lazy al serializar (cierra la trampa TP2 `@Async`/lazy).
 - [ ] `UserDto` NO serializa `password`, `cbu` (solo `hasCbu`), `verificationToken`, `resetToken`, `adminInviteToken`.
 - [ ] `ProductDto`/`ReviewDto`/`RentDto` exponen imágenes como URIs a `/images/{id}`, nunca BLOBs.
 - [ ] Enums serializados con `.name()`; fechas en ISO-8601; sin formateo de presentación en el DTO.

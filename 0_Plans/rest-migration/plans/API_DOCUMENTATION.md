@@ -154,9 +154,11 @@ Mapeo actual a preservar (de `GlobalExceptionHandler` + `web.xml` error-pages):
 
 ## 6. DTOs
 
-Se exponen **DTOs**, nunca entidades JPA (evita filtrar `password`/`cbu`, desacopla la representación del modelo, y evita serializar relaciones lazy → `LazyInitializationException`). Convención del video: factory estática `Dto.fromEntity(uriInfo, entity)` que arma el campo `self` (URI). Validación con Bean Validation + Validation Groups (igual que los forms actuales).
+Se exponen **DTOs**, nunca entidades JPA (evita filtrar `password`/`cbu`, desacopla la representación del modelo, y evita serializar relaciones lazy → `LazyInitializationException`). Convención del video: factory estática `Dto.fromEntity(uriInfo, entity)`. Cada DTO de salida lleva un campo **`links`** (objeto `{ "self": URI, "<rel>": URI, ... }`) que agrupa el `self` y los links a los recursos relacionados de esa entidad, todos construidos con `UriInfo`. El bloque se modela como `Map<String,URI>` genérico (default) o como **objeto tipado con propiedades concretas** cuando se quiere un contrato explícito — `UserDto` usa la variante tipada: `links = { self:/users/{id}, favorites:/users/{id}/favorites, profilePicture:/images/{id}, pickupSpots:/users/{id}/pickup-spots, products:/products?owner={id}, history:/users/{id}/history }`. Las relaciones van como URI dentro de `links`, **nunca** como objeto anidado (corta el riesgo de tocar una relación lazy al serializar). Validación con Bean Validation + Validation Groups (igual que los forms actuales). Detalle por DTO y la implementación en [`03-dtos-and-exception-mappers.md`](03-dtos-and-exception-mappers.md) §1.1/§1.4.
 
-> **PREGUNTA 7 (HATEOAS).** ¿Alcanza con `self` links en cada DTO + header `Link` para colecciones, o esperan hipermedia más completa (links a sub-recursos/acciones disponibles según estado)?
+> **No confundir** el campo `links` del body (navega recursos **relacionados con la entidad**) con el header `Link` de §4 (navega **páginas de una colección**). Conviven en un `GET` de colección.
+
+> **PREGUNTA 7 (HATEOAS).** Adoptamos el campo `links` con `self` + relacionados en cada DTO (hipermedia self + relaciones). ¿Alcanza así, o esperan además links a **acciones disponibles según estado** (p.ej. en un `RentDto` exponer solo `accept`/`reject` cuando el estado lo permite)?
 
 ---
 
@@ -303,7 +305,7 @@ Se exponen **DTOs**, nunca entidades JPA (evita filtrar `password`/`cbu`, desaco
 4. **Paginación** — ¿solo header `Link`, o además `X-Total-Count` / envelope en el body?
 5. **Transiciones de estado de Rent/Report** — modelo A (`PATCH {status}`), B (híbrido sub-recurso+PATCH, recomendado), o C (sub-recursos de acción). ¿Cuál acepta el corrector?
 6. **Mutaciones admin sobre users** (promote/demote/deactivate) — ¿`PATCH /users/{id}` con `{role}`/`{enabled}`, o sub-recursos de acción?
-7. **HATEOAS** — ¿`self` + `Link` alcanza, o hipermedia con acciones disponibles por estado?
+7. **HATEOAS** — adoptamos el campo `links` (`self` + recursos relacionados) en cada DTO. ¿Alcanza, o esperan además links a acciones disponibles por estado?
 8. **Replicar producto** — ¿`POST /products {replicateFrom:id}` o un sub-recurso dedicado?
 9. **i18n** — ¿bundles solo en la SPA + `Accept-Language` para errores, o exponer un endpoint `GET /messages?lang=`?
 10. **SPA framework** — ¿React+Vite o Angular? ¿`frontend-maven-plugin` para hostear desde el WAR está OK?
@@ -322,7 +324,7 @@ Se exponen **DTOs**, nunca entidades JPA (evita filtrar `password`/`cbu`, desaco
 - [ ] Status codes correctos (`201`+`Location`, `204`, `404`/`403`/`405`/`409`).
 - [ ] Paginación por `Link` header sobre el patrón 1+1.
 - [ ] Content negotiation + media types versionados.
-- [ ] DTOs en la frontera, no entidades JPA.
+- [ ] DTOs en la frontera, no entidades JPA; cada DTO de salida con campo `links` (`self` + recursos relacionados como URI).
 - [ ] API stateless con token (JWT), no sesión/cookies.
 - [ ] `ExceptionMapper` por excepción (no try/catch en el recurso).
 - [ ] `jersey-bean-validation` en el pom si se usa `@Valid` + `ConstraintViolationMapper` localizado.

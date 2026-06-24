@@ -1197,6 +1197,19 @@ components:
       type: array
       items: { $ref: '#/components/schemas/ErrorDto' }
 
+    # ── HATEOAS ──
+    Links:
+      type: object
+      description: >-
+        Bloque HATEOAS de un recurso: self + links a los recursos relacionados (rel -> URI absoluta).
+        Construido con UriInfo. Siempre incluye self. Las claves condicionales (por rol o estado)
+        se omiten cuando no aplican (no se serializan como null). No confundir con el header Link
+        (paginacion de colecciones).
+      required: [self]
+      properties:
+        self: { type: string, format: uri }
+      additionalProperties: { type: string, format: uri }
+
     # ── Auth ──
     LoginRequest:
       type: object
@@ -1224,7 +1237,19 @@ components:
         enabled: { type: boolean }
         emailVerified: { type: boolean }
         preferredLanguage: { type: string, example: es }
-        self: { type: string, format: uri }
+        links:
+          type: object
+          description: >-
+            Links HATEOAS del usuario como propiedades concretas (no mapa generico).
+            profilePicture se omite si el usuario no tiene foto.
+          required: [self, favorites, pickupSpots, products, history]
+          properties:
+            self: { type: string, format: uri, example: '/users/{id}', description: '/users/{id}' }
+            favorites: { type: string, format: uri, example: '/users/{id}/favorites', description: '/users/{id}/favorites' }
+            profilePicture: { type: string, format: uri, nullable: true, example: '/images/{id}', description: '/images/{id} (si tiene foto)' }
+            pickupSpots: { type: string, format: uri, example: '/users/{id}/pickup-spots', description: '/users/{id}/pickup-spots' }
+            products: { type: string, format: uri, example: '/products?owner={id}', description: '/products?owner={id}' }
+            history: { type: string, format: uri, example: '/users/{id}/history', description: '/users/{id}/history' }
       description: password NUNCA se expone.
     UserCreateDto:
       type: object
@@ -1254,7 +1279,10 @@ components:
         description: { type: string }
         availabilityFrom: { type: string, example: "09:00" }
         availabilityTo: { type: string, example: "18:00" }
-        self: { type: string, format: uri }
+        links:
+          allOf:
+            - $ref: '#/components/schemas/Links'
+          description: 'rels: self -> /users/{userId}/pickup-spots/{id}, owner -> /users/{userId}.'
     PickupSpotCreateDto:
       type: object
       required: [description]
@@ -1286,7 +1314,10 @@ components:
         imageIds:
           type: array
           items: { type: integer, format: int64 }
-        self: { type: string, format: uri }
+        links:
+          allOf:
+            - $ref: '#/components/schemas/Links'
+          description: 'rels: self -> /products/{id}, provider -> /users/{providerId}, location -> /locations/{locationId}, images, quote, availability, pauses, statistics (owner), reports -> /reports?product={id} (owner).'
     ProductDto:
       allOf:
         - $ref: '#/components/schemas/ProductSummaryDto'
@@ -1407,7 +1438,10 @@ components:
         currency: { $ref: '#/components/schemas/Currency' }
         paymentMethod: { $ref: '#/components/schemas/PaymentMethod' }
         pickupSpotId: { type: integer, format: int64, nullable: true }
-        self: { type: string, format: uri }
+        links:
+          allOf:
+            - $ref: '#/components/schemas/Links'
+          description: 'rels: self -> /rents/{id}, product, renter -> /users/{renterId}, pickupSpot (si elegido), review, paymentImage -> /images/{id} (si hay comprobante).'
     RentCreateDto:
       type: object
       required: [productId, from, to]
@@ -1437,6 +1471,10 @@ components:
           type: array
           items: { type: integer, format: int64 }
         createdAt: { type: string, format: date-time }
+        links:
+          allOf:
+            - $ref: '#/components/schemas/Links'
+          description: 'rels: self -> /rents/{rentId}/review, rent, product, reviewer -> /users/{reviewerId}, images -> /images/{id}.'
     ReviewCreateDto:
       type: object
       required: [rating]
@@ -1458,7 +1496,10 @@ components:
         status: { $ref: '#/components/schemas/ReportStatus' }
         resolution: { $ref: '#/components/schemas/ReportResolution' }
         createdAt: { type: string, format: date-time }
-        self: { type: string, format: uri }
+        links:
+          allOf:
+            - $ref: '#/components/schemas/Links'
+          description: 'rels: self -> /reports/{id}, product -> /products/{productId}, reporter -> /users/{reporterId} (solo ADMIN — se omite para no-admin).'
     ReportCreateDto:
       type: object
       required: [productId, reason]
@@ -1474,6 +1515,10 @@ components:
         id: { type: integer, format: int64 }
         name: { type: string }
         slug: { type: string }
+        links:
+          allOf:
+            - $ref: '#/components/schemas/Links'
+          description: 'rels: self -> /locations/{id}.'
     LocationCreateDto:
       type: object
       required: [name]

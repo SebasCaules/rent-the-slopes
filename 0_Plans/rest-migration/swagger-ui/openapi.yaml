@@ -797,6 +797,18 @@ paths:
   /rents/{id}/review:
     parameters:
       - { $ref: '#/components/parameters/Id' }
+    get:
+      operationId: getRentsByIdReview
+      tags: [rents]
+      summary: Reseña de la reserva (participante) — 404 si aún no hay reseña
+      responses:
+        '200':
+          description: La reseña de la reserva
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReviewDto' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
     post:
       operationId: postRentsByIdReview
       tags: [rents]

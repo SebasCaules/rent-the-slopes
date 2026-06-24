@@ -266,17 +266,17 @@ Inventario de las 43 JSPs actuales (`webapp/src/main/webapp/WEB-INF/views/`). `l
 | `replicate/replicateProduct.jsp` | `/products/:id/replicate` | `POST /products {replicateFrom:id}` P8 |
 | `statistics/product.jsp` | `/products/:id/stats` | `GET /products/:id/statistics` |
 | `pauses/manage.jsp` | `/products/:id/pauses` | `GET/POST /products/:id/pauses`, `DELETE …/:blockId` |
-| `my-listings/products.jsp` | `/my-listings` | `GET /users/me/products?page=` (`Link`) |
+| `my-listings/products.jsp` | `/my-listings` | `GET /users/:id/products?page=` (`Link`; el `:id` propio sale del login) |
 | `my-listings/reports.jsp` | `/my-listings/reports` | `GET …` (reports del provider) |
 | `my-listings/product-reports.jsp` | `/products/:id/reports` | `GET /products/:id/reports` |
 | `my-listings/report-respond.jsp` | `/products/:id/reports/:rid/respond` | `POST /reports/:id/responses {text}` |
 | `dashboard/rents-list.jsp` | `/my-rents` (renter) y `/my-products-rents` (provider) | `GET /rents?role=renter&filter=&page=` / `GET /rents?role=provider&...` (`Link`) |
 | `rent/manage.jsp` | `/rents/:id` | `GET /rents/:id` + transiciones (`PATCH /rents/:id {status}` / sub-recursos P5) |
 | `rent/review.jsp` | `/rents/:id/review` | `GET/POST /rents/:id/review` (multipart P11), `PUT …/reply` |
-| `favorites/favorites.jsp` | `/favorites` | `GET /users/me/favorites`, `PUT/DELETE …/:pid` |
-| `history/list.jsp` | `/my-history` | `GET /users/me/history?page=` (`Link`) |
-| `profile/index.jsp` | `/profile` | `GET /users/me`, `PATCH /users/:id`, `PUT …/password`, `PUT …/profile-picture` (multipart P11) |
-| `profile/pickup-spot-setup.jsp` | `/profile/pickup-spots/setup` (onboarding wall) | `POST /users/me/pickup-spots` |
+| `favorites/favorites.jsp` | `/favorites` | `GET /users/:id/favorites`, `PUT/DELETE …/:pid` |
+| `history/list.jsp` | `/my-history` | `GET /users/:id/history?page=` (`Link`) |
+| `profile/index.jsp` | `/profile` | `GET /users/:id`, `PATCH /users/:id`, `PUT …/password`, `PUT …/profile-picture` (multipart P11) |
+| `profile/pickup-spot-setup.jsp` | `/profile/pickup-spots/setup` (onboarding wall) | `POST /users/:id/pickup-spots` |
 | `location/requestLocation.jsp` | `/locations/request` | `POST /location-requests {city, region}` |
 | `auth/login.jsp` | `/login` | `POST /auth/login` → guarda token |
 | `auth/register.jsp` | `/register` | `POST /users` |

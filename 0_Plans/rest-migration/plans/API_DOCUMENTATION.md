@@ -51,7 +51,7 @@
 ```
 /products            /products/34            /products/34/pauses        /products/34/pauses/9
 /rents               /rents/12               /rents/12/review
-/users               /users/me/favorites     /users/me/pickup-spots
+/users               /users/34/favorites     /users/34/pickup-spots
 /reports             /reports/7              /locations
 ```
 
@@ -141,7 +141,7 @@ Se exponen **DTOs**, nunca entidades JPA (evita filtrar `password`/`cbu`, desaco
 
 ## 7. Catálogo de recursos y endpoints (mapeo actual → REST)
 
-> Verbos/paths propuestos. Donde hay decisión abierta, se marca ****. `me` = usuario autenticado (atajo de `/users/{idDelToken}`).
+> Verbos/paths propuestos. Donde hay decisión abierta, se marca ****. **No usamos `/me`**: una URI debe ser una representación **canónica** (un recurso fijo), y `/me` devuelve algo distinto según quién seas, violando esa identidad (y rompiendo cacheabilidad). El cliente obtiene su propio `id` de la respuesta de `POST /auth/login` (`{token, user}`) y/o del claim `sub` del JWT, y usa `/users/{id}` como cualquier otro usuario (ownership por `@PreAuthorize` sobre `#id`).
 
 ### 7.1 `auth` — sesión
 
@@ -157,7 +157,7 @@ Se exponen **DTOs**, nunca entidades JPA (evita filtrar `password`/`cbu`, desaco
 |---|---|---|
 | `POST /register` | `POST /users` → `201 + Location` | público |
 | `GET /admin/users?search&page` | `GET /users?search=&page=` (`Link`) | ADMIN |
-| (resolución de loggedUser) | `GET /users/me` · `GET /users/{id}` | self/ADMIN |
+| (resolución de loggedUser) | `GET /users/{id}` (el `id` propio viene del login / claim `sub` del JWT) | self/ADMIN |
 | `POST /profile/name`, `/surname`, `/cbu`, `/address`, `/availability` | `PATCH /users/{id}` (body parcial) | self |
 | `POST /profile/password` | `PUT /users/{id}/password` | self |
 | `POST /profile/photo` | `PUT /users/{id}/profile-picture` (multipart P5) | self |
@@ -166,9 +166,9 @@ Se exponen **DTOs**, nunca entidades JPA (evita filtrar `password`/`cbu`, desaco
 | `POST /admin/users/{id}/deactivate`/`reactivate` | `PATCH /users/{id} {enabled}` P6 | ADMIN |
 | `POST /admin/users/{id}/reset-password` | `POST /users/{id}/password-reset` (crea token) | ADMIN |
 | `POST /admin/users/invite-admin` | `POST /admin-invites` | ADMIN |
-| `GET/POST /favorites`, `/favorites/{pid}/add`,`/remove` | `GET /users/me/favorites` · `PUT /users/me/favorites/{pid}` (idempotente) · `DELETE …` | USER |
-| `POST /profile/pickup-spots`, `/{id}/edit`, `/{id}/delete` | `GET/POST /users/me/pickup-spots` · `PUT/DELETE /users/me/pickup-spots/{id}` | self |
-| `GET /my-history` | `GET /users/me/history` (`Link`) | USER |
+| `GET/POST /favorites`, `/favorites/{pid}/add`,`/remove` | `GET /users/{id}/favorites` · `PUT /users/{id}/favorites/{pid}` (idempotente) · `DELETE …` | USER |
+| `POST /profile/pickup-spots`, `/{id}/edit`, `/{id}/delete` | `GET/POST /users/{id}/pickup-spots` · `PUT/DELETE /users/{id}/pickup-spots/{spotId}` | self |
+| `GET /my-history` | `GET /users/{id}/history` (`Link`) | USER |
 
 **Tokens (email / password / reactivación):**
 
@@ -196,9 +196,9 @@ Se exponen **DTOs**, nunca entidades JPA (evita filtrar `password`/`cbu`, desaco
 | `GET /products/{id}/stats` | `GET /products/{id}/statistics` | owner |
 | `GET/POST /products/{id}/pauses`, `/{blockId}/delete` | `GET/POST /products/{id}/pauses` · `DELETE /products/{id}/pauses/{blockId}` | owner |
 | (imágenes en `/images/{id}`) | `GET /products/{id}/images` (ids) · `GET /images/{id}` (binario) | público/ACL |
-| `GET /my-listings?page` | `GET /products?owner=me&page=` o `GET /users/me/products`  | USER |
+| `GET /my-listings?page` | `GET /products?owner={id}&page=` o `GET /users/{id}/products`  | USER |
 | `GET /my-listings/products/{id}/reports` | `GET /products/{id}/reports` | owner |
-| `POST /profile/pickup-spots/setup` (onboarding) | `POST /users/me/pickup-spots` (primer spot + backfill lo hace el service) | USER |
+| `POST /profile/pickup-spots/setup` (onboarding) | `POST /users/{id}/pickup-spots` (primer spot + backfill lo hace el service) | USER |
 
 ### 7.4 `rents` — reservas y ciclo de vida ( decisión central)
 

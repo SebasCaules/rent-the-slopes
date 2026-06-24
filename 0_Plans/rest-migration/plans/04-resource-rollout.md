@@ -188,8 +188,7 @@ public final class PaginationLinks {
 | `POST /auth/logout` *(opc. P3)* | POST | — / 204 | auth | — | Stateless: por default el cliente descarta el token; no hay `POST /logout` propio (era de Spring) |
 | `POST /users` | POST | `CreateUserDto` / 201+Location | público | — | `RegisterController`: el armado de `User`/validación queda en `@Valid` DTO + `UserService.register`. Se borra el manejo de `BindingResult`/redirect PRG |
 | `GET /users` | GET | — / `List<UserDto>` | ADMIN | sí (`Link`) | `AdminController` (`/admin/users?search&page`): el clamp/paginado ya está en `UserService`/DAO; recurso solo arma `Link` |
-| `GET /users/me` | GET | — / `UserDto` | self | — | Reemplaza la resolución de `loggedUser` de `CurrentUserAdvice`; resuelve el id del token |
-| `GET /users/{id}` | GET | — / `UserDto` | self/ADMIN | — | — |
+| `GET /users/{id}` | GET | — / `UserDto` | self/ADMIN | — | Reemplaza la resolución de `loggedUser` de `CurrentUserAdvice`. **Sin `/users/me`** (viola la canonicidad de la URI): el id propio sale de la respuesta de `POST /auth/login` (`{token, user}`) / claim `sub` del JWT; `@PreAuthorize` compara `#id` contra el token |
 | `PATCH /users/{id}` | PATCH | `UserPatchDto` (parcial: name/surname/cbu/address/availability) / `UserDto` | self | — | `ProfileController.name/surname/cbu/address/availability`: 5 POSTs → 1 PATCH parcial. Validación cross-field (availability range) ya es validador de form → DTO `@Valid` |
 | `PUT /users/{id}/password` | PUT | `ChangePasswordDto` / 200 | self | — | `ProfileController.password`: `@PasswordMatch` se reusa sobre el DTO |
 | `PUT /users/{id}/profile-picture` | PUT | multipart (P11) / 200 | self | — | `ProfileController.photo`: multipart vía `jersey-media-multipart`; el `ImageService` ya guarda el blob |
@@ -197,8 +196,8 @@ public final class PaginationLinks {
 | `POST /users/{id}/password-reset` | POST | — / 201 | ADMIN | — | `AdminController` reset-password: crea token; `PasswordResetService` intacto |
 | `POST /admin-invites` | POST | `AdminInviteDto` / 201 | ADMIN | — | `AdminController` invite-admin: la lógica stub-row/normalización de email ya vive en `UserService.inviteAdmin` |
 | `PATCH /users/{id}` `{role}` / `{enabled}` | PATCH | `UserPatchDto` / `UserDto` | ADMIN | — | `AdminController` promote/demote/deactivate/reactivate → un PATCH con authz ADMIN. P6 |
-| `GET /users/me/favorites` | GET | — / `List<ProductDto>` | USER | sí | (ver Ola 3 — favorites; listado aquí solo si conviene) |
-| `GET /users/me/history` | GET | — / `List<...>` | USER | sí (`Link`) | `HistoryController` (`/my-history`): paginado ya en service/DAO |
+| `GET /users/{id}/favorites` | GET | — / `List<ProductDto>` | USER | sí | (ver Ola 3 — favorites; listado aquí solo si conviene) |
+| `GET /users/{id}/history` | GET | — / `List<...>` | USER | sí (`Link`) | `HistoryController` (`/my-history`): paginado ya en service/DAO |
 | **Tokens** | | | | | |
 | `POST /email-verifications` `{token}` | POST | `TokenDto` / 200 | público | — | `VerifyEmailController` (era `GET ?token`): pasa a POST con token en body; `EmailVerificationService` intacto. Token inválido → 410 (mapper plan 03) |
 | `POST /users/{id}/email-verification` | POST | — / 200 | público | — | `VerifyEmailController.resend` |
@@ -206,7 +205,7 @@ public final class PaginationLinks {
 | `POST /password-resets/{token}` | POST | `ResetPasswordDto` / 200 | público | — | `PasswordResetController.reset` (era `GET/POST ?token`); `@PasswordMatch` reusado. Token inválido/expirado → 410 |
 | `POST /account-reactivations` `{email,password}` | POST | `ReactivateDto` / 200 | público | — | `AccountReactivateController` |
 
-**Checkpoint Ola 0:** login devuelve token; `GET /users/me` con `Authorization: Bearer` devuelve el usuario; `POST /users` con DTO inválido devuelve **400** (no 500 → confirma que `jersey-bean-validation` está en el classpath, `wiki §8`).
+**Checkpoint Ola 0:** login devuelve token; `GET /users/{id}` (con el id del login) con `Authorization: Bearer` devuelve el usuario; `POST /users` con DTO inválido devuelve **400** (no 500 → confirma que `jersey-bean-validation` está en el classpath, `wiki §8`).
 
 ### Ola 1 — `products` (catálogo público, detalle, quote, availability, images)
 
@@ -267,14 +266,14 @@ public final class PaginationLinks {
 | `GET /products/{id}/pauses` | GET | — / `List<PauseDto>` | owner | — | `PausesController` |
 | `POST /products/{id}/pauses` | POST | `CreatePauseDto` / 201+Location | owner | — | `PausesController.create`; validación de rango (`@ValidAvailabilityRange`) reusada |
 | `DELETE /products/{id}/pauses/{blockId}` | DELETE | — / 204 | owner | — | `PausesController.delete` |
-| `GET /users/me/products` (o `GET /products?owner=me`)  | GET | — / `List<ProductDto>` | USER | sí (`Link`) | `MyListingsController.list`: el badge "30+ días sin reservas" ya lo computa el service/`@Formula` |
-| `GET /users/me/favorites` | GET | — / `List<ProductDto>` | USER | sí (`Link`) | `FavoritesController.list` |
-| `PUT /users/me/favorites/{pid}` | PUT | — / 200 | USER | — | `FavoritesController.add`: **idempotente** → `PUT` (no POST). El self-favorite lo deniega `@PreAuthorize` (`fix-m-h3-02`). El service ya no decide ownership |
-| `DELETE /users/me/favorites/{pid}` | DELETE | — / 204 | USER | — | `FavoritesController.remove` |
-| `GET /users/me/pickup-spots` | GET | — / `List<PickupSpotDto>` | self | — | `ProfileController.pickup-spots` |
-| `POST /users/me/pickup-spots` | POST | `CreatePickupSpotDto` / 201+Location | self | — | `ProfileController` + `PickupSpotSetupController` (onboarding): el primer-spot+backfill (`createFirstPickupSpotWithBackfill`) ya está en el service. Unicidad catálogo-level la tira `PickupSpotServiceImpl.addSpot` → 409 |
-| `PUT /users/me/pickup-spots/{id}` | PUT | `EditPickupSpotDto` / `PickupSpotDto` | self (`PickupSpotAccessHandler`) | — | `ProfileController.pickup-spots.edit` |
-| `DELETE /users/me/pickup-spots/{id}` | DELETE | — / 204 | self | — | `ProfileController.pickup-spots.delete` (soft delete; `PickupSpotInUseException` → 409) |
+| `GET /users/{id}/products` (o `GET /products?owner={id}`)  | GET | — / `List<ProductDto>` | USER | sí (`Link`) | `MyListingsController.list`: el badge "30+ días sin reservas" ya lo computa el service/`@Formula` |
+| `GET /users/{id}/favorites` | GET | — / `List<ProductDto>` | USER | sí (`Link`) | `FavoritesController.list` |
+| `PUT /users/{id}/favorites/{pid}` | PUT | — / 200 | USER | — | `FavoritesController.add`: **idempotente** → `PUT` (no POST). El self-favorite lo deniega `@PreAuthorize` (`fix-m-h3-02`). El service ya no decide ownership |
+| `DELETE /users/{id}/favorites/{pid}` | DELETE | — / 204 | USER | — | `FavoritesController.remove` |
+| `GET /users/{id}/pickup-spots` | GET | — / `List<PickupSpotDto>` | self | — | `ProfileController.pickup-spots` |
+| `POST /users/{id}/pickup-spots` | POST | `CreatePickupSpotDto` / 201+Location | self | — | `ProfileController` + `PickupSpotSetupController` (onboarding): el primer-spot+backfill (`createFirstPickupSpotWithBackfill`) ya está en el service. Unicidad catálogo-level la tira `PickupSpotServiceImpl.addSpot` → 409 |
+| `PUT /users/{id}/pickup-spots/{spotId}` | PUT | `EditPickupSpotDto` / `PickupSpotDto` | self (`PickupSpotAccessHandler`) | — | `ProfileController.pickup-spots.edit` |
+| `DELETE /users/{id}/pickup-spots/{spotId}` | DELETE | — / 204 | self | — | `ProfileController.pickup-spots.delete` (soft delete; `PickupSpotInUseException` → 409) |
 
 **Checkpoint Ola 3:** publicar producto multipart (201+Location); `PATCH {status:PENDING_LOCATION}` (estado no settable por provider) → **400** (`@ProviderSettableStatus`) o **409** (defensa en profundidad); `PUT /favorites/{pid}` dos veces → idempotente (200 ambas); favoritear producto propio → **403**.
 
@@ -339,7 +338,8 @@ Por ola, con la app en Jetty (`mvn jetty:run`, `localhost:8080`), `curl -v` veri
 curl -v -H 'Content-Type: application/json' -d '{"email":"a@b.com","password":"secret123"}' \
      http://localhost:8080/auth/login                       # 200 + {token,user}
 TOKEN=...   # del paso anterior
-curl -v -H "Authorization: Bearer $TOKEN" http://localhost:8080/users/me   # 200 + UserDto
+UID=...     # user.id de la respuesta del login (no hay /users/me — la URI debe ser canónica)
+curl -v -H "Authorization: Bearer $TOKEN" http://localhost:8080/users/$UID   # 200 + UserDto
 curl -v -H 'Content-Type: application/json' -d '{"email":"x","password":"s"}' \
      http://localhost:8080/users                            # 400 (NO 500 → jersey-bean-validation OK)
 curl -v -H 'Content-Type: application/json' -d '{...válido...}' \
@@ -361,8 +361,8 @@ curl -v -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application
 curl -v -X PATCH -H "Authorization: Bearer $OTRO" ... /rents/12            # 403 (no es el provider)
 
 # --- Ola 3 ---
-curl -v -X PUT -H "Authorization: Bearer $TOKEN" http://localhost:8080/users/me/favorites/5   # 200 (idempotente)
-curl -v -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:8080/users/me/favorites/5 # 204
+curl -v -X PUT -H "Authorization: Bearer $TOKEN" http://localhost:8080/users/$UID/favorites/5   # 200 (idempotente)
+curl -v -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:8080/users/$UID/favorites/5 # 204
 
 # --- Ola 4 ---
 curl -v -H "Authorization: Bearer $ADMIN" 'http://localhost:8080/reports?status=PENDING&page=1'  # 200 + Link

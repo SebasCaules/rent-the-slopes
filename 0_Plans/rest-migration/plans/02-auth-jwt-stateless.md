@@ -390,16 +390,16 @@ curl -v -H 'Content-Type: application/json' \
 
 TOKEN="<pegar el jwt>"
 
-# 2. Request autenticado con el token
-curl -v -H "Authorization: Bearer $TOKEN" http://localhost:8080/users/me
+# 2. Request autenticado con el token (no hay /users/me: el id sale del user.id del login)
+curl -v -H "Authorization: Bearer $TOKEN" http://localhost:8080/users/1
 #   → 200
 
 # 3. Sin token a recurso protegido
-curl -v http://localhost:8080/users/me
+curl -v http://localhost:8080/users/1
 #   → 401 (entry point JSON), NO un 302 a /login
 
 # 4. Token inválido / manipulado
-curl -v -H "Authorization: Bearer abc.def.ghi" http://localhost:8080/users/me
+curl -v -H "Authorization: Bearer abc.def.ghi" http://localhost:8080/users/1
 #   → 401
 
 # 5. Token válido pero sin permiso (USER pegándole a /admin/**, o tocando recurso de otro dueño)

@@ -138,18 +138,10 @@ paths:
             Location: { $ref: '#/components/headers/Location' }
         '400': { $ref: '#/components/responses/ValidationError' }
         '409': { $ref: '#/components/responses/Conflict' }
-  /users/me:
-    get:
-      operationId: getUsersMe
-      tags: [users]
-      summary: Usuario autenticado actual
-      responses:
-        '200':
-          description: El usuario del token
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/UserDto' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
+  # Sin /users/me: una URI debe ser canónica (un recurso fijo), y /me devuelve algo distinto
+  # según el token, violando esa identidad y rompiendo cacheabilidad. El cliente obtiene su
+  # propio id de la respuesta de POST /auth/login ({token, user}) y/o del claim `sub` del JWT,
+  # y usa /users/{id} como cualquier otro usuario (ownership por @PreAuthorize sobre #id).
   /users/{id}:
     parameters:
       - { $ref: '#/components/parameters/Id' }

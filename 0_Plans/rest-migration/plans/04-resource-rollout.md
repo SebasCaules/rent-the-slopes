@@ -245,6 +245,7 @@ public final class PaginationLinks {
 | `PATCH /rents/{id}` `{status:CANCELLED}` | PATCH | `RentPatchDto` / `RentDto` | participante | — | `RentRequestController.cancel` / `cancel-payment` |
 | `PATCH /rents/{id}` `{status:RETURN_INITIATED}` | PATCH | `RentPatchDto` / `RentDto` | renter | — | `RentRequestController.initiate-return` |
 | `PATCH /rents/{id}` `{status:COMPLETED}` | PATCH | `RentPatchDto` / `RentDto` | provider | — | `RentRequestController.confirm-return` |
+| `GET /rents/reviews?productId={id}` | GET | — / `ReviewDto[]` (`Link`) | público | — | Reemplaza `GET /products/{id}/reviews`. Colección canónica de reseñas (viven bajo `/rents`, no bajo `/products`); `productId` = filtro. El literal `reviews` rutea antes que `/rents/{id}`. Delega en `ReviewService.findByProductId` paginado |
 | `GET /rents/{id}/review` | GET | — / `ReviewDto` | participante | — | `RentRequestController.review` (GET) |
 | `POST /rents/{id}/review` | POST | multipart `CreateReviewDto` (fotos, P11) / 201+Location | renter | — | **Reseña lleva payload** → sub-recurso `POST`. `@ValidReviewImages` reusado. La regla "rent reseñable" ya está en `ReviewService` (finding TP1 §2.1 — se borró de `DashboardController.computeReviewableRentIds`) |
 | `PUT /rents/{id}/review/reply` | PUT | `ReviewReplyDto` / `ReviewDto` | provider | — | `RentRequestController.review.reply`; `ReviewAlreadyRepliedException` → 409 |

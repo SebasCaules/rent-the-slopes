@@ -679,27 +679,12 @@ paths:
       responses:
         '204': { description: Pausa eliminada }
         '403': { $ref: '#/components/responses/Forbidden' }
-  /products/{id}/reviews:
-    parameters:
-      - { $ref: '#/components/parameters/Id' }
-    get:
-      operationId: getProductsByIdReviews
-      tags: [products]
-      summary: Reseñas del producto — paginado (público)
-      security: []
-      parameters:
-        - { $ref: '#/components/parameters/Page' }
-        - { $ref: '#/components/parameters/PageSize' }
-      responses:
-        '200':
-          description: Página de reseñas
-          headers:
-            Link: { $ref: '#/components/headers/Link' }
-          content:
-            application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/ReviewDto' }
+  # NOTE: NO hay /products/{id}/reviews. Una reseña PERTENECE a una reserva, no a un producto:
+  # su hogar canónico único es /rents/{id}/review (item) y la colección vive bajo /rents/reviews.
+  # "Reseñas de un producto" se modela como FILTRO — GET /rents/reviews?productId={id} — no como
+  # segmento de path. Anidarlo bajo /products le daría a la reseña un segundo hogar de URN
+  # (duplicación), igual que pasa con los reportes.
+  # Ver el principio "una entidad = una URN canónica" en plans/API_DOCUMENTATION.md §2.2.
 
   # NOTE: NO hay /products/{id}/reports. Los reportes tienen hogar canónico único en /reports
   # (item en /reports/{id}). "Reportes de un producto" se modela como FILTRO — GET /reports?product={id}
@@ -746,6 +731,30 @@ paths:
         '400': { $ref: '#/components/responses/ValidationError' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /rents/reviews:
+    get:
+      operationId: getRentsReviews
+      tags: [rents]
+      summary: >
+        Reseñas — colección canónica (una reseña pertenece a una reserva, vive bajo /rents, no
+        bajo /products). "Reseñas de un producto" es una VISTA filtrada por ?productId={id}.
+        Paginado, público. El segmento literal "reviews" tiene precedencia sobre /rents/{id}.
+      security: []
+      parameters:
+        - { name: productId, in: query, required: true, schema: { type: integer, format: int64 } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: Página de reseñas del producto
+          headers:
+            Link: { $ref: '#/components/headers/Link' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ReviewDto' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /rents/{id}:
     parameters:
       - { $ref: '#/components/parameters/Id' }
@@ -1343,7 +1352,7 @@ components:
           description: >-
             Links HATEOAS del producto como propiedades concretas (no mapa generico).
             statistics y reports se omiten para quien no es el owner.
-          required: [self, provider, location, images, quote, availability, pauses]
+          required: [self, provider, location, images, quote, availability, pauses, reviews]
           properties:
             self: { type: string, format: uri, example: '/products/{id}', description: '/products/{id}' }
             provider: { type: string, format: uri, example: '/users/{providerId}', description: '/users/{providerId}' }
@@ -1352,6 +1361,7 @@ components:
             quote: { type: string, format: uri, example: '/products/{id}/quote', description: '/products/{id}/quote' }
             availability: { type: string, format: uri, example: '/products/{id}/availability', description: '/products/{id}/availability' }
             pauses: { type: string, format: uri, example: '/products/{id}/pauses', description: '/products/{id}/pauses' }
+            reviews: { type: string, format: uri, example: '/rents/reviews?productId={id}', description: '/rents/reviews?productId={id} (vista filtrada de la coleccion canonica de resenas)' }
             statistics: { type: string, format: uri, nullable: true, example: '/products/{id}/statistics', description: '/products/{id}/statistics (solo owner)' }
             reports: { type: string, format: uri, nullable: true, example: '/reports?product={id}', description: '/reports?product={id} (solo owner)' }
     ProductDto:

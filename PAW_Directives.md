@@ -2,6 +2,10 @@
 > Proyecto de Aplicaciones Web · ITBA  
 > Referencia canónica. Leer antes de escribir cualquier línea de código.
 
+> **⚠️ Estado actual (2026-07) — leer esto primero.** Este documento es la **canónica de Sprint 1/2** (Spring MVC + JSP + `JdbcTemplate`) y **algunas partes quedaron desactualizadas** respecto del código actual:
+> - **Persistencia → JPA/Hibernate.** El proyecto migró de Spring JDBC a **JPA/Hibernate**: los DAOs son `*JpaDao` (`EntityManager` + JPQL/Criteria), con `OpenEntityManagerInViewFilter` y paginación **1+1** (native query de ids → JPQL `WHERE id IN (:ids)` con `JOIN FETCH`). La **§7 (Spring JDBC)** y la regla "No ORM" quedan como **referencia histórica de Sprint 1**, no como estado actual. Ver la clase 7 (Hibernate/JPA).
+> - **Entrega final → API REST + SPA.** La final reemplaza JSP por una **API REST (Jersey/JAX-RS) + SPA JavaScript**. El diseño completo vive en **`0_Plans/rest-migration/`** (6 planes + `API_DOCUMENTATION.md` + OpenAPI + Swagger UI) y **todavía no está implementado** (`main` sigue en Spring MVC + JSP + auth por sesión). Cerrar las **14 preguntas abiertas** con los profes antes de codear.
+
 ---
 
 ## 1. ESTRUCTURA DEL PROYECTO MAVEN
@@ -606,6 +610,8 @@ messages_en_US.properties  →  messages_en.properties  →  messages.properties
 
 ## 7. PERSISTENCIA CON SPRING JDBC
 
+> ⚠️ **Sprint 1 — superado.** El proyecto usa **JPA/Hibernate** (`*JpaDao` + `EntityManager`, JPQL/Criteria, `OpenEntityManagerInViewFilter`, paginación 1+1). Esta sección queda como **referencia histórica**; ver la nota "Estado actual" al inicio y la clase 7 (Hibernate/JPA).
+
 ### Dependencias en pom de `persistence`
 
 ```xml
@@ -1010,8 +1016,8 @@ Tres formularios separados que comparten estado vía hidden fields (Opción A re
 
 ### Reglas de la cátedra — recordatorio
 
-- **No ORM**: solo `JdbcTemplate` y `SimpleJdbcInsert`.
-- `RowMapper` como `private static final` en el DAO.
+- ~~**No ORM**: solo `JdbcTemplate` y `SimpleJdbcInsert`.~~ → **Superado (Sprint 1):** el proyecto migró a **JPA/Hibernate**. Ver "Estado actual" al inicio.
+- `RowMapper` como `private static final` en el DAO. *(Aplica sólo al código JDBC legacy.)*
 - Modelos inmutables: constructor-only, sin setters.
 - Enums en BD: `.name()` para persistir, `.getDisplayName()` para la UI.
 - **XSS**: usar `<c:out>` para todo texto de usuario en JSPs. Obligatorio.

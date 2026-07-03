@@ -1,5 +1,7 @@
 # Migración a REST + SPA — Índice maestro (entrega final)
 
+> ⚠️ **SUPERSEDED (2026-07-02).** Este set se escribió con **14 preguntas abiertas** que la **consulta con el profe** ya resolvió. El set vigente y consolidado vive en [`../final/`](../final/README.md) (3 docs: contrato + backend + React). Estos planes quedan como **histórico**; **no seguir** sus decisiones de `PUT` (ahora siempre `PATCH`), `forwardOn404` sobre `/*` (ahora `/api/*` + precedencia de servlet) ni sus preguntas-abiertas. Reutilizables sin cambio: las deps/versiones, el patrón DTO/ExceptionMapper y el mapeo old→new de endpoints (reconciliado en [`../final/01-backend-rest-api.md`](../final/01-backend-rest-api.md)).
+
 > Plan de la **entrega final** de PAW: migrar la webapp Spring MVC + JSP a una **API REST (Jersey/JAX-RS)** consumida por una **SPA**. Empezar por acá.
 >
 > **Regla de oro (cátedra):** Jersey reemplaza **solo la capa de controllers**. `services`, `persistence` (JPA/Hibernate), `models`, Spring Security (como motor de authz), `MessageSource` y las transacciones **no se tocan**.

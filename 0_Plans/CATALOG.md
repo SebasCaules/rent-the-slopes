@@ -32,6 +32,20 @@
 
 ## `rest-migration/` — Entrega final: migración a API REST + SPA (empezar por el índice)
 
+> **Vigente: [`rest-migration/final/`](rest-migration/final/README.md)** (set consolidado post-consulta, 3 docs). La carpeta `plans/` + `swagger-ui/` de abajo quedó **superseded** (2026-07-02): se escribió con 14 preguntas abiertas ya resueltas; sus decisiones de `PUT`/`forwardOn404`/preguntas-abiertas están superadas. Sigue útil como referencia (deps, patrón DTO/ExceptionMapper, mapeo old→new).
+
+### `rest-migration/final/` — set consolidado (VIGENTE)
+
+| Archivo | Tipo | Descripción |
+|---|---|---|
+| [README.md](rest-migration/final/README.md) | Doc (índice) | Entrada del set final: los 3 docs, orden de trabajo (contrato → backend fases 0-2 → olas backend⇄front en espejo), corte mínimo (olas 0-3), decisiones de trabajo tomadas |
+| [SESSION_fable5-hardening.md](rest-migration/final/SESSION_fable5-hardening.md) | Prompt/Sesión | **Plan de sesión para pegar en una sesión fresca de 5h con Fable 5.** Misión: re-auditar+corregir `00`/`01`/`02`, **blindar el frontend** (design-system SSOT `03` + transfer-spec JSP→React `04`) y producir un **runbook de "soldado ciego"** `05` para el ejecutor Opus. 6 fases con **presupuesto de tokens** (% de `budget.total`, lanzar con `+3m`) + **regla del 95%** sobre `budget.remaining()` (core F0-F5 termina; tail = aplicar fixes al front / regenerar OpenAPI). Fan-out orquestado (overseer Fable 5, workers Sonnet) |
+| [00-decisiones-y-convenciones.md](rest-migration/final/00-decisiones-y-convenciones.md) | Doc (contrato/SSOT) | **El contrato.** Reglas resueltas por la consulta: URNs/verbos/códigos, HATEOAS `_links`, paginación `Link`+`X-Total-Count`, auth stateless (tokens en `X-Access/Refresh-Token`, refresh single-use rota ambos, refresh-by-retry), reset token-temporal (con el conflicto de fuentes anotado), reglas por recurso (favoritos/imágenes/reviews/reports-conversation/locations/rents-PATCH), cache+file-revving, errores, testing. Orden de autoridad de fuentes + las 14 preguntas cerradas |
+| [01-backend-rest-api.md](rest-migration/final/01-backend-rest-api.md) | Feature/Doc | **Backend** teoría+pasos. Piezas reusables con refs reales (`ProductJpaDao` 1+1, 5 access handlers, 26 excepciones, flujos de token). Fase 0 infra Jersey 2.43 (deps exactas, `ResourceConfig`, `web.xml` `/api/*`) → Fase 1 JWT stateless (`JwtTokenService`/`JwtAuthenticationFilter`, `WebAuthConfig` STATELESS) → Fase 2 DTOs/HATEOAS/`ExceptionMapper`s (tabla contra las 26 reales, 2 dead-code a borrar)/paginación/arco Bean-Validation → Fase 3 rollout en 5 olas con tabla de endpoints **reconciliada a la consulta** (todo `PATCH`). Checkpoints `curl` por fase |
+| [02-react-spa.md](rest-migration/final/02-react-spa.md) | Feature | **SPA React** escalonado y auto-chequeante. Fase A módulo Maven `frontend`+`frontend-maven-plugin 1.15.0`/node v20.11.0 (WAR integrado) → B Vite (`base`=context-path) → C cliente Axios+TanStack (interceptor: Bearer/`Accept-Language`/refresh-by-retry, parser de `Link`) → D auth (Basic base64, tokens de headers, reset token-temporal) → E routing+deep-linking (`web.xml` `/api/*`+`/assets/*`+catch-all `index.html`, estado-en-URL) → F migración pantalla-por-pantalla (JSP→ruta, olas espejo) → G i18n es/en/fr → H cache/file-revving → I tests Vitest obligatorios. Un ✅ checkpoint por fase |
+
+### `rest-migration/plans/` + `swagger-ui/` — diseño previo (SUPERSEDED, histórico)
+
 | Archivo | Tipo | Descripción |
 |---|---|---|
 | [00-index.md](rest-migration/plans/00-index.md) | Doc | Índice maestro de la entrega final: documento de consulta + 5 planes en orden de dependencia, orden de trabajo, decisiones abiertas |

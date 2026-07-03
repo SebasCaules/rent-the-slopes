@@ -1,6 +1,6 @@
 # 01 — Backend: API REST (Jersey + JWT + DTOs + ExceptionMappers + rollout)
 
-> **Qué es esto.** El plan del **backend** de la entrega final: convertir los ~70 endpoints Spring MVC (`ModelAndView`→JSP) en una **API REST (Jersey/JAX-RS)** stateless con JWT, DTOs con HATEOAS y `ExceptionMapper`s. Mezcla **teoría** (para defender el diseño) con **pasos concretos y checkpoints**. Las **reglas** viven en [`00-decisiones-y-convenciones.md`](00-decisiones-y-convenciones.md) — acá está el **cómo**, y se cita `00 §X` en vez de repetir.
+> **Qué es esto.** El plan del **backend** de la entrega final: convertir los **~96 endpoints** Spring MVC (93 métodos de controller + `POST /login`/`POST /logout` de Spring Security + redirect trivial; inventario completo endpoint-por-endpoint en [`_ANEXO-endpoints-inventory.md`](_ANEXO-endpoints-inventory.md)) en una **API REST (Jersey/JAX-RS)** stateless con JWT, DTOs con HATEOAS y `ExceptionMapper`s. Mezcla **teoría** (para defender el diseño) con **pasos concretos y checkpoints**. Las **reglas** viven en [`00-decisiones-y-convenciones.md`](00-decisiones-y-convenciones.md) — acá está el **cómo**, y se cita `00 §X` en vez de repetir.
 >
 > **Regla madre:** Jersey reemplaza **solo controllers**. `services`, `persistence` (JPA/Hibernate, patrón 1+1, clamp en el DAO), `models`, Spring Security (motor de authz), `MessageSource`, transacciones → **intactos**.
 >
@@ -10,18 +10,20 @@
 
 ## 0. Piezas del repo que se reusan sin tocar (con refs reales)
 
-Verificado sobre `main` (HEAD `04813204`). No reinventar nada de esto:
+Verificado sobre `main` (HEAD `128d2778`). No reinventar nada de esto:
 
 | Pieza | Archivo | Rol en la API |
 |---|---|---|
 | Patrón 1+1 + clamp | `persistence/.../ProductJpaDao.java` (`findByCriteria` L364+, `JOIN FETCH` L499-503, `Pagination.clamp` L165/213/529) | La paginación REST solo traduce `Page<T>` → header `Link` |
-| 5 access handlers | `webapp/.../auth/{Product,Rent,Report,Image,PickupSpot}AccessHandler.java` | `@PreAuthorize` en los recursos, **verbatim** (son agnósticos de sesión vs token) |
+| 5 access handlers | `webapp/.../auth/{Product,Rent,Report,Image,PickupSpot}AccessHandler.java` | `@PreAuthorize` en los recursos, **verbatim** (son agnósticos de sesión vs token). Se agrega un 6º: **`UserAccessHandler.isSelf(authentication, userId)`** (mismo patrón) para los `GET/PATCH /users/{id}` self |
 | `AuthUser` / `UserDetailsService` | `webapp/.../auth/` | El filtro JWT rehidrata el `AuthUser` vía `loadUserByUsername(email)` |
 | 26 excepciones de dominio | `service-contracts/.../services/exceptions/` | → `ExceptionMapper`s (§4) |
 | Flujos de token | `services/.../{PasswordResetServiceImpl, EmailVerificationServiceImpl}.java`, `UserServiceImpl` (`inviteAdmin` L571, `selfReactivate` L542) | Backend del patrón "token = contraseña temporal" (`00 §7`) |
-| Validators + contratos | `webapp/.../validation/` (`PasswordsMatching`, `HasPickupSpotSelection`, `PriceRangeBounds`, …) | Los DTOs implementan las **mismas interfaces** que los forms |
-| `ObjectMapper` (Jackson + JavaTimeModule) | `WebConfig.objectMapper()` L172-190 | Reusar la **misma** config para el JSON provider de Jersey |
+| Validators + contratos | `NewPasswordsMatching` (`webapp/.../validation/interfaces/`, getters `getNewPassword()`/`getConfirmPassword()`), `PriceRangeBounds` (`webapp/.../validation/`), `HasPickupSpotSelection` (`webapp/.../form/`), … | Los DTOs implementan las **mismas interfaces** que los forms |
+| `ObjectMapper` (Jackson + JavaTimeModule) | `WebConfig.objectMapper()` L173 | Reusar la **misma** config para el JSON provider de Jersey |
 | i18n | `webapp/src/main/resources/i18n/` (`messages`, `_en`, `_es`, `_fr` — **`_fr` está completo**, sin gap) | El backend localiza **solo errores** por `Accept-Language`; los bundles van a la SPA |
+
+**Cambios de servicio permitidos (mínimos, no alteran reglas de negocio):** la regla madre ("services no se tocan") admite exactamente estos agregados de conveniencia que la superficie REST necesita: (1) `ReviewService.findById(reviewId)` — getter nuevo (hoy solo existe `findByRentId`; `GET/PATCH /reviews/{id}` lo requiere); (2) overload `RentService.initiatePayment(rentId, paymentMethod, paymentImageId)` (ver fila Ola 2); (3) `UserAccessHandler` nuevo en `webapp.auth` (ver tabla). Nada más de `services`/`persistence` se modifica.
 
 **Limpieza oportuna** (la detectó el mapeo del repo, hacerla al pasar por §4):
 - `CurrentPriceNotFoundException` y `EmailAlreadyUsedException` → **código muerto** (nunca se lanzan). Borrar, no mapear.
@@ -105,7 +107,7 @@ public class JerseyConfig extends ResourceConfig {
 
 ### 2.4 `web.xml` — sacar `DispatcherServlet`, montar Jersey bajo `/api/*`
 
-⚠ **Divergencia deliberada de los planes viejos** (`00 §8`): **no** `forwardOn404` sobre `/*` (rompe los 404 JSON de la API). Jersey va bajo **`/api/*`**; el SPA se sirve por precedencia de `servlet-mapping` (detalle de routing SPA en `02 §5`).
+⚠ **Divergencia deliberada de los planes viejos** (`00 §8`): **no** `forwardOn404` sobre `/*` (rompe los 404 JSON de la API). Jersey va bajo **`/api/*`**; el SPA se sirve por precedencia de `servlet-mapping` (detalle de routing SPA en `02 Fase E`).
 
 ```xml
 <!-- QUITAR: <servlet>dispatcher</servlet> + su <servlet-mapping> "/" -->
@@ -134,9 +136,9 @@ public class JerseyConfig extends ResourceConfig {
 
 ### 2.5 `WebConfig` — qué muere y qué sobrevive
 
-**Muere** (MVC/JSP-only; borrar cuando el SPA reemplace las vistas — en la transición se pueden dejar): `@EnableWebMvc`, `implements WebMvcConfigurer`, `viewResolver()` (L82), `multipartResolver()` (L89), `extendMessageConverters()` (L172), `addInterceptors()` (L243, locale + onboarding), `addResourceHandlers()` (L250, se re-hace para el SPA en `02`), override `getValidator()` (L109).
+**Muere** (MVC/JSP-only; borrar cuando el SPA reemplace las vistas — en la transición se pueden dejar): `@EnableWebMvc`, `implements WebMvcConfigurer`, `viewResolver()` (L82), `multipartResolver()` (L90), `extendMessageConverters()` (L184), `addInterceptors()` (L244, locale + onboarding), `addResourceHandlers()` (L251, se re-hace para el SPA en `02`), override `getValidator()` (L117).
 
-**Sobrevive intacto:** `dataSource`, `entityManagerFactory` (L212, `hbm2ddl.auto=validate`), `transactionManager`, `messageSource` (L99), `validator()` `LocalValidatorFactoryBean` (reusado por `jersey-bean-validation`), `flyway`, `passwordEncoder` (BCrypt), **`objectMapper()`** (L172 — exponer como `ContextResolver<ObjectMapper>` a Jersey), `mailSender`, `taskExecutor`, `propertySourcesPlaceholderConfigurer`. Anotaciones `@EnableTransactionManagement`, `@EnableAsync`, `@EnableScheduling` quedan.
+**Sobrevive intacto:** `dataSource`, `entityManagerFactory` (L214, `hbm2ddl.auto=validate`), `transactionManager`, `messageSource` (L100), `validator()` `LocalValidatorFactoryBean` (L110, reusado por `jersey-bean-validation`), `flyway`, `passwordEncoder` (BCrypt), **`objectMapper()`** (L173 — exponer como `ContextResolver<ObjectMapper>` a Jersey), `mailSender`, `taskExecutor`, `propertySourcesPlaceholderConfigurer`. Anotaciones `@EnableTransactionManagement`, `@EnableAsync`, `@EnableScheduling` quedan.
 
 ```java
 // webapp/.../api/provider/ObjectMapperContextResolver.java — Jersey usa el MISMO Jackson que MVC
@@ -208,7 +210,7 @@ Lib: `io.jsonwebtoken:jjwt-api/impl/jackson` `0.12.6` (`impl`+`jackson` scope `r
 ### 3.4 `WebAuthConfig` → STATELESS
 
 - **Agregar:** `.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))`; `http.addFilterBefore(jwtFilter, …)`; `authenticationEntryPoint` → **401 JSON**; `accessDeniedHandler` → **403 JSON** (mismo shape `ErrorDto`).
-- **Quitar:** `formLogin(...)`, `rememberMe(...)`, `logout(...)`, el `invalidSessionStrategy`/`successHandler`/`failureHandler` de sesión (L104-191). El `AuthenticationManager` ahora se expone como `@Bean` explícito (`AuthenticationConfiguration.getAuthenticationManager()`), porque `formLogin` ya no lo auto-cablea.
+- **Quitar:** `formLogin(...)` (L104), `rememberMe(...)` (L112), `logout(...)` (L118), y el `invalidSessionStrategy` de sesión (L74) con sus `successHandler`/`failureHandler`. El `AuthenticationManager` ahora se expone como `@Bean` explícito (`AuthenticationConfiguration.getAuthenticationManager()`), porque `formLogin` ya no lo auto-cablea.
 - **Queda:** `@EnableWebSecurity`, `@EnableMethodSecurity(prePostEnabled=true)`, `@ComponentScan("...auth")`, `webSecurityCustomizer` (ignore estáticos), **`csrf disabled`** (correcto en stateless — `00 §6 R30`). Los matchers `authorizeHttpRequests` se re-expresan para paths `/api/**` (público: `POST /api/auth`, `POST /api/users`, `GET /api/products/**`, tokens; `/api/admin*` → `hasRole("ADMIN")`; `anyRequest().hasAnyRole("USER","ADMIN")`). **Públicos primero, `anyRequest()` al final** (first-match-wins).
 - La lógica de `LoginFailureHandler` (clasifica no-verificado / desactivado / baneado) se extrae a un helper reusable (`DisabledReasonResolver.classify(email)`) que consume `AuthResource` en el catch de `DisabledException`.
 
@@ -225,7 +227,7 @@ public class AuthResource {
 ```
 
 **Reset / verify (`00 §7`, backend ya existe en `PasswordResetServiceImpl`/`EmailVerificationServiceImpl`):**
-- Disparo (primario, consulta): `POST /api/user` con MIME especial + `{email}` → genera token temporal + mail. *(Alternativa de defensa: `PATCH /users/{id}` blanqueando password — tener lista la justificación, `00 §7`.)*
+- Disparo (primario, consulta): `POST /api/users` con MIME especial + `{email}` → genera token temporal + mail *(URN plural — `00 §7`)*. *(Alternativa de defensa: `PATCH /users/{id}` blanqueando password — tener lista la justificación, `00 §7`.)*
 - Redención: el front vuelve del mail con el token → `POST /api/auth` con **`Authorization: Basic base64(email:token)`** → el server reconoce la password temporal → devuelve access+refresh → el front hace `PATCH /users/{id}` con la password nueva.
 - Verify de cuenta: idéntico (primer login con el token temporal). `@Scheduled` que limpia tokens vencidos (TTL corto, ya hay `EmailVerificationServiceImpl`).
 
@@ -253,7 +255,7 @@ curl -v -H 'Authorization: Bearer <OTRO>' -X PATCH http://localhost:8080/api/use
 - Factory: `public static XxxDto fromEntity(UriInfo uriInfo, Entity e)` + overload `Function<Entity,XxxDto> fromEntity(UriInfo)` para `.map(...)`. Constructor no-arg público (deserialización).
 - **Bloque `_links`** (`00 §3 R14`): `self` + relaciones como **URIs**, nunca la entidad embebida (evita `LazyInitializationException` + fuga de PII + duplicar recursos). Links condicionales por rol/estado → se **omiten** (`@JsonInclude(NON_NULL)`), no van en null.
 - Sin `java.sql`, sin PII no pedida (nunca el email+flag admin de *todos*), sin agregados no-seteables. Enums por `.name()`, fechas ISO-8601. *(00 §11 R42)*
-- Los DTOs de entrada implementan las **mismas interfaces de validación** que los forms (`PasswordsMatching`, `HasPickupSpotSelection`, `PriceRangeBounds`) → se reusan `@NewUser`, `@PasswordsMatch`, `@ProductSizeForCategory`, `@ValidProductImages`, `@ValidRentDateRange`, `@ValidPriceRange`, etc. con Validation Groups (`PublishGroup`/`EditGroup extends Default`).
+- Los DTOs de entrada implementan las **mismas interfaces de validación** que los forms (`NewPasswordsMatching`, `HasPickupSpotSelection`, `PriceRangeBounds`, `DateRange`) → se reusan `@NewUser`, `@NewPasswordMatch`, `@ProductSizeForCategory`, `@ValidProductImages`, `@ValidDateRange`, `@ValidPriceRange`, etc. con Validation Groups (`PublishGroup`/`EditGroup extends Default`). *(Nombres verificados contra el repo — la tabla de `docs/forms-and-validation.md` lista algunos ya renombrados.)*
 - `Page<T>` **nunca** se serializa: `content` → `List<XxxDto>` (body), `pageNumber`/`totalCount` → header `Link`.
 
 ```java
@@ -282,13 +284,13 @@ public final class PaginationLinks {
 
 ### 4.3 `ExceptionMapper`s (portar `GlobalExceptionHandler` 1:1 → JSON; `00 §11 R39`)
 
-JAX-RS elige el mapper más específico por jerarquía de tipos (igual que `@ExceptionHandler`). `ErrorDto { String field; String errorMessage; }`.
+JAX-RS elige el mapper más específico por jerarquía de tipos (igual que `@ExceptionHandler`). `ErrorDto { String field; String errorMessage; String errorCode; }` — los tres `@JsonInclude(NON_NULL)`. **`errorCode`** es el discriminador máquina-legible que el front necesita cuando el status no alcanza: `TOKEN_EXPIRED` (401 — dispara el refresh, `00 §6 R27`), `UNVERIFIED`/`DEACTIVATED`/`BANNED` (401 de login — hoy los clasifica `LoginFailureHandler`/`DisabledReasonResolver`), `USER_EXISTS` (409 del `POST /users` con email existente — habilita la rama PATCH del invite), `IDENTITY_CONFLICT` (409 del registro con invite de nombre distinto — hoy `IdentityConflictException` en un `@ControllerAdvice` de webapp; se agrega a la fila Conflict), `PICKUP_SPOT_CONFLICT` (409 que hoy discrimina `error/409.jsp`).
 
 | Mapper (`@Provider`) | Status | Excepciones (refs en `service-contracts/.../exceptions/`) |
 |---|---|---|
 | `NotFoundExceptionMapper` | 404 | `ResourceNotFoundException`, `RentNotFoundException`, `MethodArgumentTypeMismatchException` |
 | `ForbiddenExceptionMapper` | 403 | `ForbiddenException`, Spring `AccessDeniedException` |
-| `ConflictExceptionMapper` | 409 | `ConflictException` (+ subclases `DuplicatePickupSpotException`, `MissingPickupSpotException`), `InvalidRentStateException`, `RentPeriodNotEndedException`, `ProviderCbuRequiredException`, `NoPriceForRentRangeException`, `PickupSpotInUseException`, `AlreadyReviewedException`, `ReviewAlreadyRepliedException`, **`VerificationCooldownException`** (hoy cae a 500 — asignarle 409) |
+| `ConflictExceptionMapper` | 409 | `ConflictException` (+ subclases `DuplicatePickupSpotException`, `MissingPickupSpotException`), `InvalidRentStateException`, `RentPeriodNotEndedException`, `ProviderCbuRequiredException`, `NoPriceForRentRangeException`, `PickupSpotInUseException`, `AlreadyReviewedException`, `ReviewAlreadyRepliedException`, **`VerificationCooldownException`** (hoy cae a 500 — asignarle 409), **`IdentityConflictException`** (hoy en `@ControllerAdvice` de webapp — migrarla acá, con `errorCode: IDENTITY_CONFLICT` + los nombres en conflicto en el body) |
 | `BadRequestExceptionMapper` | 400 | `MissingRequiredFieldException`, `InvalidUserException`, `InvalidBlockDateException` |
 | `ConstraintViolationMapper` | 400 | `javax.validation.ConstraintViolationException` (fallas de `@Valid`) |
 | `GoneExceptionMapper` | 410 | `InvalidPasswordResetTokenException`, `InvalidVerificationTokenException`, `InvalidAdminInviteTokenException` |
@@ -361,7 +363,7 @@ public class ProductResource {
 
     @DELETE @Path("{id}")
     @PreAuthorize("@productAccessHandler.isOwner(authentication, #id)")
-    public Response delete(@PathParam("id") long id) { productService.softDelete(id); return Response.noContent().build(); }
+    public Response delete(@PathParam("id") long id) { productService.updateStatus(id, ProductStatus.DELETED); return Response.noContent().build(); }
 }
 ```
 > JAX-RS no trae `@PATCH`: definir la anotación `@HttpMethod("PATCH") public @interface PATCH {}` una vez en `webapp.api`.
@@ -374,14 +376,15 @@ public class ProductResource {
 | `/logout` | `DELETE /auth` | USER | — |
 | `POST /register` | `POST /users` → 201+Location | público | — |
 | `GET /admin/users?search&page` | `GET /users?search=&page=` (Link) | ADMIN | — |
-| `POST /profile/{name,surname,cbu,address,availability}` | **`PATCH /users/{id}`** | self | — |
+| `GET /profile` | `GET /users/{id}` (el propio id sale del claim del token) | self | fila explícita — sin ella el ejecutor podría implementar solo los `PATCH` |
+| `POST /profile/{name,surname,cbu}` | **`PATCH /users/{id}`** | self | ⚠ `address`/`availability` **ya no existen** como campos de perfil — los reemplazó el modelo pickup-spots (fila pickup spots, Ola 1); `ProfileController` real: `photo,password,name,surname,cbu,deactivate` + CRUD pickup-spots |
 | `POST /profile/password` | **`PATCH /users/{id}`** `{password}` | self | ⚠ era `PUT /users/{id}/password` — un atributo no es recurso (`00 §9`) |
 | `POST /profile/photo` | `POST /images` (binario) → id · luego **`PATCH /users/{id}`** `{profilePictureImageId}` | self | ⚠ era `PUT /users/{id}/profile-picture`; foto = 2 pasos |
 | `POST /admin/users/{id}/{promote,demote}` | **`PATCH /users/{id}`** `{role}` | ADMIN | ⚠ era sub-recurso de acción |
-| `POST /admin/users/{id}/{deactivate,reactivate}`, `POST /profile/deactivate` | **`PATCH /users/{id}`** `{enabled}` | self/ADMIN | ⚠ era sub-recurso; campos por rol (`00 §9`) |
-| `POST /admin/users/invite-admin` | `POST /users` `{email, role:ADMIN}` (password null + mail token) | ADMIN | ⚠ "invite" no es recurso (`00 §9`) |
+| `POST /admin/users/{id}/{deactivate,reactivate}`, `POST /profile/deactivate` | **`PATCH /users/{id}`** `{enabled, reason?}` (`reason` opcional ≤500 — hoy `SelfDeactivateForm`) | self/ADMIN | ⚠ era sub-recurso; campos por rol (`00 §9`) |
+| `POST /admin/users/invite-admin` | **dos ramas** (`00 §9`): **`PATCH /users/{id}` `{role:ADMIN}`** si el email ya existe (p. ej. como stub — patrón `admin-invite-stub`, `0_Plans/auth/plan_admin-invite-stub-pattern.md`; `404` si el id no existe) · **`POST /users`** `{email, role:ADMIN}` (password null + mail token) si no existe. **Elección de rama (SPA):** POST-first — si responde `409 {errorCode:USER_EXISTS}` + header `X-Rent-Slopes-Resource-Id` con el id existente, la SPA encadena el `PATCH` (el form solo tiene el email; sin round-trip extra de lookup) | ADMIN | ⚠ "invite" no es recurso (`00 §9`) |
 | `POST /admin/users/{id}/reset-password` | disparo `POST /users` (MIME "reset" + `{email}`, `00 §7`); alternativa de defensa `PATCH /users/{id}` blanqueo | ADMIN | — |
-| verify / forgot / reset / reactivate | **Patrón token = contraseña temporal (`00 §7`), NO noun-resources.** Disparo: `POST /users` (MIME reset + `{email}`) → mail. Redención: `POST /auth` con `Authorization: Basic base64(email:token)` → access+refresh → `PATCH /users/{id} {password}`. Verify y reactivación = mismo mecanismo (primer login con el token temporal). | público | ⚠ **NO** `/password-resets` / `/email-verifications` / `/account-reactivations`: la consulta (*"no podés tener un endpoint `/reset-password`"*) **y** la corrección (*"no es una entidad de dominio"*) los rechazan (`00 §7`) |
+| verify / forgot / reset / reactivate | **Patrón token = contraseña temporal (`00 §7`), NO noun-resources.** Disparo: `POST /users` (**un solo MIME "token-request"** + `{email}` — el backend decide el mail según el estado de la cuenta: no-verificada→verify, activa→reset, self-deactivated→reactivación; `00 §7.7`) → mail con `?token=&email=`. Redención: `POST /auth` con `Authorization: Basic base64(email:token)` → access+refresh (si era reactivación, el backend re-habilita al redimir) → `PATCH /users/{id} {password}`. | público | ⚠ **NO** `/password-resets` / `/email-verifications` / `/account-reactivations`: la consulta (*"no podés tener un endpoint `/reset-password`"*) **y** la corrección (*"no es una entidad de dominio"*) los rechazan (`00 §7`) |
 | `GET /images/{id}` | `GET /images/{id}` (binario + `Content-Type`, ACL) | público/ACL | nunca base64 (`00 §9`) |
 | (subir imagen) | `POST /images` (binario) → 201+Location+`X-Rent-Slopes-Resource-Id` | USER | identidad fuerte, una vez |
 
@@ -389,19 +392,20 @@ public class ProductResource {
 
 | Actual | REST | Auth | ⚠ |
 |---|---|---|---|
-| `GET /catalog?...` | `GET /products?location=&category=&gender=&condition=&currency=&search=&minRating=&orderBy=&direction=&dateFrom=&dateTo=&minPrice=&maxPrice=&page=` (Link) | público | filtros = query params, no paths |
+| `GET /catalog?...` | `GET /products?location=&category=&gender=&condition=&currency=&search=&minRating=&orderBy=&direction=&dateFrom=&dateTo=&minPrice.<cur>=&maxPrice.<cur>=&size.<categorySlug>=&page=` (Link) | público | filtros = query params, no paths. ⚠ `minPrice.`/`maxPrice.` son **por moneda** y `size.` **por categoría** — así están hoy en `CatalogController` (`SIZE_PREFIX`/`MIN_PRICE_PREFIX` L54/L96) |
+| `GET /admin/products?status=&category=&titleQuery=&providerQuery=&page=` | `GET /products?status=&category=&titleQuery=&providerQuery=&page=` (Link) | ADMIN | ⚠ filtros de **moderación ADMIN-only** (incluyen estados no-ACTIVE, excluyen DELETED; `AdminController.listProducts` L203) — mismo patrón que `GET /locations?status=` (`00 §9`); un no-admin no puede usarlos |
 | `GET /products/{id}` | `GET /products/{id}` (+ MIME **decorated** para `averageRating` → header `X-Rent-Slopes-*`, `00 §5/§9`) | público | rating NO como atributo crudo |
 | `POST /publish` | `POST /products` (multipart) → 201+Location | USER | — |
 | `POST /products/{id}/edit` | **`PATCH /products/{id}`** | owner | ⚠ era `PUT`; editar = `PATCH` (`00 §2 R8`) |
-| `POST /products/{id}/status`, `POST /admin/products/{id}/{pause,resume,delete}` | **`PATCH /products/{id}`** `{status}` · `DELETE /products/{id}` (soft) | owner/ADMIN | ⚠ status = atributo |
-| `POST /products/{id}/replicate` | `POST /products` `{replicateFrom:id}` | owner origen | P8 — abierto (`00 §12`); alternativa `POST /products/{id}/replicate` |
+| `POST /products/{id}/status`, `POST /admin/products/{id}/{pause,resume,delete}` | **`PATCH /products/{id}`** `{status}` · `DELETE /products/{id}` (soft) | owner/ADMIN | ⚠ status = atributo. Implementación del `DELETE`: `productService.updateStatus(id, ProductStatus.DELETED)` (no existe `softDelete` — es el mismo método del status, con su guard `isProviderSettable`) |
+| `POST /products/{id}/replicate` | `POST /products` `{source:id}` | owner origen | P8 — abierto (`00 §12`; campo `source`, unificado con 00); alternativa `POST /products/{id}/replicate` |
 | `GET /products/{id}/quote?from&to` | `GET /products/{id}/quote?from=&to=` | público | ya JSON |
-| `GET /products/{id}/availability` | `GET /products/{id}/availability` | público | — |
-| `GET /products/{id}/stats` | `GET /products/{id}/statistics` | owner | — |
-| `GET/POST /products/{id}/pauses`, `.../{blockId}/delete` | `GET/POST /products/{id}/pauses` · `DELETE /products/{id}/pauses/{blockId}` | owner | la consulta sugirió también **`/blocks/{id}` top-level con `type=PAUSE\|RENT`** (`00 §9` rents) — elegir uno de los dos, no ambos (R3) |
-| imágenes de producto (N–N) | `GET /products/{id}/images` (links a `/images/{id}`) · `POST /products/{id}/images {imageId}` · `DELETE /products/{id}/images/{imgId}` (borra la **conexión**) | owner | ⚠ pasar **id**, no link; DELETE no borra el binario (`00 §9`) |
-| `GET /my-listings?page` | `GET /products?owner={id}&page=` (o `GET /users/{id}/products`) | USER | — |
-| favoritos | `GET /users/{id}/favorites` (Link **a productos**) · `POST /favorites {productId}` · `DELETE /favorites/{id}` | USER | ⚠ favoritos = links, no productos; add=`POST`, no `PUT` (`00 §9`) |
+| `GET /products/{id}/availability` | `GET /products/{id}/availability` | público | **misma URN, payload por rol** (patrón `00 §9` reports): público → fechas bloqueadas + precios especiales (lo que hoy consume `detail.jsp` como `blockedDatesJson`/`specialPricesJson`); owner → además las reservas **denormalizadas** (nombre del renter + total — evita N+1 de `GET /rents/{id}` en el front) |
+| `GET /products/{id}/stats` | `GET /products/{id}/statistics` | owner | DTO espeja 1:1 el modelo `ProductStatistics` (`MonthlyValue`/`DoughnutSlice`); los `label` de slices viajan como **claves i18n sin resolver** — la SPA las resuelve con sus bundles |
+| `GET/POST /products/{id}/pauses`, `.../{blockId}/delete` | `GET/POST /products/{id}/pauses` · `DELETE /products/{id}/pauses/{blockId}` | owner | decisión tomada: se **descarta** `/blocks/{id}` top-level (duplicaría la URN de `Rent`, R3) — `00 §9`/`§12 P15` |
+| imágenes de producto (N–N) | `GET /products/{id}/images` (links a `/images/{id}`) · `POST /products/{id}/images {imageId}` · `DELETE /products/{id}/images/{imgId}` (borra la **conexión**) · **reorden** = `PATCH /products/{id}` `{imageIds:[...]}` (la lista ordenada completa define el orden; las conexiones individuales van por POST/DELETE) | owner | ⚠ pasar **id**, no link; DELETE no borra el binario (`00 §9`) |
+| `GET /my-listings?page` | `GET /products?owner={id}&page=` (o `GET /users/{id}/products`) | USER | `owner` ≠ self sin rol ADMIN → `403`. Para `owner=self`, cada `ProductDto` incluye el derivado **`stale`** (30+ días sin reservas — hoy `RentService.findStaleProductIds`); se **omite** para otros consumidores (payload por rol) |
+| favoritos | `GET /users/{id}/favorites` (Link **a productos**; cada entrada = `_links:{self, product}` donde `self = /users/{id}/favorites/{productId}`) · `POST /users/{id}/favorites {productId}` → 201 + `Location` · `DELETE /users/{id}/favorites/{productId}` → 204 (borra la **conexión**) | self | ⚠ favoritos = links, no productos; add=`POST`, no `PUT`. **Patrón conexión** (la PK real es compuesta, sin surrogate id — ver la nota de ajuste en `00 §9`). `GET /users/{id}/history` sigue el mismo shape (links; el precio efectivo viaja en el `ProductDto` al resolver el link) |
 | pickup spots | `GET/POST /users/{id}/pickup-spots` (Link o ≤10) · `GET/PATCH/DELETE /users/{id}/pickup-spots/{spotId}` | self | ⚠ paginar/limitar (`00 §4 R18`) |
 | `GET /my-history` | `GET /users/{id}/history` (Link) | USER | — |
 
@@ -409,12 +413,12 @@ public class ProductResource {
 
 | Actual | REST | Quién | ⚠ |
 |---|---|---|---|
-| `POST /products/{id}/rent` | `POST /rents {productId, from, to, pickupSpotId, paymentMethod}` → 201 | renter | — |
+| `POST /products/{id}/rent` | `POST /rents {productId, from, to, pickupSpotId}` → 201 | renter | ⚠ **sin `paymentMethod`**: el método de pago se elige recién en la transición a pago (`RentService.createRent` real no lo acepta; el snapshot se fija en `initiatePayment`) |
 | `GET /rents/{id}` | `GET /rents/{id}` | participante | — |
 | `GET /dashboard/my-rents?filter&page` | `GET /rents?role=renter&filter=&page=` (Link) | renter | — |
 | `GET /dashboard/my-products-rents?filter&page` | `GET /rents?role=provider&filter=&page=` (Link) | provider | — |
 | `POST /rents/{id}/respond {accepted}` | **`PATCH /rents/{id}`** `{status:ACCEPTED\|REJECTED}` | provider | authz-primero → 403, luego validación, **campos por rol** (`00 §9`) |
-| `POST /rents/{id}/initiate-payment` (proof) | `POST /images` (proof) → id · **`PATCH /rents/{id}`** `{paymentMethod, paymentImageId, status}` | renter | ⚠ era `PUT /rents/{id}/payment`; proof = imagen + PATCH |
+| `POST /rents/{id}/initiate-payment` (proof) | `POST /images` (proof) → id · **`PATCH /rents/{id}`** `{paymentMethod, paymentImageId, status}` | renter | ⚠ era `PUT /rents/{id}/payment`; proof = imagen + PATCH. **Cambio de servicio permitido:** `RentService.initiatePayment` hoy recibe `paymentProofBytes` — se agrega un **overload** `initiatePayment(rentId, paymentMethod, paymentImageId)` que asocia la imagen ya subida (validando existencia/ownership y marcándola restringida); no altera reglas de negocio |
 | `POST /rents/{id}/accept-payment` | **`PATCH /rents/{id}`** `{status:ACTIVE}` | provider | — |
 | `POST /rents/{id}/{cancel,cancel-payment,initiate-return,confirm-return}` | **`PATCH /rents/{id}`** `{status:...}` (409 si transición inválida) | participante | máquina de estados en el service (intacta) |
 | `POST /rents/{id}/review` (multipart) | `POST /rents/{id}/reviews` (creación) → 201 + `Location: /reviews/{id}` | renter | ⚠ plural, verbo en HTTP; la review vive en su URN **canónico único** `/reviews/{id}` (patrón imágenes) |
@@ -427,18 +431,20 @@ public class ProductResource {
 | Actual | REST | Auth | ⚠ |
 |---|---|---|---|
 | `POST /products/{id}/report` | `POST /reports {productId, reason, comments}` → 201 | USER | `productId` en el **body** |
-| `GET /admin/reports?...`, `/repeated` | `GET /reports?status=&reason=&product=&reporter=&from=&to=&page=` · `?groupBy=product` (Link) | ADMIN | — |
-| `GET /my-listings/products/{id}/reports` | `GET /reports?product={id}` (ownership `@PreAuthorize` sobre `#product`) | owner | ⚠ `/products/{id}/reports` no existe (`00 §9`) |
+| `GET /admin/reports?...`, `/repeated` | `GET /reports?status=&reason=&product=&reporter=&from=&to=&page=` · `?groupBy=product\|provider` (Link) | ADMIN | `groupBy=provider` cubre la vista "reportes repetidos". El **resumen por producto** (`ProductReportSummary`: counts por estado/razón, first/last) va como MIME **decorated** sobre `GET /reports?product={id}` → headers `X-Rent-Slopes-*` (mismo patrón que `averageRating`, `00 §5 R22`) |
+| `GET /my-listings/products/{id}/reports` | `GET /reports?product={id}` (ownership `@PreAuthorize` sobre `#product`) | owner | ⚠ `/products/{id}/reports` no existe (`00 §9`). **Misma URN** para admin (`/admin/reports/by-product/{id}`) y provider: payload **filtrado por rol** server-side — el provider no ve identidad del reportante (`00 §9` reports; hoy: `MyListingsProductReportsController` vs `AdminController.reportsByProduct`) |
+| `GET /my-listings/reports?page` | `GET /reports?awaitingProviderResponse=true&page=` (Link; scoped al provider autenticado vía `@PreAuthorize`) | provider | ⚠ listado **cross-producto** de reportes con pregunta admin pendiente (`ReportService.findReportsAwaitingProviderResponse`) — no confundir con `?product={id}` |
 | `GET /admin/reports/{id}` | `GET /reports/{id}` | ADMIN/provider-scoped | — |
-| `POST /admin/reports/{id}/resolve`, `/start-review` | **`PATCH /reports/{id}`** `{resolution}` / `{status:UNDER_REVIEW}` | ADMIN (no provider del producto) | ⚠ resolver = PATCH |
+| `POST /admin/reports/{id}/resolve` | **`PATCH /reports/{id}`** `{resolution}` | ADMIN (no provider del producto) | ⚠ resolver = PATCH. `ReportStatus` real = `PENDING/RESOLVED/REJECTED` |
+| `POST /admin/reports/{id}/start-review` | **`PATCH /products/{id}`** `{status:UNDER_REVIEW, reportId}` | ADMIN (no provider) | ⚠ `UNDER_REVIEW` es estado del **producto**, no del report (`ProductService.adminStartReview(actorUserId, reportId)` — pausa el producto con snapshot); `reportId` en el body = contexto para el audit-trail (campos por rol: solo ADMIN) |
 | `POST /admin/reports/by-product/{id}/bulk-resolve` | el cliente hace **N × `PATCH /reports/{id}`** `{resolution}` (uno por reporte de la vista `?product={id}`) | ADMIN | ⚠ **NO** `PATCH /reports?product=` — un `PATCH` sobre un set filtrado = "PATCH global", rechazado por la consulta (`00 §2 R12b`) |
-| `POST /admin/reports/{id}/ask`, `POST /my-listings/reports/{id}/respond` | `POST /reports/{id}/conversation {text}` · `GET /reports/{id}/conversation` (**sin DELETE**, por timestamp) | ADMIN/provider | ⚠ idas y vueltas = sub-recurso `conversation` (`00 §9`) |
-| landing/catálogo locations | `GET /locations` (activas) | público | — |
-| `POST /locations/request` | `POST /locations {status:PENDING, city, region}` (o `/location-requests`) | USER | — |
+| `POST /admin/reports/{id}/ask`, `POST /my-listings/reports/{id}/respond` | `POST /reports/{id}/conversation {text}` · `GET /reports/{id}/conversation` (**sin DELETE**, por timestamp) | ADMIN/provider | ⚠ idas y vueltas = sub-recurso `conversation` (`00 §9`). Implementación: el modelo actual guarda **una** pregunta + **una** respuesta (campos singulares) — el endpoint las envuelve como lista de ≤2 mensajes, **sin migración de schema** en esta entrega; el contrato ya queda preparado para N |
+| landing/catálogo locations | `GET /locations` (activas) · `GET /locations?featured=true` (landing — subconjunto **curado**, `LocationService.findFeatured`, distinto de "activas") | público | — |
+| `POST /locations/request` | `POST /locations {city, region}` (backend fuerza `PENDING`) | USER | **campos por rol** en el POST (mismo principio que el `PATCH` de rents): USER solo `city`/`region`; ADMIN además `slug`/`status` (alta directa `ACTIVE` — cubre `POST /admin/locations/create`) |
 | `GET /admin/locations` | `GET /locations?status=PENDING` (**no-admin no puede filtrar por status**, `00 §9`) | ADMIN | — |
 | `POST /admin/locations/{id}/{approve,reject}` | **`PATCH /locations/{id}`** `{status, slug}` | ADMIN | ⚠ estado = campo |
 | `POST /admin/locations/create` | `POST /locations` | ADMIN | — |
-| `GET /admin/actions?...` | `GET /admin-actions?actionType=&actor=&from=&to=&page=` (Link) | ADMIN | — |
+| `GET /admin/actions?...` | `GET /admin-actions?actionType=&actor=&from=&to=&report=&page=` (Link) | ADMIN | `report={id}` = el timeline de un reporte (producto+provider+report, scope armado server-side) que hoy renderiza `report-detail.jsp` |
 
 ### ✅ Checkpoint por ola
 Tras cada ola: `mvn clean package` verde + `curl -v` de un GET, un POST (201+Location), un PATCH (200+entidad), un DELETE (204), un 403 (ownership) y un 400 (validación) del recurso migrado. La app vieja de esa vertical puede quedar viva hasta que el SPA la reemplace (`00 §12 P13`).

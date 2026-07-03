@@ -256,7 +256,7 @@ Cada pantalla: construir la ruta React, conectar los hooks de TanStack a los end
 | Ola | JSP actual | Ruta React | Endpoints (de `01`) |
 |---|---|---|---|
 | 0 | `login.jsp`, `register.jsp` | `/login`, `/register` | `POST /auth`, `POST /users` |
-| 0 | `forgot`/`reset`/`verify-email` | `/forgot-password`, `/reset-password`, `/verify-email` | disparo `POST /users` (MIME reset + `{email}`) → redención `POST /auth` `Basic email:token` → `PATCH /users/{id}` (patrón token-temporal `00 §7`; **no** `/password-resets`) |
+| 0 | `forgot`/`reset`/`verify-email` | forgot = **modal dentro de `/login`** (ver `04 V2 §1`); `/reset-password`, `/verify-email` | disparo `POST /users` (MIME reset + `{email}`) → redención `POST /auth` `Basic email:token` → `PATCH /users/{id}` (patrón token-temporal `00 §7`; **no** `/password-resets`) |
 | 0 | `profile/*` | `/profile` | `GET/PATCH /users/{id}`, `POST /images`, `/users/{id}/pickup-spots` |
 | 0 | `admin/users.jsp` | `/admin/users` | `GET /users?search&page`, `PATCH /users/{id}` |
 | 1 | `catalog/catalog.jsp` | `/products` (filtros+search+sort+page en la URL) | `GET /products?...` (Link) |
@@ -264,7 +264,7 @@ Cada pantalla: construir la ruta React, conectar los hooks de TanStack a los end
 | 1 | `publish`/`edit`/`replicate` | `/publish`, `/products/:id/edit`, `/products/:id/replicate` | `POST /products`, `PATCH /products/{id}`, `POST /images` |
 | 1 | `my-listings.jsp`, `favorites.jsp`, `my-history.jsp` | `/my-listings`, `/favorites`, `/history` | `GET /products?owner`, `/users/{id}/favorites`, `/users/{id}/history` |
 | 1 | `products/statistics.jsp`, `pauses/manage.jsp` | `/products/:id/statistics`, `/products/:id/pauses` | `GET /products/{id}/statistics`, `/pauses` |
-| 2 | `dashboard/*` | `/rents` (tabs renter/provider) | `GET /rents?role=&filter=&page=` (Link) |
+| 2 | `dashboard/*` | `/dashboard/rents` (renter) · `/dashboard/received` (provider) — dos rutas (ver `04 §0`) | `GET /rents?role=&filter=&page=` (Link) |
 | 2 | `rents/manage.jsp` | `/rents/:id` | `GET /rents/{id}`, `PATCH /rents/{id}` (transiciones), `POST /rents/{id}/reviews` |
 | 3 | `admin/reports*`, `report-detail.jsp` | `/admin/reports`, `/admin/reports/:id` | `GET /reports?...`, `PATCH /reports/{id}`, `/reports/{id}/conversation` |
 | 3 | `my-listings/reports*` | `/my-listings/reports` | `GET /reports?product=`, `POST /reports/{id}/conversation` |

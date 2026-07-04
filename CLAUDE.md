@@ -35,3 +35,64 @@ This contract/implementation split enforces loose coupling and makes each layer 
 - **§5 — Checklist negativo pre-entrega.**
 
 **Reincidencia = penalización doble.** Cualquier finding del §2 que no esté arreglado antes del próximo TP cuesta más nota que en TP1. La skill `/good-practice` (alias `/gp`) consume este doc + los demás `docs/*.md` y devuelve un reporte categorizado.
+
+## Reglas operativas de sesión (Claude Code)
+
+> Derivadas de la meta-auditoría de sesiones (`0_Plans/claude-harness/AUDIT_friccion-sesiones-claude.md`).
+> Los hooks del proyecto (`.claude/hooks/`) refuerzan varias de estas reglas automáticamente.
+
+### BD, server y mails — el usuario ejecuta
+
+- NUNCA correr `psql`, `mvn jetty:run` ni enviar mails. Emitir el comando listo para
+  copiar/pegar. Antes de cualquier comando destructivo u outbound (mails), dar
+  primero el comando de PREVIEW (qué filas / qué destinatarios).
+- NUNCA manipular credenciales/roles en la BD dev para reproducir un bug
+  (sobrescribir passwords, insertar admins, forjar hashes). Para reproducir como
+  otro usuario: pedir al usuario que se loguee él, o sembrar datos NO sensibles
+  con rollback documentado (con autorización explícita: prefijo `PAW_ALLOW_DB=1`).
+
+### Verificación antes de declarar "Done"
+
+- Cambio visual (CSS/JSP): verificar en la página renderizada (localhost:8080)
+  antes de cerrar. Si no hay browser disponible, decirlo explícitamente y marcar
+  el fix como no verificado. Recordar: Jetty sirve `webapp/target/` — un cambio
+  puede no verse hasta rebuild; avisarlo de entrada, no después del reclamo.
+- "Que todo ande" ≠ `mvn test`: HSQLDB no ejercita Flyway ni PostgreSQL. Tras un
+  merge o cambio en `db/migration/`: chequear versiones duplicadas y que el
+  contexto Spring bootee. Queries nativas: alias en toda expresión (`EXTRACT`...)
+  — HSQLDB perdona, PostgreSQL no.
+- Toda key i18n nueva va en LOS CUATRO bundles en el mismo edit; correr
+  `python3 .claude/scripts/paw_checks.py i18n` antes de cerrar (una key faltante
+  = JasperException en runtime, ya pasó 2 veces).
+
+### Disciplina de Edits y sesiones paralelas
+
+- Releer (Read) todo archivo compartido inmediatamente antes del primer Edit si
+  hubo sub-agentes, compactación o pasó tiempo — sobre todo `i18n/messages*` y
+  docs vivos. Tras un join de fan-out paralelo, asumir snapshots stale.
+- Este repo suele tener sesiones concurrentes. Ante "File has been modified
+  since read": otra sesión editó — releer y reaplicar, jamás revertir cambios
+  ajenos. Para trabajo paralelo multi-archivo, preferir worktree.
+
+### Formato de entregables (docs/reportes/planes)
+
+- Commits: UNA línea breve (+ trailer requerido). Sin body.
+- Reportes largos: índice breve + archivos por tema; tabla con UNA fila por
+  finding; link clickeable a todo archivo mencionado.
+- Sin emojis en documentos para la cátedra ("que no parezca IA").
+- Herramienta conocida pedida (Swagger UI, etc.) → distribución oficial, nunca
+  una página hand-rolled equivalente.
+- "Armá un plan / lista de fixes" = persistir el .md en `0_Plans/<topic>/` y
+  registrarlo en CATALOG.md — no solo presentarlo en el chat.
+- Presupuestos de orquestación se expresan en TOKENS (% del budget), no en minutos.
+- Ante duda de formato: preguntar, no asumir.
+- Bugs reportados por el usuario: registrarlos/buscarlos en `0_Plans/BUGS.md`
+  (skill `/bug`) — un bug se describe una sola vez.
+
+### Auditorías — adjudicaciones vigentes
+
+- Todo prompt de sub-agente auditor incluye el registro de falsos positivos ya
+  cerrados: `0_Plans/audits/ADJUDICACIONES.md` (CSRF disabled → docs/security.md;
+  descartados de ESTADO.md). No re-litigar lo adjudicado.
+- Afirmaciones de completitud ("los ~70 endpoints") se verifican con grep contra
+  el código, nunca condensando resúmenes de agentes.

@@ -8,7 +8,7 @@
 1. Nada en el root de `0_Plans/` salvo este `CATALOG.md`; cada plan va en una carpeta de tópico.
 2. Si ningún tópico encaja, crear carpeta nueva (lowercase, kebab-case) + su sección acá.
 3. Naming: `plan_<slug>.md` (feature/refactor) · `fix-<slug>.md` (bug fix) · `prompt_<slug>.md` (prompt) · `<NOMBRE>.md` (doc).
-4. Carpetas: `auth/`, `prices/`, `products/`, `rents/`, `reviews/`, `users/`, `ui-ux/`, `locations/`, `moderation/`, `tests/persistence/`, `tests/services/`, `persistence/`, `cross-cutting/`, `sprint-6/`, `rest-migration/`, `demo-prep/`, `audits/`.
+4. Carpetas: `auth/`, `prices/`, `products/`, `rents/`, `reviews/`, `users/`, `ui-ux/`, `locations/`, `moderation/`, `tests/persistence/`, `tests/services/`, `persistence/`, `cross-cutting/`, `sprint-6/`, `rest-migration/`, `demo-prep/`, `claude-harness/`, `audits/`.
 5. Tras crear el plan, registrarlo acá con tipo y una línea de descripción.
 
 > Citada en `CLAUDE.md` (`docs/guidelines.md`, "Implementation Plans").
@@ -73,6 +73,17 @@
 | [GUION_DEMO.md](demo-prep/GUION_DEMO.md) | Doc (guion) | **Step-through de la demo en vivo**: preparación (3 ventanas renter/provider/admin, datos sembrados, gotchas), arco narrativo en 7 actos con qué clickear / qué decir / transiciones seamless, versión lightning (~7 min), recuperación ante fallos y mapa demo→dossier para el Q&A |
 | [DEMO_DOSSIER.md](demo-prep/DEMO_DOSSIER.md) | Doc (índice) | **Ejecutado (2026-06-09, Fable 5).** Índice del respaldo técnico de demo; enlaza las 9 secciones en [`demo-prep/dossier/`](demo-prep/dossier/) + el índice de archivos |
 | [dossier/](demo-prep/dossier/) | Doc | Guion de demo partido por tema: `00-hibernate-jpa` (8 temas transversales) + `01`–`08` (features de raíz a punta con Q&A del profe) + `archivos-referenciados` (índice clickeable de cada `.java`/`.sql`/`.jsp`). Todo verificado `archivo:línea` |
+
+---
+
+## `claude-harness/` — Tooling de Claude Code (meta)
+
+| Archivo | Tipo | Descripción |
+|---|---|---|
+| [README.md](claude-harness/README.md) | Doc (índice) | **Entrada de la carpeta**: resume las 3 etapas (auditoría → plan → ejecución 2026-07-04) y linkea cada archivo escrito (script de checks, 4 hooks, CLAUDE.md, skills nuevas/actualizadas, ADJUDICACIONES, archivadas) + chuleta de uso (bypasses `PAW_SKIP_SMOKE=1`/`PAW_ALLOW_DB=1`, flujos `/smoke`/`/bug`/`/handoff`) |
+| [AUDIT_friccion-sesiones-claude.md](claude-harness/AUDIT_friccion-sesiones-claude.md) | Doc (auditoría) | Meta-auditoría de ~113 sesiones de Claude Code (jun–jul 2026, 6 sub-agentes mineros): 12 clusters de fricción rankeados con evidencia + propuestas — skills nuevas (`/smoke`, `/handoff`, `/bug`, `/docs-export`), hooks (paridad i18n, gate de `git commit`, "comandos-no-ejecución", fix del auto-launch), sección "Reglas operativas de sesión" para CLAUDE.md, e higiene de skills muertas |
+| [plan_harness-friction-fixes.md](claude-harness/plan_harness-friction-fixes.md) | Feature (tooling) | Plan de implementación de TODO lo del audit: 6 fases / 15 ítems (S-01 script de checks → H-01..05 hooks → D-01 CLAUDE.md → K-01..03 skills nuevas → U-01..03 updates a skills → G-01/02 higiene + wiki), cada uno con archivos exactos, spec y done-test. **✅ Ejecutado (2026-07-04)** |
+| [../BUGS.md](../0_Plans/BUGS.md) | Doc (vivo) | Ledger de bugs reportados (mantenido por la skill `/bug`): síntoma verbatim, superficie, intentos fallidos, estado. Un bug se describe una sola vez; toda sesión de fix lo consulta primero |
 
 ---
 

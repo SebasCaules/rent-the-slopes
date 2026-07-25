@@ -1,0 +1,65 @@
+{
+  "from": "From",
+  "to": "to",
+  "rentedBy": "Rented by:",
+  "owner": "Owner:",
+  "reject": "Reject",
+  "accept": "Accept",
+  "bookAgain": "Book again",
+  "menuAria": "More options",
+  "cta": {
+    "uploadPayment": "Complete payment",
+    "reviewPayment": "Review payment",
+    "leaveReview": "Leave a review",
+    "confirmReturn": "Confirm return"
+  },
+  "info": {
+    "awaitingResponse": "Waiting for response",
+    "iconAria": "More information",
+    "awaitingApproval": "Waiting for the owner to accept your booking",
+    "awaitingPayment": "Waiting for the renter to confirm the payment",
+    "paymentInReview": "Payment reported, waiting for the owner"
+  },
+  "outcome": {
+    "payment-accepted": {
+      "renter": "Rental completed",
+      "provider": "Rental completed"
+    },
+    "confirmed-upcoming": {
+      "renter": "Booking confirmed — waiting for rental to start",
+      "provider": "Booking confirmed — waiting for rental to start"
+    },
+    "expired": {
+      "renter": "Rental expired",
+      "provider": "Rental expired"
+    },
+    "payment-acceptance-expired": {
+      "renter": "The owner didn't review the payment in time",
+      "provider": "You didn't review the payment in time"
+    },
+    "rejected": {
+      "renter": "The owner rejected your rental",
+      "provider": "You rejected this rental"
+    },
+    "cancelled": {
+      "renter": "You cancelled this rental",
+      "provider": "The renter cancelled the rental"
+    },
+    "payment-cancelled": {
+      "renter": "Your payment was rejected",
+      "provider": "You rejected the payment"
+    },
+    "return-pending": {
+      "renter": "Return in progress",
+      "provider": "Confirm the return"
+    },
+    "returned": {
+      "renter": "Return confirmed",
+      "provider": "Return confirmed"
+    },
+    "return-late": {
+      "renter": "Late return",
+      "provider": "Late return"
+    }
+  }
+}

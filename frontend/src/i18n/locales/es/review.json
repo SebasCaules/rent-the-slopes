@@ -1,0 +1,47 @@
+{
+  "title": "¿Cómo fue tu experiencia?",
+  "subtitle": "Contános cómo te fue con el alquiler",
+  "eyebrow": "Tu opinión cuenta",
+  "recipient": "Para",
+  "rating": {
+    "label": "Calificación",
+    "prompt": "Pasá el cursor para elegir cuántas estrellas merece",
+    "1": "Pésima",
+    "2": "Mala",
+    "3": "Regular",
+    "4": "Buena",
+    "5": "Excelente"
+  },
+  "comment": {
+    "label": "Tu experiencia",
+    "placeholder": "Contá qué te gustó, qué no, y qué le dirías a otros usuarios que están por reservar lo mismo..."
+  },
+  "photos": {
+    "label": "Fotos (opcional)",
+    "hint": "Mostrá el estado real del producto. Hasta {{max}} fotos.",
+    "drag": "Arrastrá imágenes aquí o",
+    "browse": "navegá",
+    "formats": "PNG, JPG hasta 10MB",
+    "summary": "No seleccionaste fotos todavía."
+  },
+  "submit": "Enviar reseña",
+  "submitting": "Enviando…",
+  "back": "Volver",
+  "sent": {
+    "title": "¡Reseña publicada!"
+  },
+  "loading": "Cargando…",
+  "loadError": "No pudimos cargar la reserva.",
+  "genericError": "No pudimos enviar tu reseña. Intentá de nuevo.",
+  "conflictError": "Ya enviaste una reseña para esta reserva.",
+  "validation": {
+    "ratingRequired": "Elegí una calificación de 1 a 5 estrellas.",
+    "commentTooLong": "El comentario no puede superar los {{max}} caracteres.",
+    "photoSize": "Cada foto no puede superar los {{max}} MB.",
+    "maxPhotos": "Podés subir un máximo de {{max}} imágenes.",
+    "photoType": "Solo se aceptan imágenes en formato PNG o JPG."
+  },
+  "image": {
+    "remove": "Eliminar imagen"
+  }
+}

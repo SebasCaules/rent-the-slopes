@@ -90,5 +90,17 @@
   },
   "myHistory": {
     "title": "My history"
+  },
+  "rentManage": {
+    "title": "Manage rental"
+  },
+  "dashboardRents": {
+    "title": "My rentals"
+  },
+  "dashboardReceived": {
+    "title": "Received rentals"
+  },
+  "rentReview": {
+    "title": "How was your experience?"
   }
 }

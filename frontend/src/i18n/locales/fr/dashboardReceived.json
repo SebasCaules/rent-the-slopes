@@ -1,0 +1,76 @@
+{
+  "title": "Locations reçues",
+  "subtitle": "Gérez les demandes de location sur vos produits et filtrez-les par statut.",
+  "sidebarTitle": "Statut des locations",
+  "tab": {
+    "activas": "Actives",
+    "finalizadas": "Terminées",
+    "caducadas": "Expirées",
+    "rechazadas": "Rejetées"
+  },
+  "row": {
+    "pending": "À accepter",
+    "approved": "En attente du paiement",
+    "payment-pending": "Vérifier le paiement",
+    "return-pending": "Confirmer le retour",
+    "confirmed": "Confirmées et à venir",
+    "completed": "Terminées",
+    "empty": "Aucune location à cette étape."
+  },
+  "empty": {
+    "title": "Aucune location",
+    "message": "Aucune location ne correspond aux filtres sélectionnés.",
+    "cta": "Publier un produit"
+  },
+  "counter_one": "Affichage de {{shown}} sur {{count}} location",
+  "counter_other": "Affichage de {{shown}} sur {{count}} locations",
+  "flash": {
+    "stateError": "Cette action n'est plus disponible pour le statut actuel de la réservation."
+  },
+  "currencySymbol": {
+    "usd": "US$",
+    "ars": "AR$",
+    "eur": "EUR€"
+  },
+  "rentCard": {
+    "from": "Du",
+    "to": "au",
+    "rentedBy": "Loué par :",
+    "owner": "Propriétaire :",
+    "reject": "Refuser",
+    "accept": "Accepter",
+    "bookAgain": "Réserver à nouveau",
+    "menuAria": "Plus d'options",
+    "cta": {
+      "uploadPayment": "Finaliser le paiement",
+      "reviewPayment": "Vérifier le paiement",
+      "leaveReview": "Laisser un avis",
+      "confirmReturn": "Confirmer le retour"
+    },
+    "info": {
+      "awaitingResponse": "En attente de réponse",
+      "iconAria": "Plus d'informations",
+      "awaitingApproval": "En attente de l'acceptation du propriétaire",
+      "awaitingPayment": "En attente de la confirmation du paiement du locataire",
+      "paymentInReview": "Paiement signalé, en attente du propriétaire"
+    },
+    "outcome": {
+      "payment-accepted": { "renter": "Location terminée", "provider": "Location terminée" },
+      "confirmed-upcoming": {
+        "renter": "Réservation confirmée — en attente du début de la location",
+        "provider": "Réservation confirmée — en attente du début de la location"
+      },
+      "expired": { "renter": "Location expirée", "provider": "Location expirée" },
+      "payment-acceptance-expired": {
+        "renter": "Le propriétaire n'a pas vérifié à temps",
+        "provider": "Vous n'avez pas vérifié à temps"
+      },
+      "rejected": { "renter": "Le propriétaire a refusé votre location", "provider": "Vous avez refusé cette location" },
+      "cancelled": { "renter": "Vous avez annulé cette location", "provider": "Le locataire a annulé la location" },
+      "payment-cancelled": { "renter": "Votre paiement a été rejeté", "provider": "Vous avez rejeté le paiement" },
+      "return-pending": { "renter": "Retour en cours", "provider": "Confirmez le retour" },
+      "returned": { "renter": "Retour confirmé", "provider": "Retour confirmé" },
+      "return-late": { "renter": "Retour tardif", "provider": "Retour tardif" }
+    }
+  }
+}

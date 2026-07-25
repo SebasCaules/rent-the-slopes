@@ -1,0 +1,39 @@
+{
+  "title": "Mis reservas",
+  "subtitle": "Seguí el estado de las reservas que solicitaste y filtralas por estado.",
+  "sidebar": {
+    "title": "Estado de las reservas"
+  },
+  "tabs": {
+    "activas": "Activas",
+    "finalizadas": "Finalizadas",
+    "caducadas": "Caducadas",
+    "rechazadas": "Rechazadas"
+  },
+  "rows": {
+    "pending": "Esperando aprobación",
+    "approved": "Completar pago",
+    "payment-pending": "Pago en revisión",
+    "return-pending": "Devolver producto",
+    "confirmed": "Confirmadas y próximas",
+    "completed": "Completadas",
+    "empty": "No hay reservas en esta etapa."
+  },
+  "empty": {
+    "title": "No hay reservas",
+    "message": "No encontramos reservas con los filtros seleccionados.",
+    "action": "Explorá catálogo"
+  },
+  "counter": {
+    "filtered_one": "Mostrando {{shown}} de {{count}} reserva",
+    "filtered_other": "Mostrando {{shown}} de {{count}} reservas"
+  },
+  "flash": {
+    "stateError": "Esta acción ya no está disponible para el estado actual de la reserva."
+  },
+  "currencySymbol": {
+    "usd": "US$",
+    "ars": "AR$",
+    "eur": "EUR€"
+  }
+}

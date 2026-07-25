@@ -1,0 +1,65 @@
+{
+  "from": "Desde el",
+  "to": "al",
+  "rentedBy": "Reservado por:",
+  "owner": "Dueño:",
+  "reject": "Rechazar",
+  "accept": "Aceptar",
+  "bookAgain": "Reservar de nuevo",
+  "menuAria": "Más opciones",
+  "cta": {
+    "uploadPayment": "Completar pago",
+    "reviewPayment": "Revisar pago",
+    "leaveReview": "Dejar reseña",
+    "confirmReturn": "Confirmar devolución"
+  },
+  "info": {
+    "awaitingResponse": "Esperando respuesta",
+    "iconAria": "Más información",
+    "awaitingApproval": "Esperando que el dueño acepte tu reserva",
+    "awaitingPayment": "Esperando que el arrendatario confirme el pago",
+    "paymentInReview": "Pago informado, esperando al dueño"
+  },
+  "outcome": {
+    "payment-accepted": {
+      "renter": "Reserva completada",
+      "provider": "Reserva completada"
+    },
+    "confirmed-upcoming": {
+      "renter": "Reserva confirmada — esperando inicio del alquiler",
+      "provider": "Reserva confirmada — esperando inicio del alquiler"
+    },
+    "expired": {
+      "renter": "Reserva expirada",
+      "provider": "Reserva expirada"
+    },
+    "payment-acceptance-expired": {
+      "renter": "El dueño no revisó el pago",
+      "provider": "No revisaste el pago a tiempo"
+    },
+    "rejected": {
+      "renter": "El dueño rechazó tu reserva",
+      "provider": "Rechazaste esta reserva"
+    },
+    "cancelled": {
+      "renter": "Cancelaste esta reserva",
+      "provider": "El arrendatario canceló la reserva"
+    },
+    "payment-cancelled": {
+      "renter": "Tu pago fue rechazado",
+      "provider": "Rechazaste el pago"
+    },
+    "return-pending": {
+      "renter": "Devolución en proceso",
+      "provider": "Confirmá la devolución"
+    },
+    "returned": {
+      "renter": "Devolución confirmada",
+      "provider": "Devolución confirmada"
+    },
+    "return-late": {
+      "renter": "Devolución tardía",
+      "provider": "Devolución tardía"
+    }
+  }
+}

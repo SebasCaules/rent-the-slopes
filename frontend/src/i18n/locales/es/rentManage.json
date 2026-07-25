@@ -1,0 +1,289 @@
+{
+  "title": "Gestionar reserva",
+  "subtitle": {
+    "provider": "Revisá los datos del/de la interesado/a y decidí si aceptás o rechazás la reserva.",
+    "renter": "Seguí el estado de tu reserva y completá los pasos pendientes cuando corresponda."
+  },
+  "renter": {
+    "section": "Datos del arrendatario",
+    "fullName": "Nombre completo",
+    "email": "Email",
+    "status": {
+      "pending": {
+        "title": "Tu solicitud está en revisión",
+        "body": "El proveedor revisará tu solicitud y te notificará cuando tome una decisión."
+      },
+      "approved": {
+        "title": "¡Tu solicitud fue aceptada!",
+        "body": "Para confirmar la reserva, adjuntá el comprobante de pago.",
+        "bodyCash": "Coordiná el pago en efectivo con el proveedor. Cuando reciba el pago, confirmará la reserva."
+      },
+      "payment_pending": {
+        "title": "Pago informado",
+        "body": "El proveedor está revisando tu pago."
+      },
+      "payment_accepted": {
+        "title": "Pago confirmado",
+        "body": {
+          "waiting": "El pago fue confirmado. Coordiná con el propietario para recibir el producto. Vas a poder iniciar la devolución a partir del {{date}}.",
+          "ready": "El período de alquiler terminó. Cuando devolvás el producto al propietario, presioná el botón para iniciar la devolución."
+        }
+      },
+      "return_pending": {
+        "title": "Devolución en proceso",
+        "body": "El proveedor debe confirmar que recibió el producto de vuelta."
+      }
+    }
+  },
+  "provider": {
+    "section": "Datos del proveedor",
+    "fullName": "Nombre completo",
+    "email": "Email",
+    "address": "Dirección",
+    "proof": {
+      "label": "Comprobante de pago",
+      "openInNewTab": "Abrir en nueva pestaña",
+      "pdf": {
+        "zoomIn": "Aumentar zoom",
+        "zoomOut": "Reducir zoom"
+      }
+    },
+    "status": {
+      "approved": {
+        "title": "Reserva aceptada",
+        "body": "Esperando que el arrendatario confirme el pago.",
+        "bodyNoCbu": "Esperando que el arrendatario coordine el pago con vos."
+      },
+      "payment_pending": {
+        "title": "Pago informado",
+        "body": "Revisá el comprobante adjunto y confirmá si acceptás el pago.",
+        "bodyCash": "El arrendatario marcó la reserva como pagada por afuera (coordinada sin CBU).",
+        "cash": {
+          "title": "Pago coordinado por afuera",
+          "body": "No hay comprobante adjunto. Confirmá la aceptación solo si efectivamente recibiste el pago."
+        }
+      },
+      "payment_accepted": {
+        "title": "Pago confirmado",
+        "body": "El pago fue confirmado. Coordiná con el arrendatario para entregarle el producto."
+      },
+      "return_pending": {
+        "title": "Devolución iniciada",
+        "body": "El arrendatario indicó que devolvió el producto. Verificá la recepción y confirmala."
+      }
+    }
+  },
+  "booking": {
+    "section": "Detalles de la reserva",
+    "from": "Desde",
+    "to": "Hasta"
+  },
+  "price": {
+    "total": "Total"
+  },
+  "selectedPickupSpot": {
+    "label": "Punto de retiro elegido"
+  },
+  "payment": {
+    "cbu": {
+      "label": "CBU del proveedor"
+    },
+    "no_cbu": {
+      "contact": "Coordiná el pago con el proveedor por email."
+    },
+    "choose": {
+      "title": "¿Cómo querés pagar?",
+      "cash": "Efectivo",
+      "bankTransfer": "Transferencia bancaria"
+    },
+    "proof": {
+      "label": "Comprobante de pago",
+      "cta": "Seleccioná un archivo",
+      "hint": "PNG, JPG o PDF • máx. 10 MB",
+      "preview": {
+        "alt": "Vista previa del comprobante"
+      },
+      "sizeError": "El comprobante no puede superar los 10 MB."
+    }
+  },
+  "image": {
+    "remove": {
+      "aria": "Eliminar imagen"
+    }
+  },
+  "copy": {
+    "email": "Copiar email",
+    "cbu": "Copiar CBU"
+  },
+  "action": {
+    "info": "Si aceptás, coordína la entrega con el arrendatario por email. Si rechazás, se le avisará automáticamente.",
+    "reject": "Rechazar",
+    "accept": "Aceptar reserva",
+    "irreversible": "Esta acción no puede deshacerse.",
+    "initiatePayment": "Confirmar pago",
+    "acceptPayment": "Aceptar pago",
+    "cancel": "Cancelar reserva",
+    "cancelPayment": "Cancelar pago",
+    "initiateReturn": "Iniciar devolución",
+    "confirmReturn": "Confirmar devolución",
+    "markPaidExternal": "Ya pagué"
+  },
+  "confirm": {
+    "title": "¿Confirmar respuesta?",
+    "cancelLabel": "Cancelar",
+    "understand": "Entendido",
+    "accept": {
+      "message": "¿Confirmás que querés aceptar la reserva? El arrendatario recibirá un email de confirmación. Luego deberás contactarlo para coordinar la entrega."
+    },
+    "reject": {
+      "message": "¿Confirmás que querés rechazar la solicitud? El arrendatario recibirá una notificación por email y puede buscar otras opciones."
+    },
+    "cancel": {
+      "message": "¿Estás seguro/a de que querés cancelar esta reserva?",
+      "cta": "Sí, cancelar"
+    },
+    "acceptPayment": {
+      "message": "¿Confirmás que recibíste el pago?",
+      "cta": "Sí, confirmar pago"
+    },
+    "cancelPayment": {
+      "message": "¿Estás seguro/a de que querés cancelar el proceso de pago?",
+      "cta": "Sí, cancelar pago"
+    },
+    "initiateReturn": {
+      "message": "¿Confirmás que devolviste el producto al proveedor?",
+      "cta": "Sí, lo devolví"
+    },
+    "confirmReturn": {
+      "message": "¿Confirmás que recibiste el producto de vuelta?",
+      "cta": "Sí, lo recibí"
+    },
+    "markPaidExternal": {
+      "message": "Solo marcá esta reserva como pagada si ya coordinaste el pago con el proveedor. El proveedor recibirá la notificación y deberá confirmar.",
+      "cta": "Marcar como pagada"
+    }
+  },
+  "result": {
+    "accepted": {
+      "title": "¡Reserva aceptada!",
+      "contact": "El arrendatario fue notificado. Contactate para coordinar la entrega:"
+    },
+    "rejected": {
+      "title": "Solicitud rechazada",
+      "body": "El arrendatario fue notificado por email y puede buscar otras opciones en la plataforma."
+    }
+  },
+  "status": {
+    "rejected": {
+      "title": "Rechazaste esta reserva",
+      "body": "El arrendatario fue notificado por email y puede buscar otras opciones en la plataforma.",
+      "renter": {
+        "title": "Solicitud rechazada",
+        "body": "El proveedor rechazó tu solicitud. Podés buscar otras opciones en la plataforma."
+      }
+    },
+    "cancelled": {
+      "title": "Reserva cancelada",
+      "body": "Esta reserva fue cancelada."
+    },
+    "expired": {
+      "title": "Reserva caducada",
+      "body": "La reserva caducó porque el flujo (aceptación, pago o confirmación) no se completó antes del inicio del bloque."
+    },
+    "payment_acceptance_expired": {
+      "provider": {
+        "title": "No revisaste el pago a tiempo",
+        "body": "El bloque empezó sin que confirmaras el pago, así que la reserva caducó automáticamente."
+      },
+      "renter": {
+        "title": "El proveedor no revisó el pago a tiempo",
+        "body": "El bloque empezó sin que el proveedor confirmara tu pago, así que la reserva caducó automáticamente."
+      }
+    },
+    "returned": {
+      "title": "Devolución confirmada"
+    },
+    "returnLate": {
+      "title": "Devolución tardía"
+    }
+  },
+  "carousel": {
+    "close": "Cerrar",
+    "prev": "Anterior",
+    "next": "Siguiente",
+    "expandedAlt": "Foto ampliada de la reseña"
+  },
+  "review": {
+    "cta": "Calificá el producto",
+    "photoAlt": "Foto de la reseña",
+    "footer": {
+      "eyebrow": "Reseña",
+      "title": "Reseña de esta reserva",
+      "empty": {
+        "provider": {
+          "pending": "Cuando termine la reserva, la reseña del arrendatario va a aparecer acá.",
+          "open": "El arrendatario todavía no dejó una reseña de esta reserva.",
+          "closed": "Como esta reserva no se concretó, no va a haber una reseña del arrendatario."
+        },
+        "renter": {
+          "pending": "Cuando termine la reserva vas a poder dejar tu reseña acá.",
+          "open": "Todavía no dejaste tu reseña. Contá cómo te fue.",
+          "closed": "Como esta reserva no se concretó, no vas a poder dejar una reseña."
+        }
+      },
+      "cta": "Dejar reseña",
+      "rating": {
+        "aria": "{{score}} de 5"
+      }
+    },
+    "reply": {
+      "label": "Respuesta del propietario",
+      "posted": "Respondida el {{date}}",
+      "form": {
+        "label": "Respondé esta reseña"
+      },
+      "placeholder": "Escribí tu respuesta para dejarla visible junto a la reseña del cliente...",
+      "button": "Responder",
+      "sent": {
+        "title": "Respuesta publicada"
+      }
+    }
+  },
+  "finalized": {
+    "eyebrow": "Reserva finalizada",
+    "title": "¿Cómo fue tu experiencia con {{name}}?",
+    "body": "Tu opinión ayuda a otros usuarios a decidir y a {{name}} a seguir mejorando.",
+    "cta": "Dejar tu review"
+  },
+  "progress": {
+    "step1": "Solicitud",
+    "step2": "Aceptada",
+    "step3": "Pago",
+    "step4": "En alquiler",
+    "step5": "Devolución",
+    "step6": "Finalizada"
+  },
+  "step": {
+    "select": {
+      "aria": "Historial de la reserva"
+    }
+  },
+  "step5": {
+    "panel": {
+      "returned": "Devolución completada y confirmada.",
+      "return_late": "La devolución venció sin ser confirmada."
+    }
+  },
+  "error": {
+    "invalidState": "Esta acción ya no está disponible para el estado actual de la reserva."
+  },
+  "loading": "Cargando…",
+  "confirmClose": "Cerrar",
+  "currency": {
+    "symbol": {
+      "usd": "US$",
+      "ars": "AR$",
+      "eur": "EUR€"
+    }
+  }
+}

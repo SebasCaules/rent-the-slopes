@@ -90,5 +90,17 @@
   },
   "myHistory": {
     "title": "Mi historial"
+  },
+  "rentManage": {
+    "title": "Gestionar reserva"
+  },
+  "dashboardRents": {
+    "title": "Mis reservas"
+  },
+  "dashboardReceived": {
+    "title": "Reservas recibidas"
+  },
+  "rentReview": {
+    "title": "¿Cómo fue tu experiencia?"
   }
 }

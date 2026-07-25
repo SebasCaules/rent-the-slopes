@@ -1,0 +1,39 @@
+{
+  "title": "Mes locations",
+  "subtitle": "Suivez les locations que vous avez demandées et filtrez-les par étape.",
+  "sidebar": {
+    "title": "Statut des locations"
+  },
+  "tabs": {
+    "activas": "Actives",
+    "finalizadas": "Terminées",
+    "caducadas": "Expirées",
+    "rechazadas": "Rejetées"
+  },
+  "rows": {
+    "pending": "En attente d'approbation",
+    "approved": "Finaliser le paiement",
+    "payment-pending": "Paiement en révision",
+    "return-pending": "Retourner le produit",
+    "confirmed": "Confirmées et à venir",
+    "completed": "Terminées",
+    "empty": "Aucune location à cette étape."
+  },
+  "empty": {
+    "title": "Aucune location",
+    "message": "Aucune location ne correspond aux filtres sélectionnés.",
+    "action": "Explorer le catalogue"
+  },
+  "counter": {
+    "filtered_one": "Affichage de {{shown}} sur {{count}} location",
+    "filtered_other": "Affichage de {{shown}} sur {{count}} locations"
+  },
+  "flash": {
+    "stateError": "Cette action n'est plus disponible pour le statut actuel de la réservation."
+  },
+  "currencySymbol": {
+    "usd": "US$",
+    "ars": "AR$",
+    "eur": "EUR€"
+  }
+}

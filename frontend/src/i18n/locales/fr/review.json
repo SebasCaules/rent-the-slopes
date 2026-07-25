@@ -1,0 +1,47 @@
+{
+  "title": "Comment s'est passée votre expérience?",
+  "subtitle": "Dites-nous comment s'est passé votre location",
+  "eyebrow": "Votre avis compte",
+  "recipient": "Pour",
+  "rating": {
+    "label": "Note",
+    "prompt": "Survolez pour choisir combien d'étoiles cela mérite",
+    "1": "Exécrable",
+    "2": "Mauvaise",
+    "3": "Correcte",
+    "4": "Bonne",
+    "5": "Excellente"
+  },
+  "comment": {
+    "label": "Votre expérience",
+    "placeholder": "Partagez ce qui vous a plu, ce qui ne vous a pas plu, et ce que vous diriez à d'autres utilisateurs sur le point de réserver la même chose..."
+  },
+  "photos": {
+    "label": "Photos (facultatif)",
+    "hint": "Montrez l'état réel de l'article. Jusqu'à {{max}} photos.",
+    "drag": "Glissez des images ici ou",
+    "browse": "parcourir",
+    "formats": "PNG, JPG jusqu'à 10 Mo",
+    "summary": "Vous n'avez pas encore sélectionné de photos."
+  },
+  "submit": "Envoyer l'avis",
+  "submitting": "Envoi…",
+  "back": "Retour",
+  "sent": {
+    "title": "Avis publié !"
+  },
+  "loading": "Chargement…",
+  "loadError": "Impossible de charger la réservation.",
+  "genericError": "Nous n'avons pas pu envoyer votre avis. Réessayez.",
+  "conflictError": "Vous avez déjà envoyé un avis pour cette réservation.",
+  "validation": {
+    "ratingRequired": "Choisissez une note de 1 à 5 étoiles.",
+    "commentTooLong": "Le commentaire ne peut pas dépasser {{max}} caractères.",
+    "photoSize": "Chaque photo ne peut pas dépasser {{max}} Mo.",
+    "maxPhotos": "Vous pouvez téléverser jusqu'à {{max}} images.",
+    "photoType": "Seules les images au format PNG ou JPG sont acceptées."
+  },
+  "image": {
+    "remove": "Supprimer l'image"
+  }
+}

@@ -1,0 +1,289 @@
+{
+  "title": "Gérer la réservation",
+  "subtitle": {
+    "provider": "Vérifiez les détails du demandeur et décidez d'accepter ou de refuser la réservation.",
+    "renter": "Suivez l'état de votre réservation et complétez les étapes en attente si nécessaire."
+  },
+  "renter": {
+    "section": "Détails du locataire",
+    "fullName": "Nom complet",
+    "email": "Email",
+    "status": {
+      "pending": {
+        "title": "Votre demande est en cours d'examen",
+        "body": "Le prestataire examinera votre demande et vous notifiera dès qu'une décision sera prise."
+      },
+      "approved": {
+        "title": "Votre demande a été acceptée !",
+        "body": "Pour confirmer la réservation, joignez un justificatif de paiement.",
+        "bodyCash": "Coordonnez le paiement en espèces avec le prestataire. Dès qu'il le reçoit, il confirmera la réservation."
+      },
+      "payment_pending": {
+        "title": "Paiement signalé",
+        "body": "Le prestataire examine votre paiement."
+      },
+      "payment_accepted": {
+        "title": "Paiement confirmé",
+        "body": {
+          "waiting": "Le paiement a été confirmé. Coordonnez avec le propriétaire pour récupérer le produit. Vous pourrez initier le retour à partir du {{date}}.",
+          "ready": "La période de location est terminée. Lorsque vous rendez le produit au propriétaire, appuyez sur le bouton pour initier le retour."
+        }
+      },
+      "return_pending": {
+        "title": "Retour en cours",
+        "body": "Le prestataire doit confirmer avoir reçu le produit en retour."
+      }
+    }
+  },
+  "provider": {
+    "section": "Détails du prestataire",
+    "fullName": "Nom complet",
+    "email": "Email",
+    "address": "Adresse",
+    "proof": {
+      "label": "Justificatif de paiement",
+      "openInNewTab": "Ouvrir dans un nouvel onglet",
+      "pdf": {
+        "zoomIn": "Zoom avant",
+        "zoomOut": "Zoom arrière"
+      }
+    },
+    "status": {
+      "approved": {
+        "title": "Réservation acceptée",
+        "body": "En attente que le locataire confirme le paiement.",
+        "bodyNoCbu": "En attente que le locataire coordonne le paiement avec vous."
+      },
+      "payment_pending": {
+        "title": "Paiement signalé",
+        "body": "Vérifiez le justificatif joint et confirmez si vous acceptez le paiement.",
+        "bodyCash": "Le locataire a marqué la réservation comme payée à l'extérieur (coordonnée sans CBU).",
+        "cash": {
+          "title": "Paiement coordonné à l'extérieur",
+          "body": "Aucun justificatif n'a été téléversé. Ne confirmez l'acceptation que si vous avez réellement reçu le paiement."
+        }
+      },
+      "payment_accepted": {
+        "title": "Paiement confirmé",
+        "body": "Le paiement a été confirmé. Coordonnez avec le/la locataire pour lui remettre le produit."
+      },
+      "return_pending": {
+        "title": "Retour initié",
+        "body": "Le/la locataire a indiqué avoir retourné le produit. Vérifiez la réception et confirmez-la."
+      }
+    }
+  },
+  "booking": {
+    "section": "Détails de la réservation",
+    "from": "Du",
+    "to": "Au"
+  },
+  "price": {
+    "total": "Total"
+  },
+  "selectedPickupSpot": {
+    "label": "Point de retrait choisi"
+  },
+  "payment": {
+    "cbu": {
+      "label": "CBU du prestataire"
+    },
+    "no_cbu": {
+      "contact": "Coordonnez le paiement avec le prestataire par email."
+    },
+    "choose": {
+      "title": "Comment souhaitez-vous payer ?",
+      "cash": "Espèces",
+      "bankTransfer": "Virement bancaire"
+    },
+    "proof": {
+      "label": "Justificatif de paiement",
+      "cta": "Sélectionner un fichier",
+      "hint": "PNG ou JPG • max. 10 Mo",
+      "preview": {
+        "alt": "Aperçu du justificatif"
+      },
+      "sizeError": "Le justificatif ne peut pas dépasser 10 Mo."
+    }
+  },
+  "image": {
+    "remove": {
+      "aria": "Supprimer l'image"
+    }
+  },
+  "copy": {
+    "email": "Copier l'email",
+    "cbu": "Copier le CBU"
+  },
+  "action": {
+    "info": "Si vous acceptez, coordonnez la livraison avec le locataire par email. Si vous refusez, il sera notifié automatiquement.",
+    "reject": "Refuser",
+    "accept": "Accepter la réservation",
+    "irreversible": "Cette action est irréversible.",
+    "initiatePayment": "Confirmer le paiement",
+    "acceptPayment": "Accepter le paiement",
+    "cancel": "Annuler la réservation",
+    "cancelPayment": "Annuler le paiement",
+    "initiateReturn": "Initier le retour",
+    "confirmReturn": "Confirmer le retour",
+    "markPaidExternal": "J'ai payé"
+  },
+  "confirm": {
+    "title": "Confirmer la réponse ?",
+    "cancelLabel": "Annuler",
+    "understand": "Compris",
+    "accept": {
+      "message": "Confirmez-vous vouloir accepter la réservation ? Le locataire recevra un email de confirmation. Vous devrez ensuite le contacter pour coordonner la livraison."
+    },
+    "reject": {
+      "message": "Confirmez-vous vouloir refuser la demande ? Le locataire recevra une notification par email et pourra chercher d'autres options."
+    },
+    "cancel": {
+      "message": "Êtes-vous sûr(e) de vouloir annuler cette réservation ?",
+      "cta": "Oui, annuler"
+    },
+    "acceptPayment": {
+      "message": "Confirmez-vous avoir reçu le paiement ?",
+      "cta": "Oui, confirmer le paiement"
+    },
+    "cancelPayment": {
+      "message": "Êtes-vous sûr(e) de vouloir annuler le processus de paiement ?",
+      "cta": "Oui, annuler le paiement"
+    },
+    "initiateReturn": {
+      "message": "Confirmez-vous avoir retourné le produit au prestataire ?",
+      "cta": "Oui, je l'ai retourné"
+    },
+    "confirmReturn": {
+      "message": "Confirmez-vous avoir reçu le produit en retour ?",
+      "cta": "Oui, je l'ai reçu"
+    },
+    "markPaidExternal": {
+      "message": "Ne marquez cette réservation comme payée que si vous avez déjà coordonné le paiement avec le prestataire. Le prestataire en sera informé et devra confirmer.",
+      "cta": "Marquer comme payé"
+    }
+  },
+  "result": {
+    "accepted": {
+      "title": "Réservation acceptée !",
+      "contact": "Le locataire a été notifié. Contactez-le pour coordonner la livraison :"
+    },
+    "rejected": {
+      "title": "Demande refusée",
+      "body": "Le locataire a été notifié par email et peut chercher d'autres options sur la plateforme."
+    }
+  },
+  "status": {
+    "rejected": {
+      "title": "Vous avez refusé cette réservation",
+      "body": "Le locataire a été notifié par email et peut chercher d'autres options sur la plateforme.",
+      "renter": {
+        "title": "Demande refusée",
+        "body": "Le prestataire a refusé votre demande. Vous pouvez rechercher d'autres options sur la plateforme."
+      }
+    },
+    "cancelled": {
+      "title": "Réservation annulée",
+      "body": "Cette réservation a été annulée."
+    },
+    "expired": {
+      "title": "Réservation expirée",
+      "body": "La réservation a expiré car le flux (acceptation, paiement ou confirmation) n'a pas été finalisé avant le début du créneau."
+    },
+    "payment_acceptance_expired": {
+      "provider": {
+        "title": "Vous n'avez pas vérifié le paiement à temps",
+        "body": "Le créneau a commencé sans que vous confirmiez le paiement, la réservation a donc expiré automatiquement."
+      },
+      "renter": {
+        "title": "Le prestataire n'a pas vérifié le paiement à temps",
+        "body": "Le créneau a commencé sans que le prestataire confirme votre paiement, la réservation a donc expiré automatiquement."
+      }
+    },
+    "returned": {
+      "title": "Retour confirmé"
+    },
+    "returnLate": {
+      "title": "Retour tardif"
+    }
+  },
+  "carousel": {
+    "close": "Fermer",
+    "prev": "Précédent",
+    "next": "Suivant",
+    "expandedAlt": "Photo d'avis agrandie"
+  },
+  "review": {
+    "cta": "Évaluez le produit",
+    "photoAlt": "Photo de l'avis",
+    "footer": {
+      "eyebrow": "Avis",
+      "title": "Avis sur cette réservation",
+      "empty": {
+        "provider": {
+          "pending": "À la fin de la réservation, l'avis du locataire apparaîtra ici.",
+          "open": "Le locataire n'a pas encore laissé d'avis pour cette réservation.",
+          "closed": "Comme cette réservation n'a pas abouti, il n'y aura pas d'avis du locataire."
+        },
+        "renter": {
+          "pending": "À la fin de la réservation, vous pourrez laisser votre avis ici.",
+          "open": "Vous n'avez pas encore laissé votre avis. Dites-nous comment ça s'est passé.",
+          "closed": "Comme cette réservation n'a pas abouti, vous ne pourrez pas laisser d'avis."
+        }
+      },
+      "cta": "Laisser un avis",
+      "rating": {
+        "aria": "{{score}} sur 5"
+      }
+    },
+    "reply": {
+      "label": "Réponse du propriétaire",
+      "posted": "Répondu le {{date}}",
+      "form": {
+        "label": "Répondre à cet avis"
+      },
+      "placeholder": "Rédigez votre réponse — elle apparaîtra publiquement à côté de l'avis du client...",
+      "button": "Répondre",
+      "sent": {
+        "title": "Réponse publiée"
+      }
+    }
+  },
+  "finalized": {
+    "eyebrow": "Réservation terminée",
+    "title": "Comment s'est passée votre expérience avec {{name}} ?",
+    "body": "Votre avis aide les autres utilisateurs à décider et permet à {{name}} de continuer à s'améliorer.",
+    "cta": "Laisser votre avis"
+  },
+  "progress": {
+    "step1": "Demande",
+    "step2": "Acceptée",
+    "step3": "Paiement",
+    "step4": "En location",
+    "step5": "Retour",
+    "step6": "Terminée"
+  },
+  "step": {
+    "select": {
+      "aria": "Historique de la réservation"
+    }
+  },
+  "step5": {
+    "panel": {
+      "returned": "Retour terminé et confirmé.",
+      "return_late": "La date limite de retour est passée sans confirmation."
+    }
+  },
+  "error": {
+    "invalidState": "Cette action n'est plus disponible pour le statut actuel de la réservation."
+  },
+  "loading": "Chargement…",
+  "confirmClose": "Fermer",
+  "currency": {
+    "symbol": {
+      "usd": "US$",
+      "ars": "AR$",
+      "eur": "EUR€"
+    }
+  }
+}

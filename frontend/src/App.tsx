@@ -28,6 +28,10 @@ import { ProductPausesPage } from './routes/products/ProductPausesPage'
 import { FavoritesPage } from './routes/favorites/FavoritesPage'
 import { HistoryPage } from './routes/history/HistoryPage'
 import { RequestLocationPage } from './routes/locations/RequestLocationPage'
+import { RentsDashboardPage } from './routes/dashboard/RentsDashboardPage'
+import { ReceivedDashboardPage } from './routes/dashboard/ReceivedDashboardPage'
+import { RentManagePage } from './routes/rents/RentManagePage'
+import { RentReviewPage } from './routes/rents/RentReviewPage'
 
 function App() {
   return (
@@ -56,6 +60,10 @@ function App() {
               <Route path="/products/:id/replicate" element={<ReplicateProductPage />} />
               <Route path="/products/:id/statistics" element={<ProductStatisticsPage />} />
               <Route path="/products/:id/pauses" element={<ProductPausesPage />} />
+              <Route path="/dashboard/rents" element={<RentsDashboardPage />} />
+              <Route path="/dashboard/received" element={<ReceivedDashboardPage />} />
+              <Route path="/rents/:rentId" element={<RentManagePage />} />
+              <Route path="/rents/:rentId/review" element={<RentReviewPage />} />
               <Route path="/favorites" element={<FavoritesPage />} />
               <Route path="/history" element={<HistoryPage />} />
               <Route path="/locations/request" element={<RequestLocationPage />} />

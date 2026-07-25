@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useId } from 'react';
 import { cx } from '../lib/cx';
 
@@ -13,7 +14,8 @@ export interface FeedbackModalProps {
   /** Tints the icon circle and glyph; default success. */
   iconTone?: FeedbackModalIconTone;
   title: string;
-  body: string;
+  /** Plain string in most callers; accepts ReactNode so a caller can embed e.g. a copy-chip (same precedent as `ConfirmModal.body`). */
+  body: ReactNode;
   /** Label of the single dismiss button. */
   ctaText: string;
   /** When true the corner X is hidden — the user must acknowledge via the CTA. */
@@ -78,7 +80,9 @@ export function FeedbackModal({
             </div>
 
             <div className="px-4 pt-3 pb-2 text-center">
-              <p className="feedback-modal__body mb-0">{body}</p>
+              {/* `<div>`, not `<p>`: `body` now accepts ReactNode (a caller may embed block-level
+                  content, e.g. a copy-chip `<div>` under the message — invalid nested inside a `<p>`). */}
+              <div className="feedback-modal__body mb-0">{body}</div>
             </div>
 
             <div className="d-flex justify-content-center px-4 pb-4 pt-2">

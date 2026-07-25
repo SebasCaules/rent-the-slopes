@@ -1,0 +1,47 @@
+{
+  "title": "How was your experience?",
+  "subtitle": "Tell us how your rental went",
+  "eyebrow": "Your feedback matters",
+  "recipient": "To",
+  "rating": {
+    "label": "Rating",
+    "prompt": "Hover to pick how many stars it deserves",
+    "1": "Terrible",
+    "2": "Bad",
+    "3": "OK",
+    "4": "Good",
+    "5": "Excellent"
+  },
+  "comment": {
+    "label": "Your experience",
+    "placeholder": "Tell us what you liked, what you didn't, and what you'd tell other users about to book the same thing..."
+  },
+  "photos": {
+    "label": "Photos (optional)",
+    "hint": "Show the real condition of the item. Up to {{max}} photos.",
+    "drag": "Drag images here or",
+    "browse": "browse",
+    "formats": "PNG, JPG up to 10MB",
+    "summary": "You haven't selected any photos yet."
+  },
+  "submit": "Send review",
+  "submitting": "Sending…",
+  "back": "Back",
+  "sent": {
+    "title": "Review posted!"
+  },
+  "loading": "Loading…",
+  "loadError": "We couldn't load the rental.",
+  "genericError": "We couldn't submit your review. Please try again.",
+  "conflictError": "You already submitted a review for this rental.",
+  "validation": {
+    "ratingRequired": "Choose a rating from 1 to 5 stars.",
+    "commentTooLong": "The comment can't exceed {{max}} characters.",
+    "photoSize": "Each photo can't exceed {{max}} MB.",
+    "maxPhotos": "You can upload up to {{max}} images.",
+    "photoType": "Only PNG or JPG images are accepted."
+  },
+  "image": {
+    "remove": "Remove image"
+  }
+}

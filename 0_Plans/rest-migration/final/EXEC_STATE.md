@@ -139,11 +139,11 @@
 | S-F1.11 — /favorites | DONE | ec87d218 | verificación adversarial VERDE (13/13); CHECK-mock cumplido; muro onboarding en /publish (carry-over F2 cerrado) |
 | S-F1.12 — /history | DONE | ec87d218 | verificación adversarial VERDE (13/13); CHECK-mock cumplido; muro onboarding en /publish (carry-over F2 cerrado) |
 | S-F1.13 — /locations/request | DONE | ec87d218 | verificación adversarial VERDE (13/13); CHECK-mock cumplido; muro onboarding en /publish (carry-over F2 cerrado) |
-| S-F2.0 — Componentes compartidos de Ola 2: RentTabs, RentCard, DashboardRowGroup | TODO | — | Parte IV — SPA Ola 2 |
-| S-F2.1 — /dashboard/rents (rol renter) | TODO | — | Parte IV — SPA Ola 2 |
-| S-F2.2 — /dashboard/received (rol provider) | TODO | — | Parte IV — SPA Ola 2 |
-| S-F2.3 — /rents/:rentId (gestión de reserva) | TODO | — | Parte IV — SPA Ola 2 |
-| S-F2.4 — /rents/:rentId/review | TODO | — | Parte IV — SPA Ola 2 |
+| S-F2.0 — Componentes compartidos de Ola 2: RentTabs, RentCard, DashboardRowGroup | DONE | (commit F4) | RentTabs/RentCard/RentStatusBadge exhaustivo (D-g)/DashboardRowGroup/ReservationModal/ExpandableText/ReviewCard + lib rentDashboard |
+| S-F2.1 — /dashboard/rents (rol renter) | DONE | (commit F4) | VERDE; findings menores → plan S-11..S-15 |
+| S-F2.2 — /dashboard/received (rol provider) | DONE | (commit F4) | VERDE tras integración de ruta (orquestador); fork de UI → plan S-10 |
+| S-F2.3 — /rents/:rentId (gestión de reserva) | DONE | (commit F4) | VERDE (recovery tras 529: build parcial auditado y completado); PAYMENT_ACCEPTED verificado, ramas RETURNED/RETURN_LATE presentes |
+| S-F2.4 — /rents/:rentId/review | DONE | (commit F4) | VERDE; elegibilidad derivada del RentDto (N0-6) |
 | S-F3.0 — Componentes compartidos de Ola 3: AdminReportItem, ReportsSubTabs, filtros difer | TODO | — | Parte IV — SPA Ola 3 |
 | S-F3.1 — /admin/products | TODO | — | Parte IV — SPA Ola 3 |
 | S-F3.2 — /admin/reports | TODO | — | Parte IV — SPA Ola 3 |

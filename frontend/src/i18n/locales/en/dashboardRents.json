@@ -1,0 +1,39 @@
+{
+  "title": "My rentals",
+  "subtitle": "Track the rentals you requested and filter them by stage.",
+  "sidebar": {
+    "title": "Rental status"
+  },
+  "tabs": {
+    "activas": "Active",
+    "finalizadas": "Completed",
+    "caducadas": "Expired",
+    "rechazadas": "Rejected"
+  },
+  "rows": {
+    "pending": "Awaiting approval",
+    "approved": "Complete payment",
+    "payment-pending": "Payment under review",
+    "return-pending": "Return product",
+    "confirmed": "Confirmed and upcoming",
+    "completed": "Completed",
+    "empty": "No rentals at this stage."
+  },
+  "empty": {
+    "title": "No rentals",
+    "message": "No rentals match the selected filters.",
+    "action": "Browse catalog"
+  },
+  "counter": {
+    "filtered_one": "Showing {{shown}} of {{count}} rental",
+    "filtered_other": "Showing {{shown}} of {{count}} rentals"
+  },
+  "flash": {
+    "stateError": "This action is no longer available for the current rent status."
+  },
+  "currencySymbol": {
+    "usd": "US$",
+    "ars": "AR$",
+    "eur": "EUR€"
+  }
+}

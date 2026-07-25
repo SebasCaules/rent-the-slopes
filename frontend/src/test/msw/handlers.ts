@@ -232,7 +232,15 @@ export const userHandlers = [
   }),
   http.post('*/api/users', async ({ request }) => {
     const contentType = request.headers.get('content-type') ?? '';
-    if (contentType.includes('user-reset') || contentType.includes('user-token-request')) {
+    // MIME real del contrato (`00 §7.7`): 'application/vnd.paw.user.token-request.v1+json'
+    // (con PUNTO entre 'user' y 'token-request'). Se tolera además la forma legacy con
+    // guion ('user-token-request', usada hoy por `api/queries/adminUsers.ts`) y el nombre
+    // viejo 'user-reset' por si algún caller lo sigue mandando.
+    if (
+      contentType.includes('user.token-request') ||
+      contentType.includes('user-token-request') ||
+      contentType.includes('user-reset')
+    ) {
       // Ramas 3/4 — siempre 202, nunca distingue si la cuenta existe (anti-enumeración).
       return new HttpResponse(null, { status: 202 });
     }

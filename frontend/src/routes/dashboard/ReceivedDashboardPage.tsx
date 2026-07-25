@@ -20,17 +20,16 @@
 // Acciones de provider en las cards: SIEMPRE navegan a `/rents/{id}` (`05 §S-F2.2`: "responder →
 // /rents/:id") — el estado-máquina real (aceptar/rechazar/revisar pago/confirmar devolución) es
 // responsabilidad de `RentManagePage` (S-F2.3), nunca una mutación inline desde el dashboard.
+//
+// Layout/wiring compartidos con `RentsDashboardPage` viven en `RentDashboardView` (S-10) — este
+// archivo solo resuelve i18n, arma las tabs/rows y el `renderCard` de este rol.
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { PageHeader } from '../../components/PageHeader';
-import { EmptyState } from '../../components/EmptyState';
-import { Pagination } from '../../components/Pagination';
-import { RentTabs } from '../../components/RentTabs';
+import { RentDashboardView } from '../../components/RentDashboardView';
 import type { RentTab } from '../../components/RentTabs';
 import { RentCard } from '../../components/RentCard';
 import type { RentCardData } from '../../components/RentCard';
-import { DashboardRowGroup } from '../../components/DashboardRowGroup';
 import { useToast } from '../../components/ToastProvider';
 import { useDocumentTitle } from '../useDocumentTitle';
 import { useCatalogLocations } from '../../api/queries/catalog';
@@ -48,8 +47,10 @@ import { CURRENCY_SLUG, RENT_STATUS_SLUG } from '../../lib/domain';
 import type { RentStatus } from '../../lib/domain';
 
 // `rentCard.outcome.*` statuses (`RentCard`'s `outcomeLabels`) — every status except the 4
-// ACTIVE ones, which never show a banner. Same SSOT list (`RENT_STATUS_SLUG`) and the same
-// "array of statuses -> generated key" pattern as `RentsDashboardPage.OUTCOME_STATUSES`, so
+// ACTIVE-category ones (PENDING/APPROVED/PAYMENT_PENDING/RETURN_PENDING), which never show a
+// banner. Same SSOT list (`RENT_STATUS_SLUG`) and the same "array of statuses -> generated key"
+// pattern as `RentsDashboardPage.OUTCOME_STATUSES` (S-12: `RETURN_PENDING` excluded on both — it
+// is an ACTIVE-category status, `RentCard` never reads `outcomeLabels.RETURN_PENDING`), so
 // adding a new terminal `RentStatus` only means adding one line here (not hand-writing a new
 // nine-line object entry) and the `Record<RentStatus, ...>` typing below still forces every
 // status to resolve a key.
@@ -60,7 +61,6 @@ const OUTCOME_STATUSES: RentStatus[] = [
   'REJECTED',
   'CANCELLED',
   'PAYMENT_CANCELLED',
-  'RETURN_PENDING',
   'RETURNED',
   'RETURN_LATE',
 ];
@@ -108,7 +108,6 @@ function toRow(rent: ReceivedRentDto, locations: CatalogLocationOption[], t: (ke
 export function ReceivedDashboardPage() {
   useDocumentTitle('dashboardReceived.title');
   const { t } = useTranslation('dashboardReceived');
-  const { t: tCommon } = useTranslation('common');
   const { t: tProductCard } = useTranslation('productCard');
   const { show: showToast } = useToast();
   const navigate = useNavigate();
@@ -162,6 +161,14 @@ export function ReceivedDashboardPage() {
     next.set('filter', slug);
     next.set('receivedPage', '1');
     setSearchParams(next);
+  }
+
+  /** Real per-tab href (S-14): same query string a click would produce, so right-click/middle-click/copy work. */
+  function tabHref(slug: string): string {
+    const next = new URLSearchParams(searchParams);
+    next.set('filter', slug);
+    next.set('receivedPage', '1');
+    return `${location.pathname}?${next.toString()}`;
   }
 
   function handleNavigatePage(url: string): void {
@@ -224,73 +231,32 @@ export function ReceivedDashboardPage() {
   }
 
   return (
-    <section className="section-secondary">
-      <div className="container">
-        <PageHeader title={t('title')} subtitle={t('subtitle')} countText={countText} />
-
-        <div className="row g-4 align-items-start">
-          <div className="col-12 col-lg-3">
-            <RentTabs tabs={tabList} selectedTab={filter} onSelect={handleFilterSelect} title={t('sidebarTitle')} />
-          </div>
-
-          <div className="col-12 col-lg-9 dashboard-results">
-            {!isLoading && !hasAnyRents ? (
-              <EmptyState
-                icon="bi-inbox"
-                title={t('empty.title')}
-                description={t('empty.message')}
-                ctaText={t('empty.cta')}
-                ctaTo="/publish"
-              />
-            ) : isGrouped ? (
-              <>
-                <div className="dashboard-rows">
-                  {groupedRows.map((row) => (
-                    <DashboardRowGroup
-                      key={row.slug}
-                      title={t(`row.${row.slug}`)}
-                      count={row.items.length}
-                      emptyText={t('row.empty')}
-                    >
-                      {row.items.map((item) => renderCard(item))}
-                    </DashboardRowGroup>
-                  ))}
-                </div>
-
-                {isFinalizadas && data ? (
-                  <Pagination
-                    links={data.links}
-                    totalCount={data.totalCount}
-                    currentPage={contentPage}
-                    onNavigate={handleNavigatePage}
-                    navAriaLabel={tCommon('pagination.nav.aria')}
-                    prevAriaLabel={tCommon('pagination.prev.aria')}
-                    nextAriaLabel={tCommon('pagination.next.aria')}
-                  />
-                ) : null}
-              </>
-            ) : !isLoading && content.length === 0 ? (
-              <EmptyState icon="bi-inbox" title={t('empty.title')} description={t('empty.message')} />
-            ) : (
-              <>
-                <div className="row">{rows.map((row) => renderCard(row))}</div>
-
-                {data ? (
-                  <Pagination
-                    links={data.links}
-                    totalCount={data.totalCount}
-                    currentPage={contentPage}
-                    onNavigate={handleNavigatePage}
-                    navAriaLabel={tCommon('pagination.nav.aria')}
-                    prevAriaLabel={tCommon('pagination.prev.aria')}
-                    nextAriaLabel={tCommon('pagination.next.aria')}
-                  />
-                ) : null}
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-    </section>
+    <RentDashboardView
+      title={t('title')}
+      subtitle={t('subtitle')}
+      countText={countText}
+      tabs={tabList}
+      selectedTab={filter}
+      onSelectTab={handleFilterSelect}
+      tabHref={tabHref}
+      sidebarTitle={t('sidebarTitle')}
+      isEmptyDashboard={!isLoading && !hasAnyRents}
+      emptyDashboard={{ title: t('empty.title'), message: t('empty.message') }}
+      emptyDashboardCtaText={t('empty.cta')}
+      emptyDashboardCtaTo="/publish"
+      emptyTab={{ title: t('empty.title'), message: t('empty.message') }}
+      isGrouped={isGrouped}
+      rows={groupedRows}
+      rowTitle={(slug) => t(`row.${slug}`)}
+      rowEmptyText={t('row.empty')}
+      showGroupedPagination={isFinalizadas && data != null}
+      content={rows}
+      isContentEmpty={!isLoading && content.length === 0}
+      renderCard={renderCard}
+      links={data?.links}
+      totalCount={data?.totalCount}
+      currentPage={contentPage}
+      onNavigatePage={handleNavigatePage}
+    />
   );
 }

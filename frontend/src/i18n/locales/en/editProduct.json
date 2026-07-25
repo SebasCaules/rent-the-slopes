@@ -80,6 +80,7 @@
   "formatsText": "PNG, JPG up to 10MB",
   "dragToReorderLabel": "Drag to reorder",
   "removeImageLabel": "Remove image",
+  "imagesSummary": "You haven't selected any images yet.",
   "enum": {
     "category": {
       "jacket": "Jacket",

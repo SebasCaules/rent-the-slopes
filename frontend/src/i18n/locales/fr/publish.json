@@ -16,6 +16,7 @@
       "drag": "Glissez des images ici ou",
       "browse": "parcourir",
       "formats": "PNG, JPG jusqu'à 10 Mo",
+      "summary": "Vous n'avez pas encore sélectionné d'images.",
       "max": "Vous pouvez téléverser un maximum de 7 images."
     },
     "details": "Détails du produit",

@@ -132,4 +132,40 @@ describe('client refresh-by-retry (N0-5)', () => {
     expect(productsGetCount).toBe(1);
     expect(authPostCount).toBe(0);
   });
+
+  it('does not loop when the retried request is still 401 (propagates instead of refreshing again)', async () => {
+    let productsGetCount = 0;
+    let authPostCount = 0;
+
+    server.use(
+      // Every request keeps returning 401, even the retried one — the `_retried`
+      // guard on the request config must stop it from refreshing a second time.
+      http.get('*/api/products', () => {
+        productsGetCount += 1;
+        return HttpResponse.json(
+          [{ errorMessage: 'still expired', errorCode: 'TOKEN_EXPIRED' }],
+          { status: 401 },
+        );
+      }),
+      http.post('*/api/auth', () => {
+        authPostCount += 1;
+        return new HttpResponse(null, {
+          status: 200,
+          headers: {
+            'x-access-token': NEW_ACCESS_TOKEN,
+            'x-refresh-token': NEW_REFRESH_TOKEN,
+          },
+        });
+      }),
+    );
+
+    renderProbe();
+
+    await waitFor(() => expect(screen.getByTestId('probe-error')).toBeInTheDocument());
+
+    // (a) initial GET -> 401, (b) refresh, (c) retried GET -> 401 again -> propagates.
+    expect(productsGetCount).toBe(2);
+    // Exactly one refresh attempt — no infinite loop chasing a request that keeps failing.
+    expect(authPostCount).toBe(1);
+  });
 });

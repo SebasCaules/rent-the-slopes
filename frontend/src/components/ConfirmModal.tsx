@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cx } from '../lib/cx';
 
 export type ConfirmModalIconTone = 'success' | 'danger';
@@ -38,6 +39,7 @@ export function ConfirmModal({
   iconTone = 'success',
 }: ConfirmModalProps) {
   const labelId = useId();
+  const { t: tCommon } = useTranslation('common');
 
   if (!open) {
     return null;
@@ -57,7 +59,7 @@ export function ConfirmModal({
             <button
               type="button"
               className="btn-close position-absolute modal-close-corner"
-              aria-label="Cerrar"
+              aria-label={tCommon('common.close')}
               onClick={onClose}
             />
 

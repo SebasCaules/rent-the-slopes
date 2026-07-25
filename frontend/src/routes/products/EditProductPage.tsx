@@ -365,6 +365,7 @@ function EditProductForm({ productId, product, locations, pickupSpotCatalog }: E
                 dragText={t('dragText')}
                 browseText={t('browseText')}
                 formatsText={t('formatsText')}
+                summaryText={t('imagesSummary')}
                 dragToReorderLabel={t('dragToReorderLabel')}
                 removeImageLabel={t('removeImageLabel')}
                 error={imagesError ?? fieldError(serverErrors, 'productImages')}

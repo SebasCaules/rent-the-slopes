@@ -81,6 +81,46 @@ describe('RentTabs', () => {
     expect(onSelect).toHaveBeenCalledWith('active');
   });
 
+  it('S-14 regression: prevents default navigation on a plain left click even when tabHref is a real URL (no full reload)', () => {
+    const onSelect = vi.fn();
+    render(
+      <RentTabs
+        tabs={TABS}
+        selectedTab="pending"
+        tabHref={(slug) => `/rents/provider?filter=${slug}`}
+        onSelect={onSelect}
+      />,
+    );
+
+    const link = screen.getByText('Activas').closest('a')!;
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+    fireEvent(link, event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(onSelect).toHaveBeenCalledWith('active');
+  });
+
+  it('lets a modified click (ctrl/cmd/shift/alt) fall through to the real href instead of preventing default', () => {
+    const onSelect = vi.fn();
+    render(
+      <RentTabs
+        tabs={TABS}
+        selectedTab="pending"
+        tabHref={(slug) => `/rents/provider?filter=${slug}`}
+        onSelect={onSelect}
+      />,
+    );
+
+    const link = screen.getByText('Activas').closest('a')!;
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, metaKey: true });
+    fireEvent(link, event);
+
+    expect(event.defaultPrevented).toBe(false);
+    // The caller's in-page state (`onSelect`) still updates even for a modified click — the new
+    // tab/window opens with the real `href`, unaffected by this.
+    expect(onSelect).toHaveBeenCalledWith('active');
+  });
+
   it('renders the default Spanish sidebar title and lets it be overridden', () => {
     const { rerender } = render(<RentTabs tabs={TABS} selectedTab="pending" />);
     expect(screen.getByText('Estado de las reservas')).toBeInTheDocument();

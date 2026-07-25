@@ -100,6 +100,7 @@
       "label": "Justificatif de paiement",
       "cta": "Sélectionner un fichier",
       "hint": "PNG ou JPG • max. 10 Mo",
+      "noFile": "Vous n'avez pas encore sélectionné d'images.",
       "preview": {
         "alt": "Aperçu du justificatif"
       },

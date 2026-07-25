@@ -80,6 +80,7 @@
   "formatsText": "PNG, JPG hasta 10MB",
   "dragToReorderLabel": "Arrastrar para reordenar",
   "removeImageLabel": "Eliminar imagen",
+  "imagesSummary": "No seleccionaste imágenes todavía.",
   "enum": {
     "category": {
       "jacket": "Campera",

@@ -155,14 +155,14 @@
 | S-F3.8 — /my-listings/reports | DONE | (commit F5) | VERDE (10/10); CHECK-mock cumplido |
 | S-F3.9 — /my-listings/products/:productId/reports | DONE | (commit F5) | VERDE (10/10); CHECK-mock cumplido |
 | S-F3.10 — /my-listings/reports/:reportId | DONE | (commit F5) | VERDE (10/10); CHECK-mock cumplido |
-| S-G.1 — Generar bundles es.json/en.json/fr.json desde messages*.properties | TODO | — | Parte IV — Transversales |
-| S-G.2 — Wiring react-i18next + <html lang> + Accept-Language | TODO | — | Parte IV — Transversales |
-| S-G.3 — Barrido final de textos hardcodeados | TODO | — | Parte IV — Transversales |
-| S-H.1 — Cache no condicional + file-revving para /assets/* | TODO | — | Parte IV — Transversales |
-| S-H.2 — ETag para /api/images/{id} | TODO | — | Parte IV — Transversales |
-| S-I.1 — Tests transversales restantes (parser Link, interceptor 401→refresh, mapeo Error | TODO | — | Parte IV — Transversales |
-| S-I.2 — Corrida completa verde (frontend + backend) | TODO | — | Parte IV — Transversales |
-| FIN.1 — Purga MVC/JSP + WAR final + checklist de defensa | TODO | — | Parte IV — Transversales |
+| S-G.1 — Generar bundles es.json/en.json/fr.json desde messages*.properties | DONE | (commit F6) | paridad ×3 verificada con scripts/check-i18n.mjs (0 gaps); claves reales por namespace (N0-9); alineaciones S-04/05/06/13 cerradas |
+| S-G.2 — Wiring react-i18next + <html lang> + Accept-Language | DONE | (commit F6) | hecho en F2 (N0-9): react-i18next + Accept-Language en interceptor + <html lang> en setLanguage |
+| S-G.3 — Barrido final de textos hardcodeados | DONE | (commit F6) | sweep exhaustivo: 4 hits reales arreglados ×3 locales; resto limpio |
+| S-H.1 — Cache no condicional + file-revving para /assets/* | DONE | (commit F6) | lado frontend completo: hash de contenido + code-splitting en 7 chunks (S-08); headers Cache-Control del WAR = pendiente backend (web.xml no se toca hasta B0, N0-1) |
+| S-H.2 — ETag para /api/images/{id} | BLOCKED | (commit F6) | ETag de /api/images = backend puro (B3.0.6) |
+| S-I.1 — Tests transversales restantes (parser Link, interceptor 401→refresh, mapeo Error | DONE | (commit F6) | los 3 transversales verificados/completados (Link parser, 401→refresh→retry/403, ErrorDto→fields) |
+| S-I.2 — Corrida completa verde (frontend + backend) | DONE | (commit F6) | gate verde: frontend 993/993 (119 files) + backend mvn test BUILD SUCCESS + build 7 chunks. Corrida "real" E2E contra API = pendiente backend |
+| FIN.1 — Purga MVC/JSP + WAR final + checklist de defensa | BLOCKED | (commit F6) | precondición: backend B0-B3 completo (manifiesto de purga listo en plan_migracion-repo-github.md F-F) |
 
 ## Registro de decisiones N0 tomadas en ejecución
 

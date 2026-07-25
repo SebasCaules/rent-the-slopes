@@ -5,9 +5,8 @@
 // `role=renter` ya acota a `loggedUser.id` server-side; no hay ownership adicional que
 // chequear acá (`04 §1`).
 //
-// Estado-en-URL: `filter` (cambiar de tab resetea `page` a 1, mismo query param `page` que
-// esta pantalla es la única dueña de él — no hay otra paginación en esta vista) + `page`
-// (cambiar de página conserva `filter`).
+// Estado-en-URL: `filter` (cambiar de tab resetea `page` a 1) + `page` (cambiar de página
+// conserva `filter`).
 //
 // Agrupamiento (`04 §1` "Paridad no obvia"): Activas/Finalizadas se agrupan client-side con
 // `lib/rentDashboard.ts` (`groupActiveRents`/`groupFinishedRents`) a partir de
@@ -26,17 +25,16 @@
 // rechazada (`?rentStateError=true`), se muestra como toast global (mismo mecanismo que
 // `rts-flash` en `rents-list.jsp:40`, pero vía `ToastProvider` en vez de un `<span class="d-none">`)
 // y se limpia el query param para que un refresh no lo repita.
+//
+// Layout/wiring compartidos con `ReceivedDashboardPage` viven en `RentDashboardView` (S-10) —
+// este archivo solo resuelve i18n, arma las tabs/rows y el `renderCard` de este rol.
 import { useEffect, useMemo, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { PageHeader } from '../../components/PageHeader';
-import { EmptyState } from '../../components/EmptyState';
-import { Pagination } from '../../components/Pagination';
-import { RentTabs } from '../../components/RentTabs';
+import { RentDashboardView } from '../../components/RentDashboardView';
 import type { RentTab } from '../../components/RentTabs';
 import { RentCard } from '../../components/RentCard';
 import type { RentCardData } from '../../components/RentCard';
-import { DashboardRowGroup } from '../../components/DashboardRowGroup';
 import { useToast } from '../../components/ToastProvider';
 import { useDocumentTitle } from '../useDocumentTitle';
 import {
@@ -55,7 +53,12 @@ import type { RentStatus } from '../../lib/domain';
 const GROUPED_FILTERS = new Set<RentDashboardFilter>(['activas', 'finalizadas']);
 const PAGINATED_GROUPED_FILTERS = new Set<RentDashboardFilter>(['finalizadas']);
 
-/** `rentCard.outcome.*` statuses (`RentCard`'s `outcomeLabels`) — every status except the 4 ACTIVE ones, which never show a banner. */
+/**
+ * `rentCard.outcome.*` statuses (`RentCard`'s `outcomeLabels`) — every status except the 4
+ * ACTIVE-category ones (PENDING/APPROVED/PAYMENT_PENDING/RETURN_PENDING), which never show a
+ * banner (S-12 fix: `RETURN_PENDING` used to be listed here too, contradicting this exact
+ * comment — dead computation, since `RentCard` never reads `outcomeLabels.RETURN_PENDING`).
+ */
 const OUTCOME_STATUSES: RentStatus[] = [
   'PAYMENT_ACCEPTED',
   'EXPIRED',
@@ -63,7 +66,6 @@ const OUTCOME_STATUSES: RentStatus[] = [
   'REJECTED',
   'CANCELLED',
   'PAYMENT_CANCELLED',
-  'RETURN_PENDING',
   'RETURNED',
   'RETURN_LATE',
 ];
@@ -85,10 +87,10 @@ function locationLabel(rawLocation: string, locations: CatalogLocationOption[]):
 export function RentsDashboardPage() {
   useDocumentTitle('dashboardRents.title');
   const { t } = useTranslation('dashboardRents');
-  const { t: tCommon } = useTranslation('common');
   const { t: tRentCard } = useTranslation('rentCard');
   const { t: tProductCard } = useTranslation('productCard');
   const { show: showToast } = useToast();
+  const location = useLocation();
 
   const [searchParams, setSearchParams] = useSearchParams();
   const filter = rentDashboardFilterFromSlugOrDefault(searchParams.get('filter'));
@@ -121,6 +123,14 @@ export function RentsDashboardPage() {
     next.set('filter', slug);
     next.set('page', '1');
     setSearchParams(next);
+  }
+
+  /** Real per-tab href (S-14): same query string a click would produce, so right-click/middle-click/copy work. */
+  function tabHref(slug: string): string {
+    const next = new URLSearchParams(searchParams);
+    next.set('filter', slug);
+    next.set('page', '1');
+    return `${location.pathname}?${next.toString()}`;
   }
 
   function handleNavigatePage(url: string): void {
@@ -217,78 +227,32 @@ export function RentsDashboardPage() {
   const showGroupedPagination = data != null && PAGINATED_GROUPED_FILTERS.has(filter);
 
   return (
-    <section className="section-secondary">
-      <div className="container">
-        <PageHeader title={t('title')} subtitle={t('subtitle')} countText={countText} />
-
-        <div className="row g-4 align-items-start">
-          <div className="col-12 col-lg-3">
-            <RentTabs
-              tabs={tabs}
-              selectedTab={filter}
-              onSelect={handleSelectTab}
-              title={t('sidebar.title')}
-            />
-          </div>
-
-          <div className="col-12 col-lg-9 dashboard-results">
-            {isEmptyDashboard ? (
-              <EmptyState
-                icon="bi-inbox"
-                title={t('empty.title')}
-                description={t('empty.message')}
-                ctaText={t('empty.action')}
-                ctaTo="/products"
-              />
-            ) : isGrouped ? (
-              <>
-                <div className="dashboard-rows">
-                  {rows.map((row) => (
-                    <DashboardRowGroup
-                      key={row.slug}
-                      title={t(`rows.${row.slug}`)}
-                      count={row.items.length}
-                      emptyText={t('rows.empty')}
-                    >
-                      {row.items.map(renderRentCard)}
-                    </DashboardRowGroup>
-                  ))}
-                </div>
-
-                {showGroupedPagination && data ? (
-                  <Pagination
-                    links={data.links}
-                    totalCount={data.totalCount}
-                    currentPage={page}
-                    onNavigate={handleNavigatePage}
-                    navAriaLabel={tCommon('pagination.nav.aria')}
-                    prevAriaLabel={tCommon('pagination.prev.aria')}
-                    nextAriaLabel={tCommon('pagination.next.aria')}
-                  />
-                ) : null}
-              </>
-            ) : !contentLoading && content.length === 0 ? (
-              <EmptyState icon="bi-inbox" title={t('empty.title')} description={t('empty.message')} />
-            ) : (
-              <>
-                <div className="row">{content.map(renderRentCard)}</div>
-
-                {data ? (
-                  <Pagination
-                    links={data.links}
-                    totalCount={data.totalCount}
-                    currentPage={page}
-                    onNavigate={handleNavigatePage}
-                    navAriaLabel={tCommon('pagination.nav.aria')}
-                    prevAriaLabel={tCommon('pagination.prev.aria')}
-                    nextAriaLabel={tCommon('pagination.next.aria')}
-                  />
-                ) : null}
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-    </section>
+    <RentDashboardView
+      title={t('title')}
+      subtitle={t('subtitle')}
+      countText={countText}
+      tabs={tabs}
+      selectedTab={filter}
+      onSelectTab={handleSelectTab}
+      tabHref={tabHref}
+      sidebarTitle={t('sidebar.title')}
+      isEmptyDashboard={isEmptyDashboard}
+      emptyDashboard={{ title: t('empty.title'), message: t('empty.message') }}
+      emptyDashboardCtaText={t('empty.action')}
+      emptyDashboardCtaTo="/products"
+      emptyTab={{ title: t('empty.title'), message: t('empty.message') }}
+      isGrouped={isGrouped}
+      rows={rows}
+      rowTitle={(slug) => t(`rows.${slug}`)}
+      rowEmptyText={t('rows.empty')}
+      showGroupedPagination={showGroupedPagination}
+      content={content}
+      isContentEmpty={!contentLoading && content.length === 0}
+      renderCard={renderRentCard}
+      links={data?.links}
+      totalCount={data?.totalCount}
+      currentPage={page}
+      onNavigatePage={handleNavigatePage}
+    />
   );
 }

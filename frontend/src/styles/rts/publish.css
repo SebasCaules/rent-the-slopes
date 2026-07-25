@@ -318,8 +318,20 @@
   color: var(--prussian-blue);
 }
 
-/* Required-field marker: the "*" appended to a label. --color-danger themes in
-   light + dark; the accompanying .visually-hidden text carries it to screen readers. */
+/* S-01 (`0_Plans/design-sync/plan_hallazgos-app-desde-design-sync.md`): wraps <label> + the
+   required marker so they render on the same line while the marker stays a DOM sibling of the
+   <label>, not a descendant — dom-testing-library's getByLabelText reads the label's raw
+   textContent (it does not honor aria-hidden), so anything nested inside <label> — even
+   aria-hidden — used to get concatenated into the accessible match text. align-items: baseline
+   keeps the "*" sitting on the same text line as the label (TextInput.tsx is the only consumer). */
+.publish-field__label-row {
+  display: flex;
+  align-items: baseline;
+}
+
+/* Required-field marker: the "*" rendered next to a label. --color-danger themes in light +
+   dark. Required state for assistive tech is conveyed via `aria-required` on the control itself
+   (not a screen-reader-only suffix here), so this marker stays `aria-hidden`. */
 .publish-field__required {
   margin-left: 0.15rem;
   color: var(--color-danger);

@@ -294,7 +294,7 @@ describe('RentsDashboardPage', () => {
 
     await screen.findByText('No hay reservas');
     expect(screen.getByText('No encontramos reservas con los filtros seleccionados.')).toBeInTheDocument();
-    const cta = screen.getByRole('link', { name: 'Explorá catálogo' });
+    const cta = screen.getByRole('link', { name: 'Explorar catálogo' });
     expect(cta).toHaveAttribute('href', '/products');
 
     expect(document.querySelector('.dashboard-row')).not.toBeInTheDocument();
@@ -307,7 +307,7 @@ describe('RentsDashboardPage', () => {
 
     await screen.findByText('No hay reservas');
     expect(screen.getByText('No encontramos reservas con los filtros seleccionados.')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Explorá catálogo' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Explorar catálogo' })).not.toBeInTheDocument();
   });
 
   it('shows the rentStateError flash as a toast exactly once and strips the query param from the URL', async () => {

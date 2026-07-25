@@ -14,15 +14,15 @@
 // Admin gating: el bloque de admin del dropdown se muestra solo si el JWT
 // guardado en `tokenStore` trae el claim de rol ADMIN. Decodificación local
 // SIN verificar firma — es UX-only (el backend es la autoridad real y
-// devuelve 403 si el rol no alcanza); mismo patrón que
-// `src/auth/ProtectedRoute.tsx` (duplicado acá en vez de importado porque
-// `ProtectedRoute` no exporta el decoder).
+// devuelve 403 si el rol no alcanza); decoder compartido con
+// `src/auth/ProtectedRoute.tsx` vía `auth/jwt.ts` (S-07).
 //
 // D-a: los defaults de texto en español se mantienen como fallback de prop —
 // las pantallas pasan `t('navbar.*')`, el componente no llama
 // `useTranslation` (mismo patrón que `AuthNavbar`/`PageHeader`/`AdminTabs`).
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { hasRole } from '../auth/jwt';
 import * as tokenStore from '../auth/tokenStore';
 import { cx } from '../lib/cx';
 import { LangToggle } from './LangToggle';
@@ -51,42 +51,8 @@ export interface NavbarCounters {
 
 type NavbarActiveLink = 'home' | 'catalog' | 'publish' | 'profile';
 
-interface DecodedTokenPayload {
-  roles?: string | string[];
-  role?: string | string[];
-}
-
-function base64UrlToBase64(segment: string): string {
-  const base64 = segment.replace(/-/g, '+').replace(/_/g, '/');
-  const paddingLength = (4 - (base64.length % 4)) % 4;
-  return base64 + '='.repeat(paddingLength);
-}
-
-function decodeRolesFromToken(token: string): string[] {
-  const payloadSegment = token.split('.')[1];
-  if (!payloadSegment) {
-    return [];
-  }
-
-  try {
-    const decoded = atob(base64UrlToBase64(payloadSegment));
-    const payload = JSON.parse(decoded) as DecodedTokenPayload;
-    const claim = payload.roles ?? payload.role;
-    if (!claim) {
-      return [];
-    }
-    return Array.isArray(claim) ? claim : [claim];
-  } catch {
-    return [];
-  }
-}
-
 function isAdminToken(token: string | null): boolean {
-  if (!token) {
-    return false;
-  }
-  const roles = decodeRolesFromToken(token);
-  return roles.includes('ADMIN') || roles.includes('ROLE_ADMIN');
+  return token != null && hasRole(token, 'ADMIN');
 }
 
 export interface NavbarProps {

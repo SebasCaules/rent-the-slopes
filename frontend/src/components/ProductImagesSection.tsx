@@ -37,6 +37,8 @@ export interface ProductImagesSectionProps {
   browseText?: string;
   /** Dropzone formats line (default: i18n `form.section.images.formats`). */
   formatsText?: string;
+  /** Dropzone selection-summary line (default: i18n `imageUpload.none`). Screen must pass a translated value — the component has no Spanish fallback. */
+  summaryText?: string;
   /** First-card badge text (default: i18n `publishForm.image.coverBadge`). */
   coverBadgeText?: string;
   /** Drag-handle accessible label (default: i18n `publishForm.image.dragToReorder`). */
@@ -80,6 +82,7 @@ export function ProductImagesSection({
   dragText = 'Arrastrá imágenes aquí o',
   browseText = 'navegá',
   formatsText = 'PNG, JPG hasta 10MB',
+  summaryText,
   coverBadgeText = 'Portada',
   dragToReorderLabel = 'Arrastrar para reordenar',
   removeImageLabel = 'Eliminar imagen',
@@ -99,6 +102,7 @@ export function ProductImagesSection({
         description={formatsText}
         hintText={hintText}
         error={error}
+        summaryText={summaryText}
         onFilesSelected={onFilesSelected}
       />
       {hasPreviews ? (

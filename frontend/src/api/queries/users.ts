@@ -5,6 +5,7 @@
 import axios from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { client } from '../client';
+import { decodeUserId } from '../../auth/jwt';
 import { getAccess } from '../../auth/tokenStore';
 
 export interface UserLinks {
@@ -86,37 +87,17 @@ export function generalError(errors: ApiFieldError[]): string | undefined {
   return errors.find((e) => !e.field)?.errorMessage;
 }
 
-function base64UrlToBase64(segment: string): string {
-  const base64 = segment.replace(/-/g, '+').replace(/_/g, '/');
-  const paddingLength = (4 - (base64.length % 4)) % 4;
-  return base64 + '='.repeat(paddingLength);
-}
-
 /**
  * Decodes the `uid` claim (numeric self id) from the stored access token, WITHOUT
- * verifying the signature — same rationale as `auth/ProtectedRoute.tsx`'s local role
- * decode: the backend re-validates on every request, this is only local UX routing.
+ * verifying the signature — same rationale as `auth/jwt.ts`'s local decode: the
+ * backend re-validates on every request, this is only local UX routing.
  */
 export function getCurrentUserId(): number | null {
   const token = getAccess();
   if (!token) {
     return null;
   }
-  const payloadSegment = token.split('.')[1];
-  if (!payloadSegment) {
-    return null;
-  }
-  try {
-    const decoded = atob(base64UrlToBase64(payloadSegment));
-    const payload = JSON.parse(decoded) as { uid?: number | string };
-    if (payload.uid == null) {
-      return null;
-    }
-    const uid = typeof payload.uid === 'string' ? Number(payload.uid) : payload.uid;
-    return Number.isFinite(uid) ? uid : null;
-  } catch {
-    return null;
-  }
+  return decodeUserId(token);
 }
 
 export function selfUserQueryKey(userId: number | null): readonly unknown[] {

@@ -59,6 +59,7 @@ type ReviewEmptyVariant = 'pending' | 'open' | 'closed';
 export function RentManagePage() {
   const { t } = useTranslation('rentManage');
   const { t: tCommon } = useTranslation('common');
+  const { t: tProductCard } = useTranslation('productCard');
   useDocumentTitle('rentManage.title');
 
   const { rentId: rentIdParam } = useParams<{ rentId: string }>();
@@ -206,7 +207,17 @@ export function RentManagePage() {
               {productCardData ? (
                 <div className="row g-4 mb-4">
                   <div className="col-8 col-md-5 col-lg-4">
-                    <ProductCard product={productCardData} to={`/products/${rent.productId}`} noFavorite />
+                    <ProductCard
+                      product={productCardData}
+                      to={`/products/${rent.productId}`}
+                      noFavorite
+                      prevText={tProductCard('prev')}
+                      nextText={tProductCard('next')}
+                      reviewsNoneText={tProductCard('reviews.none')}
+                      imageAltText={(title) => tProductCard('imageAlt', { title })}
+                      ratingAriaText={(score) => tProductCard('rating.aria', { score })}
+                      reviewsCountText={(count) => tProductCard('reviews.count', { count })}
+                    />
                   </div>
                 </div>
               ) : null}
@@ -346,6 +357,7 @@ export function RentManagePage() {
                   copyEmailText={t('copy.email')}
                   proofCtaText={t('payment.proof.cta')}
                   proofHintText={t('payment.proof.hint')}
+                  proofNoFileText={t('payment.proof.noFile')}
                   proofSizeErrorText={t('payment.proof.sizeError')}
                   previewAltText={t('payment.proof.preview.alt')}
                   removeImageAriaText={t('image.remove.aria')}

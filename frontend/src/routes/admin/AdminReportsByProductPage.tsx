@@ -73,6 +73,7 @@ export function AdminReportsByProductPage() {
   useDocumentTitle('adminReportsByProduct.title');
   const { t } = useTranslation('adminReportsByProduct');
   const { t: tCommon } = useTranslation('common');
+  const { t: tProductCard } = useTranslation('productCard');
   const { show: showToast } = useToast();
 
   const params = useParams<{ productId: string }>();
@@ -388,6 +389,12 @@ export function AdminReportsByProductPage() {
                 }}
                 to={`/products/${product.id}`}
                 noFavorite
+                prevText={tProductCard('prev')}
+                nextText={tProductCard('next')}
+                reviewsNoneText={tProductCard('reviews.none')}
+                imageAltText={(title) => tProductCard('imageAlt', { title })}
+                ratingAriaText={(score) => tProductCard('rating.aria', { score })}
+                reviewsCountText={(count) => tProductCard('reviews.count', { count })}
               />
             </div>
           </aside>

@@ -126,6 +126,7 @@ export function AdminReportDetailPage() {
   useDocumentTitle('adminReportDetail.title');
   const { t } = useTranslation('adminReportDetail');
   const { t: tCommon } = useTranslation('common');
+  const { t: tProductCard } = useTranslation('productCard');
   const params = useParams<{ reportId: string }>();
   const reportId = params.reportId ? Number(params.reportId) : NaN;
 
@@ -641,7 +642,17 @@ export function AdminReportDetailPage() {
 
               {productCardData ? (
                 <div className="admin-report-product-card">
-                  <ProductCard product={productCardData} to={`/products/${report.productId}`} noFavorite />
+                  <ProductCard
+                    product={productCardData}
+                    to={`/products/${report.productId}`}
+                    noFavorite
+                    prevText={tProductCard('prev')}
+                    nextText={tProductCard('next')}
+                    reviewsNoneText={tProductCard('reviews.none')}
+                    imageAltText={(title) => tProductCard('imageAlt', { title })}
+                    ratingAriaText={(score) => tProductCard('rating.aria', { score })}
+                    reviewsCountText={(count) => tProductCard('reviews.count', { count })}
+                  />
                 </div>
               ) : (
                 <p className="admin-report-section__body admin-report-section__body--muted mb-0">

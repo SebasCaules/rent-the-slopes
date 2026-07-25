@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cx } from '../lib/cx';
 
 export type FeedbackModalIconTone = 'success' | 'danger';
@@ -34,6 +35,7 @@ export function FeedbackModal({
   staticBackdrop = false,
 }: FeedbackModalProps) {
   const labelId = useId();
+  const { t: tCommon } = useTranslation('common');
 
   if (!open) {
     return null;
@@ -65,7 +67,7 @@ export function FeedbackModal({
               <button
                 type="button"
                 className="btn-close position-absolute modal-close-corner"
-                aria-label="Cerrar"
+                aria-label={tCommon('common.close')}
                 onClick={onClose}
               />
             )}

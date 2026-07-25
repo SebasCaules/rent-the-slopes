@@ -22,7 +22,7 @@
   "empty": {
     "title": "No hay reservas",
     "message": "No encontramos reservas con los filtros seleccionados.",
-    "action": "Explorá catálogo"
+    "action": "Explorar catálogo"
   },
   "counter": {
     "filtered_one": "Mostrando {{shown}} de {{count}} reserva",

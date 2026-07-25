@@ -16,6 +16,7 @@
       "drag": "Drag images here or",
       "browse": "browse",
       "formats": "PNG, JPG up to 10MB",
+      "summary": "You haven't selected any images yet.",
       "max": "You can upload a maximum of 7 images."
     },
     "details": "Product details",

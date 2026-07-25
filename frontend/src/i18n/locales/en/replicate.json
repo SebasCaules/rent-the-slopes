@@ -24,7 +24,8 @@
       "images": {
         "drag": "Drag images here or",
         "browse": "browse",
-        "formats": "PNG, JPG up to 10MB"
+        "formats": "PNG, JPG up to 10MB",
+        "summary": "You haven't selected any images yet."
       }
     },
     "label": {

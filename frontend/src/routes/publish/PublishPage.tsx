@@ -512,6 +512,7 @@ export function PublishPage() {
               dragText={t('sections.images.drag')}
               browseText={t('sections.images.browse')}
               formatsText={t('sections.images.formats')}
+              summaryText={t('sections.images.summary')}
               coverBadgeText={t('image.coverBadge')}
               dragToReorderLabel={t('image.dragToReorder')}
               removeImageLabel={t('image.remove')}

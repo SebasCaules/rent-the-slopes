@@ -50,6 +50,8 @@ export interface ExistingImageGalleryProps {
   browseText?: string;
   /** Dropzone formats line (default: i18n `form.section.images.formats`). */
   formatsText?: string;
+  /** Dropzone selection-summary line (default: i18n `imageUpload.none`). Screen must pass a translated value — the component has no Spanish fallback. */
+  summaryText?: string;
   /** Drag-handle accessible label (default: i18n `publishForm.image.dragToReorder`). */
   dragToReorderLabel?: string;
   /** Remove-button accessible label (default: i18n `publishForm.image.remove`). */
@@ -95,6 +97,7 @@ export function ExistingImageGallery({
   dragText = 'Arrastrá imágenes aquí o',
   browseText = 'navegá',
   formatsText = 'PNG, JPG hasta 10MB',
+  summaryText,
   dragToReorderLabel = 'Arrastrar para reordenar',
   removeImageLabel = 'Eliminar imagen',
   error,
@@ -112,6 +115,7 @@ export function ExistingImageGallery({
         ctaText={browseText}
         description={formatsText}
         hintText={hintText}
+        summaryText={summaryText}
         onFilesSelected={onFilesSelected}
       />
       {hasPreviews ? (

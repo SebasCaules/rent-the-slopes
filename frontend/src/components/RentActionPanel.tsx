@@ -156,6 +156,8 @@ export interface RentActionPanelProps {
   proofCtaText?: string;
   proofHintText?: string;
   proofSizeErrorText?: string;
+  /** Dropzone selection-summary shown before a proof file is chosen (default fallback in Spanish; screen should pass `t(...)`). */
+  proofNoFileText?: string;
   previewAltText?: string;
   removeImageAriaText?: string;
   actionInitiatePaymentText?: string;
@@ -312,6 +314,7 @@ export function RentActionPanel({
   proofCtaText = 'Seleccioná un archivo',
   proofHintText = 'PNG, JPG o PDF • máx. 10 MB',
   proofSizeErrorText = 'El comprobante no puede superar los 10 MB.',
+  proofNoFileText = 'No seleccionaste imágenes todavía.',
   previewAltText = 'Vista previa del comprobante',
   removeImageAriaText = 'Eliminar imagen',
   actionInitiatePaymentText = 'Confirmar pago',
@@ -765,7 +768,7 @@ export function RentActionPanel({
                 accept="image/png,image/jpeg,application/pdf"
                 ctaNewLine
                 multiple={false}
-                summaryText={proofFile ? proofFile.name : undefined}
+                summaryText={proofFile ? proofFile.name : proofNoFileText}
                 onFilesSelected={handleProofFiles}
               />
               <p id="payment-proof-size-error" className={cx('text-danger small mt-1', !proofSizeError && 'is-hidden')}>

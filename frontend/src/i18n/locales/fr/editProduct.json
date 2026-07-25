@@ -80,6 +80,7 @@
   "formatsText": "PNG, JPG jusqu'à 10 Mo",
   "dragToReorderLabel": "Glisser pour réorganiser",
   "removeImageLabel": "Supprimer l'image",
+  "imagesSummary": "Vous n'avez pas encore sélectionné d'images.",
   "enum": {
     "category": {
       "jacket": "Veste",

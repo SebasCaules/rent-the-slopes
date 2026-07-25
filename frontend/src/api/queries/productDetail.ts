@@ -17,6 +17,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { client } from '../client';
 import { getAccess } from '../../auth/tokenStore';
+import { hasRole } from '../../auth/jwt';
 
 export type ProductStatusName =
   | 'ACTIVE'
@@ -209,34 +210,12 @@ export function useDeleteProduct(productId: number | null) {
   });
 }
 
-function base64UrlToBase64(segment: string): string {
-  const base64 = segment.replace(/-/g, '+').replace(/_/g, '/');
-  const paddingLength = (4 - (base64.length % 4)) % 4;
-  return base64 + '='.repeat(paddingLength);
-}
-
 /**
- * Local (unverified) decode of the `roles` claim — same rationale as
- * `auth/ProtectedRoute.tsx`'s role gate and `api/queries/users.ts#getCurrentUserId`: pure UX
- * (show/hide the admin actions menu), the server re-validates `@PreAuthorize("hasRole('ADMIN')")`
- * on every mutating request regardless of what this returns.
+ * Local (unverified) role check — pure UX (show/hide the admin actions menu); the server
+ * re-validates `@PreAuthorize("hasRole('ADMIN')")` on every mutating request regardless.
+ * Delegates to the single shared decoder in `auth/jwt.ts` (S-07).
  */
 export function isCurrentUserAdmin(): boolean {
   const token = getAccess();
-  if (!token) {
-    return false;
-  }
-  const payloadSegment = token.split('.')[1];
-  if (!payloadSegment) {
-    return false;
-  }
-  try {
-    const decoded = atob(base64UrlToBase64(payloadSegment));
-    const payload = JSON.parse(decoded) as { roles?: string | string[]; role?: string | string[] };
-    const claim = payload.roles ?? payload.role;
-    const roles = claim == null ? [] : Array.isArray(claim) ? claim : [claim];
-    return roles.includes('ADMIN') || roles.includes('ROLE_ADMIN');
-  } catch {
-    return false;
-  }
+  return token != null && hasRole(token, 'ADMIN');
 }

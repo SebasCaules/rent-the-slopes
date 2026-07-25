@@ -96,10 +96,19 @@ describe('TextInput', () => {
     );
   });
 
-  it('renders the required asterisk and screen-reader text when required', () => {
+  it('renders the required asterisk without polluting the label accessible name, and marks the control aria-required', () => {
     render(<TextInput id="email" label="Email" required />);
     expect(screen.getByText('*')).toBeInTheDocument();
-    expect(screen.getByText('(obligatorio)')).toBeInTheDocument();
+    // The label's accessible name must stay exactly "Email" — the asterisk is aria-hidden and
+    // there is no sr-only suffix concatenated into the label anymore (S-01).
+    const input = screen.getByLabelText('Email');
+    expect(input).toHaveAttribute('aria-required', 'true');
+  });
+
+  it('does not add aria-required or the asterisk when required is not set', () => {
+    render(<TextInput id="nickname" label="Apodo" />);
+    expect(screen.queryByText('*')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Apodo')).not.toHaveAttribute('aria-required');
   });
 
   it('renders the error message and adds the error class to the control', () => {

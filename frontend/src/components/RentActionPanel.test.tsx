@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { setLanguage } from '../i18n';
 import { RentActionPanel } from './RentActionPanel';
 
 beforeEach(() => {
+  setLanguage('es');
   // jsdom doesn't implement createObjectURL/revokeObjectURL — same stub as
   // `hooks/useProductImageEditor.test.ts` / `routes/publish/PublishPage.test.tsx`.
   (URL as unknown as { createObjectURL: (f: File) => string }).createObjectURL = vi.fn(

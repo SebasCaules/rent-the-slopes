@@ -422,6 +422,7 @@ function ReplicateProductForm({ sourceId, sourceProduct, locations }: ReplicateP
               dragText={t('form.section.images.drag')}
               browseText={t('form.section.images.browse')}
               formatsText={t('form.section.images.formats')}
+              summaryText={t('form.section.images.summary')}
               coverBadgeText={t('publishForm.image.coverBadge')}
               dragToReorderLabel={t('publishForm.image.dragToReorder')}
               removeImageLabel={t('publishForm.image.remove')}

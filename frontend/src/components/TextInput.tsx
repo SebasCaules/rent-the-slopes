@@ -1,9 +1,24 @@
 // TextInput — port §3 (`ola 0`). Copiado 1:1 desde `.design-sync/rts-react/src/components/TextInput.tsx`.
-// Sin default hardcodeado que deba perderse (D-a): los strings en español (requiredSrLabel,
+// Sin default hardcodeado que deba perderse (D-a): los strings en español (
 // passwordShowLabel/HideLabel, ruleMinLabel/ruleMatchLabel) quedan como fallback de prop — las
 // pantallas pasan `t('...')` (D-a, `_ANEXO-reconciliacion-port.md §2`). Sin props de link (D-b no aplica).
 // El contador de caracteres (maxLength -> chip is-near-limit/is-at-limit) replica char-counter.js tal
 // cual el port ya lo traía — no hizo falta agregarlo.
+//
+// S-01 (`0_Plans/design-sync/plan_hallazgos-app-desde-design-sync.md`): "*(obligatorio)" vivía
+// DENTRO del <label>, así que ambos textos contaban para el "label content" que usa
+// `getByLabelText`/los lectores de pantalla — dando "Título*(obligatorio)" en vez de "Título".
+// dom-testing-library computa ese contenido leyendo `textContent` recursivo del <label> (ver
+// `@testing-library/dom/dist/label-helpers.js:getTextContent`), que NO respeta `aria-hidden`: un
+// <span aria-hidden> anidado adentro del label igual se concatena. La única forma real de que
+// `getByLabelText('Título')` (exacto) vuelva a matchear es sacar el marcador del subárbol del
+// <label> por completo. Fix: el asterisco pasa a ser HERMANO del <label> (mismo `.publish-field__required`
+// de siempre, mismo look) dentro de una fila flex nueva (`.publish-field__label-row`, en
+// `publish.css`) que los mantiene en la misma línea; el estado "requerido" para asistive tech se
+// comunica una sola vez, de forma nativa y no verbosa, con `aria-required` en el control real (ya no
+// hace falta un sufijo sr-only leído dos veces). `requiredSrLabel` se mantiene en la interfaz solo
+// por compatibilidad de tipos con los callers existentes (RegisterPage, ReactivateAccountPage,
+// RequestLocationPage) que todavía lo pasan — ya no se renderiza.
 import { useState } from 'react';
 import type { ChangeEvent, ChangeEventHandler, ReactNode } from 'react';
 import { cx } from '../lib/cx';
@@ -27,7 +42,7 @@ export interface TextInputProps {
   rows?: number;
   /** Renders a `<textarea>` instead of an `<input>`. */
   textarea?: boolean;
-  /** Adds the asterisk plus screen-reader-only "(obligatorio)" text. */
+  /** Adds the visual asterisk (aria-hidden) and `aria-required` on the underlying control. */
   required?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
@@ -45,7 +60,12 @@ export interface TextInputProps {
   maxLength?: number;
   /** Default true when `maxLength` is set; pass false to keep the cap but hide the counter chip. */
   charCount?: boolean;
-  /** SR-only suffix for required fields; default = i18n `form.required.sr`. */
+  /**
+   * @deprecated No longer rendered (S-01): the sr-only suffix used to live inside the `<label>`
+   * and broke its accessible name. Required state is now conveyed via `aria-required` on the
+   * control. Kept optional in the interface only so existing callers that still pass it keep
+   * compiling; passing it is a no-op.
+   */
   requiredSrLabel?: string;
   /** aria-label of the eye toggle while hidden; default = i18n `form.password.show`. */
   passwordShowLabel?: string;
@@ -80,7 +100,6 @@ export function TextInput({
   matchValue,
   maxLength,
   charCount,
-  requiredSrLabel = '(obligatorio)',
   passwordShowLabel = 'Mostrar contraseña',
   passwordHideLabel = 'Ocultar contraseña',
   ruleMinLabel = 'Al menos 8 caracteres',
@@ -142,6 +161,7 @@ export function TextInput({
         maxLength={maxLength}
         placeholder={placeholder}
         disabled={disabled}
+        aria-required={required || undefined}
         value={currentValue}
         onChange={handleChange}
         data-char-input={showCharCount ? 'true' : undefined}
@@ -169,6 +189,7 @@ export function TextInput({
             disabled={disabled}
             maxLength={maxLength}
             autoComplete={autoComplete}
+            aria-required={required || undefined}
             value={currentValue}
             onChange={handleChange}
             onFocus={() => setRulesRevealed(true)}
@@ -210,6 +231,7 @@ export function TextInput({
         min={min}
         maxLength={maxLength}
         autoComplete={autoComplete}
+        aria-required={required || undefined}
         value={currentValue}
         onChange={handleChange}
         data-char-input={withCounter ? 'true' : undefined}
@@ -241,17 +263,16 @@ export function TextInput({
 
   return (
     <div className={cx('publish-field', className)}>
-      <label className="form-label publish-field__label" htmlFor={id}>
-        {label}
+      <div className="publish-field__label-row">
+        <label className="form-label publish-field__label" htmlFor={id}>
+          {label}
+        </label>
         {required && (
-          <>
-            <span className="publish-field__required" aria-hidden="true">
-              *
-            </span>
-            <span className="visually-hidden">{requiredSrLabel}</span>
-          </>
+          <span className="publish-field__required" aria-hidden="true">
+            *
+          </span>
         )}
-      </label>
+      </div>
       {control}
       {error && <p className="publish-field__error">{error}</p>}
     </div>

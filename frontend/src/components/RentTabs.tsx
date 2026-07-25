@@ -9,7 +9,15 @@
 // Sin `<Link>` de React Router: a diferencia de `AdminTabs` (que navega entre rutas /admin/*
 // distintas), acá el cambio de tab es un cambio de query param dentro de la MISMA ruta, así que
 // el caller controla la navegación con `onSelect` (setSearchParams) y `tabHref` es solo para que
-// el link sea inspeccionable/compartible (right-click → abrir en pestaña nueva).
+// el link sea inspeccionable/compartible (right-click → abrir en pestaña nueva, middle-click,
+// copiar). El `onClick` solo intercepta el click izquierdo SIN modificadores (mismo chequeo que
+// `useLinkClickHandler` de react-router-dom): así el `href` real sigue funcionando para
+// middle-click/ctrl+click/cmd+click (el navegador nunca llega a este handler para middle-click —
+// dispara `auxclick`— y para ctrl/cmd/shift+click sí dispara `click` pero acá se deja pasar el
+// default en vez de forzar la navegación SPA). Antes, con `tabHref` seteado, el click izquierdo
+// simple NO se interceptaba (`if (!tabHref) e.preventDefault()`) y el browser hacía un full
+// reload de la misma ruta — bug (`S-14`).
+import type { MouseEvent } from 'react';
 import { cx } from '../lib/cx';
 import { FilterPanel } from './FilterPanel';
 
@@ -54,8 +62,11 @@ export function RentTabs({
                 className={cx('paw-tab', isActive && 'paw-tab--active')}
                 role="tab"
                 aria-selected={isActive}
-                onClick={(e) => {
-                  if (!tabHref) e.preventDefault();
+                onClick={(e: MouseEvent<HTMLAnchorElement>) => {
+                  const isModified = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
+                  if (e.button === 0 && !isModified) {
+                    e.preventDefault();
+                  }
                   onSelect?.(tab.slug);
                 }}
               >

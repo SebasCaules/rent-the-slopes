@@ -11,13 +11,14 @@ import { getCurrentUserId, useSelfUser } from '../api/queries/users'
 
 export function Layout() {
   const { t } = useTranslation('navbar')
+  const { t: tCommon } = useTranslation('common')
   const { isAuthenticated, logout } = useAuth()
   const navigate = useNavigate()
   const userId = isAuthenticated ? getCurrentUserId() : null
   const { data: self } = useSelfUser(userId)
 
   return (
-    <ToastProvider>
+    <ToastProvider closeLabel={tCommon('common.close')}>
       <Navbar
         user={
           isAuthenticated && self

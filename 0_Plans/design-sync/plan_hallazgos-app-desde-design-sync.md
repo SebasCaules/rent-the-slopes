@@ -4,7 +4,11 @@
 > custom tags a React y renderizar cada componente aislado expuso bugs y deuda que en la app JSP
 > pasan desapercibidos (nunca se ve un componente solo, sin el resto de la página alrededor).
 >
-> **Estado:** ninguno aplicado. Este doc es el backlog; cada ítem es independiente.
+> **Estado (actualizado 2026-07-25, pipeline REST/SPA F0-F3):** este doc pasó a ser el **plan dedicado
+> de fixes sugeridos** de todo el pipeline. La tabla de abajo refleja el estado real de A-01..A-10
+> (varios se aplicaron en el branch `rest-migration` vía el paquete CSS `S-B.4b`, commit `70029e40` —
+> ⚠ pendiente cherry-pick a `main`, decisión N0-8 de `../rest-migration/final/EXEC_STATE.md`), y la
+> sección final acumula los fixes sugeridos NUEVOS que van surgiendo de los verificadores del pipeline.
 > **Alcance:** todo esto es sobre `webapp/` (la app real). El port React vive en `.design-sync/` y
 > ya tiene los fixes donde correspondía — se indica cuál sirve de referencia.
 >
@@ -17,18 +21,22 @@
 
 ## Resumen
 
-| # | Hallazgo | Severidad | Superficie | Nuevo? |
+| # | Hallazgo | Severidad | Superficie | Estado (2026-07-25) |
 |---|---|---|---|---|
-| A-01 | `RETURNED` / `RETURN_LATE` muestran "Reserva cancelada" | **Alta** (funcional) | `rent-action-panel.tag` | Nuevo |
-| A-02 | Copyright del footer por debajo de contraste AA | **Media** (a11y) | `footer.css` | Nuevo |
-| A-03 | `filter-checkbox.tag` emite un comentario HTML en cada página | Media (higiene) | `filter-checkbox.tag` | Confirma FX-02 |
-| A-04 | `char-counter.js` declarado y cargado dos veces | Baja | `head.jsp` | Nuevo |
-| A-05 | Colisión de flag global `__pcNavInit` entre dos tags | Baja (latente) | `product-card.tag`, `rent-card.tag` | Confirma §4.3 |
-| A-06 | Manrope declarada pero nunca cargada | Media (visual) | `typography.css` / `head.jsp` | Confirma FX-01 |
-| A-07 | `.text-h1--hero` es CSS muerto y además invisible fuera de una banda de acento | Baja | `typography.css` | Amplía §2.2 |
-| A-08 | `.btn-cyan-soft-custom` es una variante muerta | Baja | `buttons.css` | Confirma §1.7 |
-| A-09 | `buttons.css` redeclara 9 tokens `--btn-*` que ya viven en `colors.css` | Baja | `buttons.css` | Confirma §1.6 |
-| A-10 | `image-carousel.tag` usa ids fijos: no soporta 2 carruseles por página | Baja (latente) | `image-carousel.tag` | Confirma §4.5 |
+| A-01 | `RETURNED` / `RETURN_LATE` muestran "Reserva cancelada" | **Alta** (funcional) | `rent-action-panel.tag` | **JSP: task chip spawneado** (fix en `main`, sesión aparte). Lado SPA: resuelto (RentActionPanel con ramas propias, verificado en F4) |
+| A-02 | Copyright del footer por debajo de contraste AA | **Media** (a11y) | `footer.css` | ✅ Aplicado en `rest-migration` (S-B.4b, `70029e40`) — pendiente cherry-pick a `main` |
+| A-03 | `filter-checkbox.tag` emite un comentario HTML en cada página | Media (higiene) | `filter-checkbox.tag` | Muere con la SPA (triage G-08 §5.a) — sin acción en JSP |
+| A-04 | `char-counter.js` declarado y cargado dos veces | Baja | `head.jsp` | Muere con la SPA — sin acción |
+| A-05 | Colisión de flag global `__pcNavInit` entre dos tags | Baja (latente) | `product-card.tag`, `rent-card.tag` | SPA: estado por instancia verificado (D-h). JSP: latente, sin acción |
+| A-06 | Manrope declarada pero nunca cargada | Media (visual) | `typography.css` / `head.jsp` | SPA: resuelta (D-26, Google Fonts en `index.html`). JSP: se asume el fallback como look actual |
+| A-07 | `.text-h1--hero` es CSS muerto y además invisible fuera de una banda de acento | Baja | `typography.css` | ✅ Borrada en `rest-migration` (S-B.4b) — pendiente cherry-pick |
+| A-08 | `.btn-cyan-soft-custom` es una variante muerta | Baja | `buttons.css` | ✅ Borrada en `rest-migration` (S-B.4b) — pendiente cherry-pick |
+| A-09 | `buttons.css` redeclara 9 tokens `--btn-*` que ya viven en `colors.css` | Baja | `buttons.css` | ✅ Bloque duplicado borrado en `rest-migration` (S-B.4b) — pendiente cherry-pick |
+| A-10 | `image-carousel.tag` usa ids fijos: no soporta 2 carruseles por página | Baja (latente) | `image-carousel.tag` | SPA: resuelto (ImageCarousel con `useId`, test anti-colisión). JSP: latente, sin acción |
+
+> El detalle FX-01..FX-28 (fix-list de `03 §8`) quedó triageado en
+> [`../rest-migration/final/_ANEXO-reconciliacion-port.md` §5](../rest-migration/final/_ANEXO-reconciliacion-port.md):
+> los de CSS compartido se aplicaron en `S-B.4b`; el resto muere con la SPA o ya estaba resuelto en el port.
 
 ---
 
@@ -163,3 +171,26 @@ lo resuelve con estado por instancia).
 2. **A-02**, **A-03** — baratos, uno es a11y y el otro filtra texto a producción.
 3. **A-06** — decisión de producto; conviene resolverla antes de la entrega final / la SPA.
 4. **A-04, A-05, A-07, A-08, A-09, A-10** — higiene; agrupables en un solo PR de limpieza.
+
+---
+
+## Fixes sugeridos del pipeline REST/SPA (acumulativo — F0-F3, 2026-07-25)
+
+> Surgidos de los workers/verificadores adversariales del pipeline (doc `06`). Cada ítem es
+> independiente y NO bloquea la ola que lo reportó (las 22 pantallas cerraron VERDES).
+> Los que dicen "S-G.1"/"S-I" se resuelven naturalmente en esos pasos del runbook (F6).
+
+| # | Fix sugerido | Superficie | Origen | Cuándo |
+|---|---|---|---|---|
+| S-01 | `TextInput` con `required` concatena "*(obligatorio)" DENTRO del `<label>`: rompe `getByLabelText` exacto en tests y es verboso para screen readers. Mover el marcador fuera del text node del label (span aparte + `aria-required`) | `frontend/src/components/TextInput.tsx` | nota del builder S-F0.1 | Antes de F7 |
+| S-02 | Handler default de MSW para `POST /users` token-request chequea el substring `user-token-request` (guion) pero el MIME del contrato es `application/vnd.paw.user.token-request.v1+json` (punto). Alinear el default (los tests actuales usan handlers propios, no los afecta) | `frontend/src/test/msw/handlers.ts` | nota del builder S-F0.1 | S-I (F6) |
+| S-03 | `RegisterPage` asume que tras `201` con `adminInviteToken` hay que loguear client-side con las credenciales; si el `201` devolviera tokens en headers, simplificar. **Confirmar contra backend real** | `frontend/src/routes/auth/RegisterPage.tsx` | finding baja S-F0.2 | CHECK-real Ola 0 |
+| S-04 | Landing usa claves `landing.verifySuccess.*` donde `04 V1 §1` lista `auth.verifySuccess.home.*` — desviación de nomenclatura (funcionalmente verde y consistente ×3 locales). Alinear clave↔contrato al consolidar bundles | `frontend/src/i18n/locales/*/landing.json` + `04` | finding baja S-F1.1 | S-G.1 (F6) |
+| S-05 | `error.backHome` unificado al CTA mayoritario ("Volver al refugio", 4/6 códigos) pero los bundles JSP distinguen `error.<code>.goHome` ("Volver al inicio") para 400/409. Decidir si se preserva la distinción por código | `frontend/src/i18n/locales/*/errors.json` | nota del builder W0 (F2) | S-G.1 (F6) |
+| S-06 | `common.save`/`common.back`/`common.cancel` de la SPA toman valores de claves page-scoped del JSP (`profile.modal.save`, `reviews.form.back`, `confirm.*`) porque no existen claves genéricas. Al consolidar, decidir si se promueven claves genéricas también en los 4 bundles JSP | `frontend/src/i18n/locales/*/common.json` | nota del builder W0 (F2) | S-G.1 (F6) |
+| S-07 | `Navbar` duplica el decoder local de JWT de `ProtectedRoute` (que no lo exporta). Extraer a un único `src/auth/jwt.ts` (decode payload + rol + uid) y reusar en ProtectedRoute/Navbar/`getCurrentUserId` | `frontend/src/components/Navbar.tsx`, `src/auth/ProtectedRoute.tsx`, `src/api/queries/users.ts` | nota del builder V1 (F3) | Antes de F7 |
+| S-08 | Bundle único >500 kB (warning de Vite). Code-splitting por ruta (`React.lazy` en App.tsx) o `manualChunks` — natural en S-H (cache/file-revving) | `frontend/src/App.tsx` / `vite.config.ts` | build F3 | S-H (F6) |
+| S-09 | Comentario CSS con `*/` embebido (`--btn-cyan-*/--btn-blue-*`) rompía el parseo — **ya corregido** (`6127a273`); regla para el futuro: nunca patrones `-*/` dentro de comentarios CSS | `webapp/css/buttons.css` | build F2 | ✅ Hecho |
+
+> **Convención de acá en más:** todo fix sugerido nuevo que salga de F4-F7 se agrega a esta tabla
+> (no queda solo en notas de EXEC_STATE ni en outputs de workflows).

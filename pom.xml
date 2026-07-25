@@ -7,6 +7,7 @@
   <name>paw-webapp2026a</name>
 
   <modules>
+    <module>frontend</module>
     <module>webapp</module>
     <module>services</module>
     <module>service-contracts</module>
@@ -18,6 +19,8 @@
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>21</maven.compiler.release>
+    <frontend-maven-plugin.version>1.15.0</frontend-maven-plugin.version>
+    <frontend.node.version>v20.11.0</frontend.node.version>
     <spring.version>5.3.33</spring.version>
     <org.postgresql.version>42.2.5</org.postgresql.version>
     <junit.version>5.11.0</junit.version>
@@ -301,6 +304,15 @@
         <groupId>ar.edu.itba.paw</groupId>
         <artifactId>models</artifactId>
         <version>${project.version}</version>
+      </dependency>
+
+      <!-- SPA build ordering only (frontend before webapp in the reactor); pom-type dep adds no classpath -->
+      <dependency>
+        <groupId>ar.edu.itba.paw</groupId>
+        <artifactId>frontend</artifactId>
+        <version>${project.version}</version>
+        <scope>provided</scope>
+        <type>pom</type>
       </dependency>
 
       <dependency>

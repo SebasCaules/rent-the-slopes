@@ -1,0 +1,305 @@
+/* === BRAND PALETTE === */
+:root {
+  --alice-blue:    #ebf2fa;
+  --rich-cerulean: #427aa1;
+  --deep-crimson:  #931f1d;
+  --faded-copper:  #937b63;
+  --prussian-blue: #0b132b;
+
+  /* Neutral scale */
+  --slate-50:  #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-300: #cbd5e1;
+  --slate-400: #94a3b8;
+  --slate-500: #64748b;
+  --slate-600: #475569;
+  --slate-900: #0f172a;
+
+  /* Cyan scale */
+  --cyan-50:  #ecfeff;
+  --cyan-400: #22d3ee;
+  --cyan-600: #0891b2;
+  --cyan-700: #0369a1;
+
+  /* Button system */
+  --btn-cyan-50:  #ecfeff;
+  --btn-cyan-100: #cffafe;
+  --btn-cyan-200: #a5f3fc;
+  --btn-cyan-300: #67e8f9;
+  --btn-cyan-400: #22d3ee;
+  --btn-cyan-500: #06b6d4;
+  --btn-cyan-600: #0891b2;
+  --btn-cyan-900: #164e63;
+  --btn-blue-600: #2563eb;
+  --btn-blue-700: #1d4ed8;
+
+  /* Semantic — surface & text */
+  --color-bg:             #f8fafc;
+  --color-surface:        #ffffff;
+  --color-surface-elev:   #ffffff;
+  --color-surface-muted:  #f1f5f9;
+  --color-border:         #e2e8f0;
+  --color-text:           #0b132b;
+  --color-text-muted:     #475569;
+  --color-text-subtle:    #64748b;
+  --color-text-on-accent: #ffffff;
+
+  /* Semantic — accent */
+  --color-accent:         #427aa1;
+  --color-accent-hover:   #0891b2;
+  --color-accent-soft:    #ecfeff;
+  --color-accent-border:  #a5f3fc;
+
+  /* Semantic — status */
+  --color-danger:         #dc2626;
+  --color-danger-hover:   #b91c1c;
+  --color-danger-soft:    #fee2e2;
+  --color-danger-border:  #fca5a5;
+  --color-danger-text:    #b91c1c;
+  --color-success:        #116149;
+  --color-success-soft:   #ecfdf5;
+  --color-success-border: #a7f3d0;
+  --color-success-text:   #065f46;
+  --color-warning:        #7a5a12;
+  --color-warning-soft:   #fef3c7;
+  --color-warning-border: #fcd34d;
+  --color-warning-text:   #78350f;
+  /* "Under review" status — a warm amber/gold, deliberately distinct from the
+     paler warning yellow used by PAUSED so the two never read as the same state. */
+  --color-under-review:      #d97706;
+  --color-under-review-text: #b45309;
+  /* Review/rating stars use the page's primary accent — single source of truth
+     for every star glyph (review cards, summary, input, catalog, product cards). */
+  --color-star:           var(--color-accent);
+
+  /* Copper (cabin warmth) — used by provider role in conversation bubbles */
+  --color-copper:         #b07a4d;
+  --color-copper-soft:    #f3e8dc;
+  --color-copper-text:    #6b4a30;
+  --color-copper-border:  #e0c5a8;
+
+  /* Soft button tokens — danger */
+  --danger-soft-bg:          #fee2e2;
+  --danger-soft-text:        #b91c1c;
+  --danger-soft-border:      #fca5a5;
+  --danger-soft-bg-dark:     #fecaca;
+  --danger-soft-text-dark:   #991b1b;
+  --danger-soft-border-dark: #f87171;
+
+  /* Filled success button tokens — companion to the danger-red 600/700 pair used
+     by .btn-danger-custom. Picked from the same Tailwind palette so the two
+     filled CTAs share visual weight and saturation. */
+  --success-green:      #16a34a;
+  --success-green-dark: #15803d;
+
+  /* Soft button tokens — success */
+  --success-soft-bg:          #ecfdf5;
+  --success-soft-text:        #065f46;
+  --success-soft-border:      #a7f3d0;
+  --success-soft-bg-dark:     #d1fae5;
+  --success-soft-text-dark:   #064e3b;
+  --success-soft-border-dark: #6ee7b7;
+
+  /* Soft button tokens — cyan */
+  --cyan-soft-bg:             #ecfeff;
+  --cyan-soft-text:           #0e7490;
+  --cyan-soft-border:         #a5f3fc;
+  --cyan-soft-bg-dark:        #cffafe;
+  --cyan-soft-text-dark:      #164e63;
+  --cyan-soft-border-dark:    #67e8f9;
+
+  /* Overlays & glass */
+  --color-overlay:        rgba(0, 0, 0, 0.4);
+  --color-overlay-strong: rgba(0, 0, 0, 0.85);
+  --color-glass:          rgba(255, 255, 255, 0.72);
+  --color-glass-opaque:   rgba(255, 255, 255, 0.96);
+
+  /* Footer */
+  --color-footer-bg:      #0f172a;
+  --color-footer-text:    #e2e8f0;
+  --color-footer-title:   #ffffff;
+
+  /* Shadows */
+  --shadow-card:       0 8px 20px rgba(11, 19, 43, 0.08);
+  --shadow-card-hover: 0 14px 28px rgba(11, 19, 43, 0.12);
+  --shadow-modal:      0 20px 40px rgba(0, 0, 0, 0.15);
+
+  /* Onboarding wall — deep alpine "why" panel.
+     Intentionally a DARK surface in both themes so the white panel text always
+     reads; only the gradient stops + glow get a dark override below. The
+     white-overlay tokens are theme-independent (they always sit on the dark
+     panel), so they live here once and the dark block inherits them. */
+  --onboarding-aside-from:        #2b6188;
+  --onboarding-aside-mid:         #163d5c;
+  --onboarding-aside-to:          #0b132b;
+  --onboarding-aside-glow:        rgba(103, 232, 249, 0.34);
+  --onboarding-aside-text:        #ffffff;
+  --onboarding-aside-text-strong: rgba(255, 255, 255, 0.94);
+  --onboarding-aside-text-soft:   rgba(255, 255, 255, 0.86);
+  --onboarding-aside-line:        rgba(255, 255, 255, 0.16);
+  --onboarding-aside-chip-bg:     rgba(255, 255, 255, 0.12);
+  --onboarding-aside-chip-border: rgba(255, 255, 255, 0.24);
+  --onboarding-aside-peak:        rgba(255, 255, 255, 0.08);
+  --onboarding-aside-peak-soft:   rgba(255, 255, 255, 0.05);
+}
+
+/* === Z-INDEX SCALE ===
+   The single documented ladder for the layers that compete app-wide. Values are
+   chosen to interleave with Bootstrap 5's own ladder so our overlays land where
+   intended relative to it:
+     dropdown 1000 · sticky 1020 · fixed/navbar 1030 · modal-backdrop 1050 ·
+     modal 1055 · popover 1070 · tooltip 1080 · toast 1090.
+   Theme-independent, so it lives in one :root and is never overridden in dark.
+   NOTE: local stacking contexts (a card's 0/1/2, a tab's 4/5/6, a carousel
+   arrow's 10) are deliberately NOT on this ladder — they only compete with their
+   own siblings, so they stay as raw integers. Only put a layer here when it
+   competes with other *global* layers. */
+:root {
+  --z-sticky:            20;   /* in-page sticky rows below the navbar (catalog search bar, admin open-dropdown row) */
+  --z-lightbox:        2000;   /* fullscreen image viewer — above the fixed navbar (1030) */
+  --z-calendar:        3000;   /* calendar popover anchored in normal page flow */
+  --z-calendar-floating: 9000; /* calendar popover portaled to <body>, sitting above an open Bootstrap modal (1055) */
+  --z-navbar-menu:     9990;   /* navbar user dropdown + theme-toggle tooltip — above every page layer */
+  --z-toast:           9999;   /* toasts — the absolute top of the stack */
+}
+
+/* === BOOTSTRAP 5 VARIABLE OVERRIDES ===
+   Route Bootstrap's utility classes through our design tokens so utilities
+   like .text-muted, .bg-white, .border follow the active theme automatically. */
+:root {
+  --bs-body-color:      var(--color-text);
+  --bs-body-color-rgb:  11, 19, 43;       /* #0b132b */
+  --bs-dark-rgb:        11, 19, 43;       /* #0b132b */
+  --bs-black-rgb:       11, 19, 43;       /* #0b132b */
+  --bs-secondary-color: var(--color-text-muted);
+  --bs-border-color:    var(--color-border);
+  --bs-body-bg:         var(--color-bg);
+  --bs-body-bg-rgb:     248, 250, 252;    /* #f8fafc */
+  --bs-light-rgb:       241, 245, 249;    /* #f1f5f9 = --color-surface-muted */
+}
+
+/* === DARK MODE — NORDIC NAVY === */
+:root[data-theme="dark"] {
+  /* Neutral scale */
+  --slate-50:  #10161f;
+  --slate-100: #1e2638;
+  --slate-200: #2d3a52;
+  --slate-300: #3a4a66;
+  --slate-400: #8fa1bd;
+  --slate-500: #8fa1bd;
+  --slate-600: #a8b8d1;
+  --slate-900: #e5ecf6;
+
+  /* Cyan scale */
+  --cyan-50:  #1e2a3d;
+  --cyan-400: #8bc9e8;
+  --cyan-600: #6aa9d6;
+
+  /* Button system */
+  --btn-cyan-50:  #1e2a3d;
+  --btn-cyan-100: #243447;
+  --btn-cyan-200: #3a5478;
+  --btn-cyan-300: #4a6a94;
+  --btn-cyan-400: #8bc9e8;
+  --btn-cyan-500: #6aa9d6;
+  --btn-cyan-600: #8bc9e8;
+  --btn-cyan-900: #c8dff0;
+  --btn-blue-600: #8bc9e8;
+  --btn-blue-700: #a8d4ee;
+
+  /* Semantic — surface & text */
+  --color-bg:             #10161f;
+  --color-surface:        #1a2130;
+  --color-surface-elev:   #232c3f;
+  --color-surface-muted:  #1e2638;
+  --color-border:         #2d3a52;
+  --color-text:           #e5ecf6;
+  --color-text-muted:     #a8b8d1;
+  --color-text-subtle:    #8fa1bd;
+  --color-text-on-accent: #ffffff;
+
+  /* Semantic — accent */
+  --color-accent:         #6aa9d6;
+  --color-accent-hover:   #8bc9e8;
+  --color-accent-soft:    #1e2a3d;
+  --color-accent-border:  #3a5478;
+
+  /* Semantic — status */
+  --color-danger:         #f87171;
+  --color-danger-hover:   #fca5a5;
+  --color-danger-soft:    #3a1d1d;
+  --color-danger-border:  #7f1d1d;
+  --color-danger-text:    #fca5a5;
+  --color-success:        #4ade80;
+  --color-success-soft:   #0f2a1f;
+  --color-success-border: #166534;
+  --color-success-text:   #86efac;
+  --color-warning:        #fbbf24;
+  --color-warning-soft:   #2a1e08;
+  --color-warning-border: #78350f;
+  --color-warning-text:   #fcd34d;
+  /* Under review — leans orange in dark mode so it stays distinct from the gold
+     warning/paused yellow on deep navy surfaces. */
+  --color-under-review:      #fb923c;
+  --color-under-review-text: #fdba74;
+  /* Stars follow the dark-mode primary accent (see light block for rationale). */
+  --color-star:           var(--color-accent);
+
+  /* Copper (cabin warmth) — provider role in conversation bubbles */
+  --color-copper:         #d1996a;
+  --color-copper-soft:    #2a1f15;
+  --color-copper-text:    #e9c8a4;
+  --color-copper-border:  #7a5630;
+
+  /* Soft button tokens — danger */
+  --danger-soft-bg:          #3a1d1d;
+  --danger-soft-text:        #fca5a5;
+  --danger-soft-border:      #7f1d1d;
+  --danger-soft-bg-dark:     #4d2020;
+  --danger-soft-text-dark:   #fecaca;
+  --danger-soft-border-dark: #991b1b;
+
+  /* Filled success button — slightly lighter shades in dark mode so the green
+     pops against deep navy surfaces (parity with the dark-mode danger pair). */
+  --success-green:      #22c55e;
+  --success-green-dark: #16a34a;
+
+  /* Soft button tokens — success */
+  --success-soft-bg:          #0f2a1f;
+  --success-soft-text:        #86efac;
+  --success-soft-border:      #166534;
+  --success-soft-bg-dark:     #14532d;
+  --success-soft-text-dark:   #bbf7d0;
+  --success-soft-border-dark: #16a34a;
+
+  /* Overlays & glass */
+  --color-overlay:        rgba(0, 0, 0, 0.65);
+  --color-overlay-strong: rgba(0, 0, 0, 0.92);
+  --color-glass:          rgba(26, 33, 48, 0.72);
+  --color-glass-opaque:   rgba(26, 33, 48, 0.96);
+
+  /* Footer */
+  --color-footer-bg:      #0a0f18;
+  --color-footer-text:    #a8b8d1;
+  --color-footer-title:   #e5ecf6;
+
+  /* Shadows */
+  --shadow-card:       0 8px 20px rgba(0, 0, 0, 0.5);
+  --shadow-card-hover: 0 14px 28px rgba(0, 0, 0, 0.6);
+  --shadow-modal:      0 20px 40px rgba(0, 0, 0, 0.7);
+
+  /* Onboarding aside — deeper, less saturated stops for the navy theme. */
+  --onboarding-aside-from: #21506e;
+  --onboarding-aside-mid:  #12304a;
+  --onboarding-aside-to:   #080d18;
+  --onboarding-aside-glow: rgba(106, 169, 214, 0.30);
+
+  /* Bootstrap overrides — dark surface RGB values */
+  --bs-body-color-rgb: 229, 236, 246;    /* #e5ecf6 = --color-text dark */
+  --bs-dark-rgb:       229, 236, 246;    /* #e5ecf6 */
+  --bs-black-rgb:      229, 236, 246;    /* #e5ecf6 */
+  --bs-white-rgb:      26, 33, 48;       /* #1a2130 = --color-surface dark */
+  --bs-light-rgb:      30, 38, 56;       /* #1e2638 = --color-surface-muted dark */
+  --bs-body-bg-rgb:    16, 22, 31;       /* #10161f = --color-bg dark */
+}

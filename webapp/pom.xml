@@ -58,6 +58,12 @@
 
     <dependency>
       <groupId>ar.edu.itba.paw</groupId>
+      <artifactId>frontend</artifactId>
+      <type>pom</type>
+    </dependency>
+
+    <dependency>
+      <groupId>ar.edu.itba.paw</groupId>
       <artifactId>services</artifactId>
     </dependency>
 
@@ -180,6 +186,11 @@
         <artifactId>maven-war-plugin</artifactId>
         <configuration>
           <packagingExcludes>**/logback-test.xml</packagingExcludes>
+          <webResources>
+            <resource>
+              <directory>../frontend/dist</directory>
+            </resource>
+          </webResources>
         </configuration>
       </plugin>
       <!-- jetty:run for local dev; version and configuration come from the parent pluginManagement -->

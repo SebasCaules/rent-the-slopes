@@ -1907,7 +1907,7 @@ B3.3 Ola 3: reports + locations + admin│     S-D  Auth client-side (dep: B3.0.
 ### B3.2.5 — `RentResource`: `PATCH /rents/{id}` — accept-payment / cancel / cancel-payment / initiate-return / confirm-return
 - **Depende de:** B3.2.4
 - **Toca:** `webapp/.../api/RentResource.java` (editar), `RentPatchDto` (editar)
-- **Qué hacer:** Todas las transiciones restantes de la fila agrupada de `01 §5 Ola 2` comparten el mismo `PATCH /rents/{id} {status: <valor>}`: `accept-payment→ACTIVE` (provider), `cancel`/`cancel-payment`/`initiate-return`/`confirm-return` (participante según el caso — usar `canAccessAsProvider`/`canAccessAsRenter`/`canAccessAsParticipant` según cuál transición, mapeando 1:1 contra qué rol dispara cada acción hoy en `RentRequestController`). El recurso arma un único `if/else` (o un `Map<String, BiFunction<Long,Long,Rent>>`) que despacha al método de `RentService` correspondiente (`acceptPayment`, `cancelRent`, `cancelPayment`, `initiateReturn`, `confirmReturn`) — **no** reimplementa la máquina de estados, cada método de servicio ya valida su propia precondición y lanza `InvalidRentStateException`/`RentPeriodNotEndedException` si corresponde (→ 409, ya mapeado).
+- **Qué hacer:** Todas las transiciones restantes de la fila agrupada de `01 §5 Ola 2` comparten el mismo `PATCH /rents/{id} {status: <valor>}`: `accept-payment→PAYMENT_ACCEPTED` (provider — G-06: el enum real no tiene `ACTIVE`), `cancel`/`cancel-payment`/`initiate-return`/`confirm-return` (participante según el caso — usar `canAccessAsProvider`/`canAccessAsRenter`/`canAccessAsParticipant` según cuál transición, mapeando 1:1 contra qué rol dispara cada acción hoy en `RentRequestController`). El recurso arma un único `if/else` (o un `Map<String, BiFunction<Long,Long,Rent>>`) que despacha al método de `RentService` correspondiente (`acceptPayment`, `cancelRent`, `cancelPayment`, `initiateReturn`, `confirmReturn`) — **no** reimplementa la máquina de estados, cada método de servicio ya valida su propia precondición y lanza `InvalidRentStateException`/`RentPeriodNotEndedException` si corresponde (→ 409, ya mapeado).
 - **Done-test:**
   ```bash
   curl -i -H 'Authorization: Bearer <PROVIDER_ACCESS>' -H 'Content-Type: application/vnd.paw.rent.v1+json' \
@@ -2693,14 +2693,15 @@ Las 3 filas "implícitas pero no escritas" del anexo también quedan explícitas
 ### S-E.4 — Páginas de error client-side (`ErrorPage` parametrizado)
 
 - **Depende de:** S-D.3
-- **Toca:**
-  - `frontend/src/routes/ErrorPage.tsx` (crear)
-  - `frontend/src/routes/ErrorPage.test.tsx` (crear)
-  - `frontend/src/routes/App.tsx` (editar — ruta catch-all de React Router para "ruta cliente no encontrada" apunta a `<ErrorPage code={404} .../>`)
-- **Qué hacer:** un único componente `ErrorPage({ code, headingKey, descKey })` (`04 V2 §9`) reusado para los 6 estados (`400`/`403`/`404`/`409`/`413`/`500`) — estructura idéntica (ícono + heading + descripción + botón "volver al inicio"), solo cambian las 2 claves i18n y el ícono por código. Se monta en dos situaciones distintas, que **no deben confundirse**: (a) React Router no encuentra una ruta cliente definida → `ErrorPage code={404}` vía el catch-all del router (una ruta de **navegación** inexistente, ej. `/esto-no-existe`); (b) una llamada de **datos** (`GET`) responde 404/403/409/413/500 → el componente que hizo el fetch renderiza `ErrorPage` con el código recibido. Ninguno de los dos casos es el catch-all de **servlet** de `S-E.1` (ese sirve `index.html` para que React Router decida — nunca debe llegar un 404 de servlet a esta pantalla).
+- **Toca:** *(parche G-05, 2026-07-25 — acá vive la **única** creación de `ErrorPage`; `S-F0.8` lo reusa, no lo recrea)*
+  - `frontend/src/components/ErrorPage.tsx` (crear — ubicación canónica `components/`, es pieza compartida del catálogo `03 §4`)
+  - `frontend/src/components/ErrorPage.test.tsx` (crear)
+  - `frontend/src/routes/error/RouteNotFound.tsx` (crear — wrapper fino que renderiza `<ErrorPage code={404}/>` para rutas cliente inexistentes)
+  - `frontend/src/routes/App.tsx` (editar — ruta catch-all de React Router para "ruta cliente no encontrada" apunta a `<RouteNotFound/>`)
+- **Qué hacer:** un único componente `ErrorPage({ code, icon?, headingKey?, descKey?, ctaKey? })` — la firma completa de `04 V2 §9`, con defaults por código para `icon`/claves i18n/CTA — reusado para los 6 estados (`400`/`403`/`404`/`409`/`413`/`500`): estructura idéntica (ícono + heading + descripción + botón "volver al inicio"), solo cambian las claves i18n y el ícono por código. Se monta en dos situaciones distintas, que **no deben confundirse**: (a) React Router no encuentra una ruta cliente definida → el catch-all del router monta `RouteNotFound` (el wrapper de `ErrorPage code={404}`; ruta de **navegación** inexistente, ej. `/esto-no-existe`); (b) una llamada de **datos** (`GET`) responde 404/403/409/413/500 → el componente que hizo el fetch renderiza `ErrorPage` directo con el código recibido. Ninguno de los dos casos es el catch-all de **servlet** de `S-E.1` (ese sirve `index.html` para que React Router decida — nunca debe llegar un 404 de servlet a esta pantalla).
 - **Done-test:**
   ```bash
-  cd frontend && npx vitest run src/routes/ErrorPage.test.tsx
+  cd frontend && npx vitest run src/components/ErrorPage.test.tsx
   # → ErrorPage renderiza el heading/desc correctos para cada uno de los 6 códigos (400/403/404/409/413/500)
   ```
 - **Si falla:** si dos códigos distintos renderizan el mismo texto, revisar que las claves i18n pasadas por prop no tengan un valor por default compartido tapando el `code` real.
@@ -2737,6 +2738,8 @@ Las 3 filas "implícitas pero no escritas" del anexo también quedan explícitas
 ## OLA 0 — Auth, perfil, pickup-spot onboarding, error pages, admin/users
 
 ### S-F0.0 — Componentes base de Ola 0: `AuthNavbar`, `ThemeToggle`, `LangToggle`, `TokenInvalidState`, `TextInput`, `FeedbackModal`, `ConfirmModal`, `EmptyState`, `PageHeader`, `Pagination`, `TimeWheel`
+
+> ⚠ **G-01 (2026-07-25):** los componentes de este paso que existan en el port `rts-react` se **adaptan** desde `.design-sync/rts-react/src/components/` aplicando el delta de [`_ANEXO-reconciliacion-port.md`](_ANEXO-reconciliacion-port.md) (§2 delta estándar, §3 inventario por componente) — **no se crean de cero**. Solo los componentes del anexo §4 son creación nueva.
 
 > Este paso adelanta la creación de **todos** los componentes canónicos que reusan 2+ pantallas de Ola 0 (y, de ahí en más, el resto del proyecto). Ninguna pantalla de Ola 0 (S-F0.1…S-F0.9) vuelve a crearlos — los importan. Cualquier paso posterior de Ola 1+ que los necesite también los importa de acá (no hay una segunda "creación" en Ola 1).
 
@@ -2872,8 +2875,8 @@ Las 3 filas "implícitas pero no escritas" del anexo también quedan explícitas
 ### S-F0.8 — Páginas de error (`ErrorPage` + wiring transversal)
 
 - **Depende de:** S-E.CHECK
-- **Toca:** `components/ErrorPage.tsx` (crear), `routes/error/RouteNotFound.tsx` (crear), `api/client.ts` (editar — mapear status→variante)
-- **Qué hacer:** construir según `04 V2 §9`. Un único `ErrorPage` parametrizado por `{code, icon, headingKey, descKey, ctaKey}` (400/403/404/409/413/500 — 6 variantes estructuralmente idénticas). El 409 tiene 2 sub-variantes (genérica / `pickupSpotConflict`) — distinguir por `errorCode: "PICKUP_SPOT_CONFLICT"` del body (`04 §2 D-10`, `01 §4.3`); cualquier otro `errorCode` (o su ausencia) cae en la variante genérica. **No** confundir con el "not found" de rutas del router (`RouteNotFound`, para URLs de la SPA que no matchean ninguna ruta) — `ErrorPage` se dispara únicamente cuando un `GET` de **datos** responde 4xx/5xx real. Wiring: cada hook de TanStack Query que falla con esos status debe poder renderizar `ErrorPage` (vía `error.response.status` del axios error) en el componente consumidor.
+- **Toca:** `components/ErrorPage.tsx` (**reusar de `S-E.4`** — editar solo para la sub-variante 409; parche G-05: la creación única fue en `S-E.4`, igual que `routes/error/RouteNotFound.tsx`), `api/client.ts` (editar — mapear status→variante)
+- **Qué hacer:** `ErrorPage` y `RouteNotFound` **ya existen** (creados en `S-E.4` con la firma completa `{code, icon?, headingKey?, descKey?, ctaKey?}` de `04 V2 §9`) — este paso NO los recrea (regla de la Parte IV: componentes ya creados se reusan por import). Acá va el wiring transversal + la sub-variante del 409. El 409 tiene 2 sub-variantes (genérica / `pickupSpotConflict`) — distinguir por `errorCode: "PICKUP_SPOT_CONFLICT"` del body (`04 §2 D-10`, `01 §4.3`); cualquier otro `errorCode` (o su ausencia) cae en la variante genérica. **No** confundir con el "not found" de rutas del router (`RouteNotFound`, para URLs de la SPA que no matchean ninguna ruta) — `ErrorPage` se dispara únicamente cuando un `GET` de **datos** responde 4xx/5xx real. Wiring: cada hook de TanStack Query que falla con esos status debe poder renderizar `ErrorPage` (vía `error.response.status` del axios error) en el componente consumidor.
 - **Done-test:**
   ```bash
   npm run test -- ErrorPage.test.tsx
@@ -2887,7 +2890,7 @@ Las 3 filas "implícitas pero no escritas" del anexo también quedan explícitas
 ### S-F0.9 — `/admin/users`
 
 - **Depende de:** S-F0.0, B3.0.CHECK
-- **Toca:** `routes/admin/AdminUsersPage.tsx` (crear), `components/RoleBadgeMenu.tsx` (crear), `components/StatusBadgeMenu.tsx` (crear), `components/DeactivateUserModal.tsx` (crear), `components/ManageRoleModal.tsx` (crear), `components/ReactivateUserModal.tsx` (crear), `components/ResetPasswordModal.tsx` (crear), `components/AdminTabs.tsx` (crear), `components/InviteAdminForm.tsx` (crear)
+- **Toca:** `routes/admin/AdminUsersPage.tsx` (crear), `components/RoleBadgeMenu.tsx` (crear), `components/StatusBadgeMenu.tsx` (crear), `components/DeactivateUserModal.tsx` (crear), `components/ManageRoleModal.tsx` (crear), `components/ReactivateUserModal.tsx` (crear), `components/ResetPasswordModal.tsx` (crear), `components/AdminTabs.tsx` (**adaptar del port** — anexo G-01 §3), `components/InviteAdminForm.tsx` (crear)
 - **Qué hacer:** construir según `04 V5 §1`. `AdminTabs`: replica `03 §4.10` (`admin-tabs.tag`) — 5 links con `active` recibido **por prop explícita**, no por comparación de ruta (asimetría real vs. `Navbar`, no "arreglar" acá). `PageHeader`/`Pagination`/`TextInput`/`EmptyState` (ya creados en S-F0.0) se importan sin recrearse. `GET /users?search=&page=` (⚠ el query param es `search`, no `query` como el JSP legacy). Los 4 modales de acción se pueblan con estado local (`userId`/`email` seleccionados), no leyendo `data-*` del DOM. Chips de rol/estado con 3 estados de render (interactivo/locked-disabled/locked-self). **Invitar admin (`InviteAdminForm`, flujo POST-first, `04 §2 D-18`):** submit dispara `POST /users {email, role:"ADMIN"}`; si responde `201`, listo (usuario nuevo creado ya como admin); si responde `409 {errorCode:"USER_EXISTS"}` con el header `X-Rent-Slopes-Resource-Id`, encadenar automáticamente `PATCH /users/{id} {role:"ADMIN"}` usando ese id (promueve al usuario existente) — un solo submit del usuario, dos requests posibles en cadena, sin pedir confirmación intermedia.
 - **Done-test:**
   ```bash
@@ -2904,6 +2907,8 @@ Las 3 filas "implícitas pero no escritas" del anexo también quedan explícitas
 ## OLA 1 — Landing, catálogo, detalle, availability, superficie del provider, favoritos, historial, locations/request
 
 ### S-F1.0 — Componentes compartidos de Ola 1 (chrome + listing + form de producto)
+
+> ⚠ **G-01 (2026-07-25):** los componentes de este paso que existan en el port `rts-react` se **adaptan** desde `.design-sync/rts-react/src/components/` aplicando el delta de [`_ANEXO-reconciliacion-port.md`](_ANEXO-reconciliacion-port.md) (§2 delta estándar, §3 inventario por componente) — **no se crean de cero**. Solo los componentes del anexo §4 son creación nueva.
 
 - **Depende de:** S-F0.CHECK, B3.1.CHECK
 - **Toca:** `components/Navbar.tsx` (crear), `components/Footer.tsx` (crear), `components/ToastProvider.tsx` (crear), `components/ProductCard.tsx` (crear), `components/ProductBasicFields.tsx` (crear), `components/ProductPricingFields.tsx` (crear), `components/SpecialPricesEditor.tsx` (crear), `components/PaymentMethodsFields.tsx` (crear), `components/PickupSpotsFields.tsx` (crear), `components/PriceConflictModal.tsx` (crear), `hooks/useProductImageEditor.ts` (crear)
@@ -3123,6 +3128,8 @@ Las 3 filas "implícitas pero no escritas" del anexo también quedan explícitas
 
 ### S-F2.0 — Componentes compartidos de Ola 2: `RentTabs`, `RentCard`, `DashboardRowGroup`
 
+> ⚠ **G-01 (2026-07-25):** los componentes de este paso que existan en el port `rts-react` se **adaptan** desde `.design-sync/rts-react/src/components/` aplicando el delta de [`_ANEXO-reconciliacion-port.md`](_ANEXO-reconciliacion-port.md) (§2 delta estándar, §3 inventario por componente) — **no se crean de cero**. Solo los componentes del anexo §4 son creación nueva.
+
 - **Depende de:** S-F1.CHECK, B3.2.CHECK
 - **Toca:** `components/RentTabs.tsx` (crear), `components/RentCard.tsx` (crear), `components/DashboardRowGroup.tsx` (crear), `lib/rentDashboard.ts` (crear), `api/queries/rents.ts` (crear)
 - **Qué hacer:** `RentTabs` replica `03 §4.9` — envuelve `FilterPanel` (de S-F1.0) con badges de conteo por tab. `RentCard` replica `03 §4.9` — variante de `ProductCard` (de S-F1.0) para reservas, con banner condicional por `status`+`role` y acción por celda de la matriz `role×status` (más chica que `RentActionPanel`, botones inline). `DashboardRowGroup`: NUEVO, `<details>`/`<summary>` colapsable para las filas agrupadas de Activas/Finalizadas. `lib/rentDashboard.ts`: funciones puras `groupActiveRents(rents)`/`groupFinishedRents(rents)` que replican **exactamente** `RentServiceImpl.ACTIVE_ROW_ORDER` (`04 V4 §1`, orden `PENDING`/`APPROVED`/`PAYMENT_PENDING`/`RETURN_PENDING`) y el criterio de `RentData.isFinished()` para `confirmed`/`completed` — es la única lógica de agrupamiento del proyecto y se comparte entre las 2 pantallas de dashboard, un único set de tests.
@@ -3201,6 +3208,8 @@ Las 3 filas "implícitas pero no escritas" del anexo también quedan explícitas
 ## OLA 3 — Admin (products/reports/locations/actions) + my-listings reports
 
 ### S-F3.0 — Componentes compartidos de Ola 3: `AdminReportItem`, `ReportsSubTabs`, filtros diferidos
+
+> ⚠ **G-01 (2026-07-25):** los componentes de este paso que existan en el port `rts-react` se **adaptan** desde `.design-sync/rts-react/src/components/` aplicando el delta de [`_ANEXO-reconciliacion-port.md`](_ANEXO-reconciliacion-port.md) (§2 delta estándar, §3 inventario por componente) — **no se crean de cero**. Solo los componentes del anexo §4 son creación nueva.
 
 - **Depende de:** S-F2.CHECK, B3.3.CHECK
 - **Toca:** `components/AdminReportItem.tsx` (crear), `components/AdminReportsListModal.tsx` (crear), `components/ReportsSubTabs.tsx` (crear), `components/ExpandableText.tsx` (crear), `hooks/useDeferredFilters.ts` (crear)

@@ -419,7 +419,7 @@ public class ProductResource {
 | `GET /dashboard/my-products-rents?filter&page` | `GET /rents?role=provider&filter=&page=` (Link) | provider | — |
 | `POST /rents/{id}/respond {accepted}` | **`PATCH /rents/{id}`** `{status:ACCEPTED\|REJECTED}` | provider | authz-primero → 403, luego validación, **campos por rol** (`00 §9`) |
 | `POST /rents/{id}/initiate-payment` (proof) | `POST /images` (proof) → id · **`PATCH /rents/{id}`** `{paymentMethod, paymentImageId, status}` | renter | ⚠ era `PUT /rents/{id}/payment`; proof = imagen + PATCH. **Cambio de servicio permitido:** `RentService.initiatePayment` hoy recibe `paymentProofBytes` — se agrega un **overload** `initiatePayment(rentId, paymentMethod, paymentImageId)` que asocia la imagen ya subida (validando existencia/ownership y marcándola restringida); no altera reglas de negocio |
-| `POST /rents/{id}/accept-payment` | **`PATCH /rents/{id}`** `{status:ACTIVE}` | provider | — |
+| `POST /rents/{id}/accept-payment` | **`PATCH /rents/{id}`** `{status:PAYMENT_ACCEPTED}` | provider | ✅ G-06 cerrado (2026-07-25): el enum real no tiene `ACTIVE`; la transición es `PAYMENT_PENDING → PAYMENT_ACCEPTED` (`RentServiceImpl.acceptPayment`) |
 | `POST /rents/{id}/{cancel,cancel-payment,initiate-return,confirm-return}` | **`PATCH /rents/{id}`** `{status:...}` (409 si transición inválida) | participante | máquina de estados en el service (intacta) |
 | `POST /rents/{id}/review` (multipart) | `POST /rents/{id}/reviews` (creación) → 201 + `Location: /reviews/{id}` | renter | ⚠ plural, verbo en HTTP; la review vive en su URN **canónico único** `/reviews/{id}` (patrón imágenes) |
 | `GET /rents/{id}/review` | `GET /reviews/{id}` | participante | R3: **una sola** URL por review (no `/rents/{id}/reviews/{rid}` además) |

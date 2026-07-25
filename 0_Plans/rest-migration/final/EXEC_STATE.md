@@ -8,15 +8,15 @@
 
 | Gap | Estado | Commit | Notas |
 |---|---|---|---|
-| G-01 anexo reconciliación port↔runbook | DOING | — | `_ANEXO-reconciliacion-port.md` |
+| G-01 anexo reconciliación port↔runbook | DONE | — | `_ANEXO-reconciliacion-port.md` escrito (54 comps + deltas D-a..D-h) + pasos S-F*.0 parcheados |
 | G-02 commit del port | DONE | 7d7f9a95 + 32990cda | en `main`, antes del branch |
 | G-03 branch `rest-migration` | DONE | — | creado desde `main` @ 32990cda |
 | G-04 degradar 02 a referencia conceptual | DONE | — | banner + README + CATALOG |
-| G-05 parche ErrorPage S-E.4 vs S-F0.8 | DOING | — | |
-| G-06 accept-payment `{status: ACTIVE}` | DOING | — | cerrar en 00/01/04 antes de Ola 2 |
-| G-07 archivos fantasma | DOING | — | refs limpiadas; anexo endpoints en reconstrucción |
-| G-08 triage fix-list 03 §8 + hallazgos design-sync | DOING | — | |
-| G-09 OpenAPI regenerado desde 01 §5 | TODO | — | insumo de fixtures MSW |
+| G-05 parche ErrorPage S-E.4 vs S-F0.8 | DONE | — | creación única en S-E.4 (`components/`, firma 5 props, + `RouteNotFound`); S-F0.8 reusa |
+| G-06 accept-payment `{status: ACTIVE}` | DONE | — | `PAYMENT_ACCEPTED` en 01:422 + 05 B3.2.5; las 3 notas ⚠ de 04 cerradas |
+| G-07 archivos fantasma | DOING | — | refs limpiadas (README/CATALOG); anexo endpoints reconstruyéndose (wf) |
+| G-08 triage fix-list 03 §8 + hallazgos design-sync | DONE | — | anexo §5: 6 mueren, 4 resueltos-en-port, paquete CSS `S-B.4b` + guidance, A-01 spawneado como task JSP aparte, FX-12/FX-15 declinados |
+| G-09 OpenAPI regenerado desde 01 §5 | DOING | — | 5 writers YAML por ola corriendo (wf) |
 
 ## Pasos del runbook (05)
 
@@ -166,4 +166,7 @@
 
 ## Registro de decisiones N0 tomadas en ejecución
 
-- (ninguna todavía)
+- **N0-1 (2026-07-25):** `S-E.1` y `S-E.CHECK` tienen dependencia dura de backend B0 (asumen el filtro Jersey montado en `web.xml` y el DispatcherServlet removido en `01 §2.4`). Backend = 0% y fuera del alcance de 06 → esos 2 pasos quedan **BLOCKED-on-backend-B0**; el resto de F1 corre mock-first (MSW). El `CHECK-mock` de F1 = Vite dev + Vitest verde + WAR aditivo de S-A.
+- **N0-2 (2026-07-25):** G-05 resuelto a favor de la firma completa: `ErrorPage` se crea UNA vez en `S-E.4` en `components/` con `{code, icon?, headingKey?, descKey?, ctaKey?}` + wrapper `RouteNotFound` en `routes/error/`; `S-F0.8` solo agrega el mapeo status→variante en `api/client.ts` y la sub-variante 409.
+- **N0-3 (2026-07-25):** Triage G-08 — FX-12 (colapsar Price/RentTotalPrice) y FX-15 (unificar API de headings) **declinados**: se mantiene la fidelidad del port; consolidación opcional post-paridad. A-01 (bug JSP vivo) va en sesión aparte sobre `main` (task chip spawneado), no en este branch.
+- **N0-4 (2026-07-25):** nuevo paso `S-B.4b` (paquete de fixes CSS compartido, anexo G-01 §5.c.1) — se ejecuta en F1 junto a S-B.4 sobre `webapp/css/*.css` (la SPA bundlea esos archivos; el JSP se beneficia gratis).

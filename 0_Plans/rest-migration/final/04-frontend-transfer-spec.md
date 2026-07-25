@@ -727,7 +727,7 @@ Fuentes leídas completas: `dashboard/rents-list.jsp`, `DashboardController.java
 
 **Nota de alcance transversal a las 4 pantallas:** esta vertical es la máquina de estados más compleja del proyecto. El contrato REST de Ola 2 (`01 §5`) resuelve **todas** las transiciones con **un solo verbo**: `PATCH /rents/{id} {status:...}` (con `409` si la transición es inválida) — nunca sub-recursos de acción (`/respond`, `/cancel`, `/accept-payment`, etc. desaparecen como URLs). El front debe modelar el mapa `(role, status) → acciones disponibles` como una tabla de configuración explícita (no `if`/`else` anidados como el JSP), y cada acción dispara el **mismo** `PATCH` con un body distinto.
 
-⚠ **Discrepancia detectada en `01 §5 Ola 2` a resolver con el equipo backend antes de implementar:** la fila `POST /rents/{id}/accept-payment` → `PATCH /rents/{id} {status:ACTIVE}` usa el valor `ACTIVE`, pero el enum de dominio real (`RentStatus`, verificado en `RentManageView`/`rent-action-panel.tag`) no tiene un valor `ACTIVE` — el estado equivalente se llama `PAYMENT_ACCEPTED` en todo el código (progress step 4, badges, i18n `manage.step4.*`). Asumido para esta spec: el body real es `{status:"PAYMENT_ACCEPTED"}`, replicando el nombre del enum de dominio tal como aparece en el resto de la tabla (`REJECTED`, `CANCELLED`, etc.). **Marcado en `open_questions`.**
+✅ **Discrepancia CERRADA (2026-07-25, F0 · G-06 de `06`): `01 §5 Ola 2` ya fue corregido a `{status:PAYMENT_ACCEPTED}`.** Texto original del hallazgo: la fila `POST /rents/{id}/accept-payment` → `PATCH /rents/{id} {status:ACTIVE}` usa el valor `ACTIVE`, pero el enum de dominio real (`RentStatus`, verificado en `RentManageView`/`rent-action-panel.tag`) no tiene un valor `ACTIVE` — el estado equivalente se llama `PAYMENT_ACCEPTED` en todo el código (progress step 4, badges, i18n `manage.step4.*`). Asumido para esta spec: el body real es `{status:"PAYMENT_ACCEPTED"}`, replicando el nombre del enum de dominio tal como aparece en el resto de la tabla (`REJECTED`, `CANCELLED`, etc.). **Marcado en `open_questions`.**
 
 ---
 
@@ -792,7 +792,7 @@ Fuentes leídas completas: `dashboard/rents-list.jsp`, `DashboardController.java
     | Aceptar/rechazar solicitud (`POST /respond`) | `PATCH /rents/{id}` | provider | `{status:"ACCEPTED"}` o `{status:"REJECTED"}` |
     | Iniciar pago con comprobante (`POST /initiate-payment`, transfer) | `POST /images` (binario, el comprobante) → id; luego `PATCH /rents/{id}` | renter | `{paymentMethod:"UPLOAD", paymentImageId:<id>, status:"PAYMENT_PENDING"}` |
     | Marcar pagado en efectivo (`POST /initiate-payment`, cash) | `PATCH /rents/{id}` (sin subida previa) | renter | `{paymentMethod:"CASH", status:"PAYMENT_PENDING"}` |
-    | Aceptar pago (`POST /accept-payment`) | `PATCH /rents/{id}` | provider | `{status:"PAYMENT_ACCEPTED"}` ⚠ ver discrepancia de nombre al inicio del documento |
+    | Aceptar pago (`POST /accept-payment`) | `PATCH /rents/{id}` | provider | `{status:"PAYMENT_ACCEPTED"}` (G-06 cerrado — coincide con `01 §5`) |
     | Cancelar reserva (`POST /cancel`) | `PATCH /rents/{id}` | participante | `{status:"CANCELLED"}` |
     | Cancelar pago (`POST /cancel-payment`) | `PATCH /rents/{id}` | participante | `{status:"PAYMENT_CANCELLED"}` |
     | Iniciar devolución (`POST /initiate-return`) | `PATCH /rents/{id}` | renter | `{status:"RETURN_PENDING"}` |
@@ -856,7 +856,7 @@ Fuentes leídas completas: `dashboard/rents-list.jsp`, `DashboardController.java
 
 ## Notas finales de la vertical
 
-- **`open_questions` consolidadas** (repetidas de arriba para visibilidad): (1) nombre real del valor de status para "pago aceptado" en el `PATCH` de `accept-payment` (`ACTIVE` según `01 §5` vs `PAYMENT_ACCEPTED` según el dominio real); (2) si `canReview`/`reviewWindowOpen`/`progressNodes`/`progressConnectors` viajan en el `RentManageDto` o se derivan 100% client-side (recomendado: derivarlos client-side, son presentación pura); (3) cómo se obtienen los `tabCounts` por categoría del dashboard sin un endpoint de conteo dedicado; (4) si existe `_links.review` condicional en `RentManageDto` para descubrir el review asociado (no documentado explícitamente en `00`/`01`, pero consistente con el patrón HATEOAS + "review vive en su URN único").
+- **`open_questions` consolidadas** (repetidas de arriba para visibilidad): (1) ✅ cerrada (G-06, 2026-07-25): es `PAYMENT_ACCEPTED` y `01 §5` ya está corregido; (2) si `canReview`/`reviewWindowOpen`/`progressNodes`/`progressConnectors` viajan en el `RentManageDto` o se derivan 100% client-side (recomendado: derivarlos client-side, son presentación pura); (3) cómo se obtienen los `tabCounts` por categoría del dashboard sin un endpoint de conteo dedicado; (4) si existe `_links.review` condicional en `RentManageDto` para descubrir el review asociado (no documentado explícitamente en `00`/`01`, pero consistente con el patrón HATEOAS + "review vive en su URN único").
 - Todas las transiciones de estado comparten **un solo verbo `PATCH /rents/{id}`** — es el corazón de esta vertical y el motivo por el que se llama "la máquina de estados" en el prompt. Cualquier implementación que reintroduzca sub-rutas de acción (`/rents/{id}/respond`, `/rents/{id}/cancel`, etc.) viola `00 §1 R1/R2` y debe rechazarse en review.
 
 ---

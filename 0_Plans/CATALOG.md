@@ -34,6 +34,12 @@
 
 > **Vigente: [`rest-migration/final/`](rest-migration/final/README.md)** (set consolidado post-consulta + hardening Fable 5 2026-07-03, **6 docs + anexo + changelog**). La carpeta `plans/` + `swagger-ui/` de abajo quedó **superseded** (2026-07-02): se escribió con 14 preguntas abiertas ya resueltas; sus decisiones de `PUT`/`forwardOn404`/preguntas-abiertas están superadas. Sigue útil como referencia (deps, patrón DTO/ExceptionMapper, mapeo old→new).
 
+### `rest-migration/` — operativa del repo
+
+| Archivo | Tipo | Descripción |
+|---|---|---|
+| [plan_migracion-repo-github.md](rest-migration/plan_migracion-repo-github.md) | Doc (operativa) | **Migración del repo a GitHub** (2026-07-25, Fable 5): origin actual = Bitbucket de la cátedra (fork nativo no aplica) → repo nuevo privado + push de `rest-migration`→`main` (default, sigue el pipeline) y `main` viejo→`legacy-jsp` (congelada, demo JSP); 7 fases F-A..F-G con actor por paso ([VOS]/[CLAUDE]), regla dura "Claude nunca commitea/pushea — entrega bloques bash copy-paste", manifiesto de purga FIN.1 (15 paths que mueren, con la aclaración css→copia en `frontend/src/styles/rts/`, vs 9 que sobreviven) con previews `git rm -n`, sección "qué NO migra" y checklist final |
+
 ### `rest-migration/final/` — set consolidado (VIGENTE)
 
 | Archivo | Tipo | Descripción |

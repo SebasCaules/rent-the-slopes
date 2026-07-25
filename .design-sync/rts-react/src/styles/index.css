@@ -1,0 +1,43 @@
+/*
+ * Rent The Slopes design system — stylesheet entry.
+ * Order mirrors head.jsp exactly (Bootstrap + icons first, then the token/base
+ * layer, then component sheets), followed by the page-specific sheets the JSP
+ * app links per-view (publish, dashboard, admin, ...) so every ported component
+ * is styled regardless of which "page" a design composes.
+ * Manrope: declared by typography.css but never loaded by the JSP app (bug —
+ * see 03-frontend-design-system.md §2.1); shipped here per decision D-26.
+ */
+@import "./fonts/manrope.css";
+@import "./vendor/bootstrap.min.css";
+@import "./vendor/bootstrap-icons.css";
+/* head.jsp order */
+@import "./rts/colors.css";
+@import "./rts/base.css";
+@import "./rts/typography.css";
+@import "./rts/buttons.css";
+@import "./rts/forms.css";
+@import "./rts/calendar.css";
+@import "./rts/filters.css";
+@import "./rts/navbar.css";
+@import "./rts/cards.css";
+@import "./rts/modals.css";
+@import "./rts/badges.css";
+@import "./rts/pagination.css";
+@import "./rts/footer.css";
+@import "./rts/inline-replacements.css";
+@import "./rts/toast.css";
+@import "./rts/time-wheel.css";
+@import "./rts/expandable-text.css";
+/* page-specific sheets (linked per-view in the JSP app) */
+@import "./rts/search-bar.css";
+@import "./rts/carousel.css";
+@import "./rts/catalog.css";
+@import "./rts/landing.css";
+@import "./rts/publish.css";
+@import "./rts/profile.css";
+@import "./rts/dashboard.css";
+@import "./rts/reviews.css";
+@import "./rts/stats.css";
+@import "./rts/tabs.css";
+@import "./rts/admin.css";
+@import "./rts/onboarding.css";

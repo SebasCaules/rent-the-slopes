@@ -71,3 +71,14 @@ runTomcat9.sh
 /backup.sh
 /backup_remoto
 backup.sql
+
+# design-sync (claude.ai/design) — staged scripts, build output, machine state
+.ds-sync/
+ds-bundle/
+.design-sync/.cache/
+.design-sync/learnings/
+.design-sync/node_modules
+.design-sync/rts-react/node_modules/
+.design-sync/rts-react/dist/
+.design-sync/rts-react/src/styles/rts/
+.design-sync/rts-react/src/styles/vendor/

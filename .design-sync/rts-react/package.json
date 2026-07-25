@@ -1,0 +1,28 @@
+{
+  "name": "rts-design-system",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rent The Slopes design system — React port of the 54 JSP custom tags, styled by the app's real CSS (webapp/src/main/webapp/css). Built for the claude.ai/design sync and as a head start for the SPA migration (0_Plans/rest-migration).",
+  "type": "module",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "sync-assets": "node scripts/sync-assets.mjs",
+    "flatten-css": "node scripts/flatten-css.mjs",
+    "build": "npm run sync-assets && tsc -p tsconfig.json && npm run flatten-css"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "bootstrap": "5.3.8",
+    "bootstrap-icons": "1.11.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "typescript": "^5.5.4"
+  }
+}

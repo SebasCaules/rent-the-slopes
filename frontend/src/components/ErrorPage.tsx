@@ -15,7 +15,12 @@
 // Ninguno de los dos es el catch-all de SERVLET de `S-E.1` (ese sirve
 // `index.html` para que React Router decida — un 404 de servlet nunca debería
 // llegar acá).
+//
+// i18n: namespace `errors` (`src/i18n/locales/*/errors.json`), inicializado
+// como side effect por `src/i18n/index.ts` (importado desde `main.tsx`). Las
+// keys son `error.<code>.heading`, `error.<code>.desc` y `error.backHome`.
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 
 export type ErrorPageCode = 400 | 403 | 404 | 409 | 413 | 500;
 
@@ -27,28 +32,6 @@ export interface ErrorPageProps {
   ctaKey?: string;
 }
 
-// TODO(S-G): reemplazar este mapa + `t()` provisional por
-// `useTranslation()` de react-i18next una vez que S-G inicialice i18next
-// (`src/i18n/`). Las claves ya están escritas en su forma final
-// (`error.<code>.heading`, `error.<code>.desc`, `error.cta.home`) para que el
-// swap sea mecánico — S-G solo tiene que dar de alta estas mismas keys en
-// `messages*.json` y borrar `FALLBACK_STRINGS`/`t()`.
-const FALLBACK_STRINGS: Record<string, string> = {
-  'error.400.heading': 'Solicitud inválida',
-  'error.400.desc': 'La solicitud tiene datos incorrectos o incompletos. Revisá el formulario e intentá de nuevo.',
-  'error.403.heading': 'Acceso denegado',
-  'error.403.desc': 'No tenés permiso para acceder a este recurso.',
-  'error.404.heading': 'Página no encontrada',
-  'error.404.desc': 'La página que buscás no existe o fue movida.',
-  'error.409.heading': 'Conflicto',
-  'error.409.desc': 'La operación no se pudo completar por un conflicto con el estado actual del recurso.',
-  'error.413.heading': 'Archivo demasiado grande',
-  'error.413.desc': 'El archivo que intentaste subir supera el tamaño permitido.',
-  'error.500.heading': 'Error del servidor',
-  'error.500.desc': 'Ocurrió un error inesperado. Intentá de nuevo en unos minutos.',
-  'error.cta.home': 'Volver al inicio',
-};
-
 const DEFAULT_ICONS: Record<ErrorPageCode, string> = {
   400: '⚠️',
   403: '🔒',
@@ -58,16 +41,12 @@ const DEFAULT_ICONS: Record<ErrorPageCode, string> = {
   500: '🛠️',
 };
 
-/** Passthrough i18n resolver — TODO(S-G): reemplazar por `useTranslation().t`. */
-function t(key: string): string {
-  return FALLBACK_STRINGS[key] ?? key;
-}
-
 export function ErrorPage({ code, icon, headingKey, descKey, ctaKey }: ErrorPageProps) {
+  const { t } = useTranslation('errors');
   const resolvedIcon = icon ?? DEFAULT_ICONS[code];
   const resolvedHeadingKey = headingKey ?? `error.${code}.heading`;
   const resolvedDescKey = descKey ?? `error.${code}.desc`;
-  const resolvedCtaKey = ctaKey ?? 'error.cta.home';
+  const resolvedCtaKey = ctaKey ?? 'error.backHome';
 
   return (
     <div data-testid="error-page" data-code={code}>

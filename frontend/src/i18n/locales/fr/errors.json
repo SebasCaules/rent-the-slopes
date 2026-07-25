@@ -1,0 +1,29 @@
+{
+  "error": {
+    "400": {
+      "heading": "Requête invalide !",
+      "desc": "Les filtres saisis ne sont pas valides. Vérifiez les paramètres et réessayez."
+    },
+    "403": {
+      "heading": "Accès restreint",
+      "desc": "Vous n'avez pas accès à cette page ou elle n'existe pas."
+    },
+    "404": {
+      "heading": "Hors piste !",
+      "desc": "L'itinéraire que vous cherchez n'existe pas, vous semblez vous être égaré de la carte."
+    },
+    "409": {
+      "heading": "L'opération n'a pas pu être effectuée",
+      "desc": "L'action ne peut pas être effectuée car elle est en conflit avec l'état actuel de la ressource. Vérifiez et réessayez."
+    },
+    "413": {
+      "heading": "Fichier trop volumineux",
+      "desc": "Les images que vous avez essayé de téléverser dépassent la limite autorisée. Réduisez la taille et réessayez."
+    },
+    "500": {
+      "heading": "Avalanche sur le serveur",
+      "desc": "Nous avons eu un problème technique en montagne. Réessayez dans un instant."
+    },
+    "backHome": "Retour au refuge"
+  }
+}

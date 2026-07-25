@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+// Side effect: inicializa el singleton i18next antes de que `ErrorPage` llame
+// `useTranslation()` (sin `I18nextProvider`, react-i18next usa la instancia
+// global — ver `src/i18n/index.ts`).
+import '../i18n';
 import { ErrorPage } from './ErrorPage';
 import type { ErrorPageCode } from './ErrorPage';
 
@@ -53,8 +57,8 @@ describe('ErrorPage', () => {
       </MemoryRouter>,
     );
 
-    // Las keys custom no tienen fallback registrado — el passthrough `t()`
-    // devuelve la key cruda, lo que igual demuestra que se resolvió la key
+    // Las keys custom no existen en ningún bundle — i18next devuelve la key
+    // cruda por default, lo que igual demuestra que se resolvió la key
     // pasada por prop y no la default `error.404.*`.
     expect(screen.getByTestId('error-page').textContent).toContain('custom.heading');
     expect(screen.getByTestId('error-page').textContent).toContain('custom.desc');

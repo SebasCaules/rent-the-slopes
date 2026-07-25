@@ -1,0 +1,18 @@
+{
+  "app": {
+    "name": "Rent The Slopes"
+  },
+  "common": {
+    "back": "Retour",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "save": "Enregistrer",
+    "close": "Fermer"
+  },
+  "login": {
+    "title": "Se connecter"
+  },
+  "register": {
+    "title": "Créer un compte"
+  }
+}

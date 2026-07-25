@@ -1,0 +1,29 @@
+{
+  "error": {
+    "400": {
+      "heading": "Invalid request!",
+      "desc": "The filters you entered are not valid. Check the parameters and try again."
+    },
+    "403": {
+      "heading": "Restricted access",
+      "desc": "You don't have access to this page or it doesn't exist."
+    },
+    "404": {
+      "heading": "Off track!",
+      "desc": "The route you're looking for doesn't exist, it seems you strayed from the map."
+    },
+    "409": {
+      "heading": "The operation couldn't be completed",
+      "desc": "The action can't be completed because it conflicts with the current state of the resource. Review and try again."
+    },
+    "413": {
+      "heading": "File too large",
+      "desc": "The images you tried to upload exceed the allowed limit. Reduce the size and try again."
+    },
+    "500": {
+      "heading": "Server avalanche",
+      "desc": "We had a technical issue on the mountain. Try again in a moment."
+    },
+    "backHome": "Back to the shelter"
+  }
+}

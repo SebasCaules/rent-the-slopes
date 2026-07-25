@@ -1,0 +1,29 @@
+{
+  "error": {
+    "400": {
+      "heading": "¡Solicitud inválida!",
+      "desc": "Los filtros ingresados no son válidos. Revisá los parámetros e intentá de nuevo."
+    },
+    "403": {
+      "heading": "Acceso restringido",
+      "desc": "No tenés acceso a esta página o no existe."
+    },
+    "404": {
+      "heading": "¡Fuera de pista!",
+      "desc": "La ruta que buscás no existe, parece que te desviaste del mapa."
+    },
+    "409": {
+      "heading": "No se pudo completar la operación",
+      "desc": "La acción no puede completarse porque entra en conflicto con el estado actual del recurso. Revisá e intentá nuevamente."
+    },
+    "413": {
+      "heading": "Archivo demasiado grande",
+      "desc": "Las imágenes que intentaste subir superan el límite permitido. Reducí el tamaño y volvé a intentarlo."
+    },
+    "500": {
+      "heading": "Avalancha en el servidor",
+      "desc": "Tuvimos un contratiempo técnico en la montaña. Volvé a intentarlo en un rato."
+    },
+    "backHome": "Volver al refugio"
+  }
+}

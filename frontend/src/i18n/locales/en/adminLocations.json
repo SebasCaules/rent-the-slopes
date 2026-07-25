@@ -1,0 +1,59 @@
+{
+  "title": "Location management",
+  "subtitle": "Review new-location requests and approve or reject each one.",
+  "count": {
+    "aria": "Locations count"
+  },
+  "pending": {
+    "title": "Pending requests",
+    "subtitle": "Approve with a unique slug or reject the request.",
+    "empty": "There are no pending requests."
+  },
+  "active": {
+    "title": "Active locations",
+    "subtitle": "Locations published and available in the catalog.",
+    "empty": "No active locations."
+  },
+  "column": {
+    "name": "City / Locality",
+    "region": "Province / State",
+    "requester": "Requester",
+    "actions": "Actions",
+    "slug": "Slug"
+  },
+  "requester": {
+    "label": "User #{{id}}"
+  },
+  "empty": {
+    "value": "—"
+  },
+  "action": {
+    "approve": "Approve",
+    "reject": "Reject"
+  },
+  "approve": {
+    "slugPlaceholder": "E.g. san-martin"
+  },
+  "tile": {
+    "slugLabel": "Slug"
+  },
+  "create": {
+    "title": "Register new location",
+    "subtitle": "Skip the review and register a location directly.",
+    "name": "City / Town",
+    "region": "Province",
+    "slug": "Slug",
+    "cityPlaceholder": "E.g. San Martín de los Andes",
+    "regionPlaceholder": "E.g. Neuquén",
+    "slugPlaceholder": "E.g. san-martin",
+    "submit": "Create"
+  },
+  "flash": {
+    "approved": "Location approved.",
+    "rejected": "Request rejected.",
+    "created": "Location created."
+  },
+  "error": {
+    "conflict": "This location is no longer pending — another admin may have already resolved it."
+  }
+}

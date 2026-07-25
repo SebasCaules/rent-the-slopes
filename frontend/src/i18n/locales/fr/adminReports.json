@@ -1,0 +1,110 @@
+{
+  "title": "Signalements de produits",
+  "subtitle": "Examinez les signalements envoyés par les utilisateurs et prenez les mesures nécessaires.",
+  "panelCountAria": "Nombre de résultats",
+  "subTabs": {
+    "aria": "Sous-sections des signalements",
+    "dashboard": "Tableau de bord",
+    "repeated": "Signalements répétés"
+  },
+  "filters": {
+    "panelTitle": "Filtres",
+    "panelSubtitle": "Affinez les signalements par statut, motif, plage de dates, produit ou signaleur.",
+    "status": "Statut",
+    "reason": "Motif",
+    "all": "Tous",
+    "apply": "Appliquer",
+    "clear": "Effacer",
+    "dateRange": "Date",
+    "dateRangePlaceholder": "Filtrer par date",
+    "productQuery": "Produit",
+    "productQueryPlaceholder": "Rechercher par titre de produit",
+    "reporterQuery": "Signaleur",
+    "reporterQueryPlaceholder": "Rechercher par email du signaleur",
+    "activeOne": "1 filtre actif",
+    "activeMany": "{{count}} filtres actifs",
+    "pending": "Modifications non appliquées — cliquez sur Appliquer",
+    "chip": {
+      "status": "Statut : {{value}}",
+      "reason": "Motif : {{value}}",
+      "fromDate": "Depuis : {{value}}",
+      "toDate": "Jusqu'au : {{value}}",
+      "exactDate": "Date : {{value}}",
+      "rangeDate": "{{from}} – {{to}}",
+      "productQuery": "Produit : {{value}}",
+      "reporterQuery": "Signaleur : {{value}}",
+      "remove": "Retirer le filtre {{value}}"
+    }
+  },
+  "list": {
+    "title": "Signalements reçus",
+    "subtitle": "Demandes de modération envoyées par la communauté."
+  },
+  "column": {
+    "id": "#",
+    "product": "Produit",
+    "reporter": "Signaleur",
+    "reason": "Motif",
+    "status": "Statut",
+    "created": "Date",
+    "actions": "Actions"
+  },
+  "action": {
+    "view": "Voir le détail"
+  },
+  "empty": {
+    "title": "Aucun signalement dans le système",
+    "description": "Aucun produit n'a encore été signalé. Dès qu'un utilisateur enverra un signalement, vous le verrez ici.",
+    "filtered": {
+      "title": "Aucun signalement ne correspond aux filtres",
+      "description": "Essayez d'ajuster le statut, le motif ou la plage de dates. Vous pouvez aussi réinitialiser les filtres pour voir tous les signalements.",
+      "cta": "Réinitialiser les filtres"
+    }
+  },
+  "status": {
+    "PENDING": "En attente",
+    "RESOLVED": "Résolu",
+    "REJECTED": "Rejeté"
+  },
+  "reason": {
+    "INAPPROPRIATE_CONTENT": "Contenu inapproprié",
+    "FRAUDULENT_LISTING": "Annonce frauduleuse",
+    "MISLEADING_INFO": "Informations trompeuses",
+    "PROHIBITED_ITEM": "Article interdit",
+    "SPAM_DUPLICATE": "Spam ou doublon",
+    "OTHER": "Autre motif"
+  },
+  "calendar": {
+    "ariaLabel": "Sélectionner une plage de dates",
+    "prevYear": "Année précédente",
+    "nextYear": "Année suivante",
+    "prevMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "clear": "Effacer",
+    "cleared": "Plage effacée",
+    "startSelected": "Date de début sélectionnée",
+    "startUpdated": "Date de début mise à jour",
+    "rangeUnavailable": "Plage indisponible. Sélectionnez une nouvelle date de début",
+    "rangeSelected": "Plage de dates sélectionnée",
+    "legendPause": "Pause",
+    "legendRented": "Réservé",
+    "legendBlocked": "Jours bloqués",
+    "months": ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"],
+    "days": ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"],
+    "filterGroupAria": "Type de filtre par date",
+    "filterModeExact": "Date exacte",
+    "filterModeFrom": "À partir de",
+    "filterModeUntil": "Jusqu'au",
+    "filterModeRange": "Plage",
+    "filterSummaryExact": "Uniquement le {0}",
+    "filterSummaryFrom": "Du {0} à aujourd'hui",
+    "filterSummaryUntil": "Jusqu'au {0}",
+    "filterSummaryRange": "Du {0} au {1}",
+    "filterEmptyExact": "Choisissez un jour précis",
+    "filterEmptyFrom": "Choisissez la date de début",
+    "filterEmptyUntil": "Choisissez la date de fin",
+    "filterEmptyRange": "Choisissez la plage de dates",
+    "filterDisplayFrom": "À partir du {0}",
+    "filterDisplayUntil": "Jusqu'au {0}"
+  }
+}

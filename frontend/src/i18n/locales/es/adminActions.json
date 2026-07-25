@@ -1,0 +1,81 @@
+{
+  "title": "Historial de acciones administrativas",
+  "subtitle": "Cada acción de un admin queda registrada con fecha, admin responsable y motivo.",
+  "column": {
+    "date": "Fecha",
+    "admin": "Admin",
+    "action": "Acción",
+    "target": "Objetivo",
+    "reason": "Motivo"
+  },
+  "adminId": "Admin #{{id}}",
+  "target": {
+    "user": "Usuario #{{id}}",
+    "product": "Producto #{{id}}",
+    "report": "Reporte #{{id}}"
+  },
+  "type": {
+    "USER_DEACTIVATED": "Usuario desactivado",
+    "USER_REACTIVATED": "Usuario reactivado",
+    "USER_PROMOTED": "Usuario promovido a admin",
+    "USER_DEMOTED": "Admin removido",
+    "PRODUCT_PAUSED": "Producto pausado",
+    "PRODUCT_RESUMED": "Producto reactivado",
+    "PRODUCT_DELETED": "Producto removido",
+    "PRODUCT_REVIEW_STARTED": "Investigación iniciada",
+    "PRODUCT_REVIEW_ENDED": "Investigación finalizada",
+    "REPORT_RESOLVED": "Reporte resuelto",
+    "REPORT_REJECTED": "Reporte rechazado",
+    "BULK_REPORTS_RESOLVED": "Reportes resueltos en bloque"
+  },
+  "reasonAuto": {
+    "PRODUCT_REVIEW_STARTED": "Pausa preventiva mientras se investiga el reporte",
+    "PRODUCT_REVIEW_ENDED": "Investigación finalizada; el producto vuelve a su estado anterior"
+  },
+  "reason": {
+    "more": "Ver más",
+    "less": "Ver menos",
+    "none": "—"
+  },
+  "filters": {
+    "panel": {
+      "title": "Filtros",
+      "subtitle": "Refiná las acciones por tipo, admin o rango de fechas.",
+      "countAria": "Cantidad de filtros activos"
+    },
+    "actionType": "Tipo de acción",
+    "actor": "Admin",
+    "actorPlaceholder": "Buscar por email del admin",
+    "dateRange": "Fecha",
+    "dateRangePlaceholder": "Filtrar por fecha",
+    "all": "Todos",
+    "apply": "Aplicar",
+    "clear": "Limpiar",
+    "active_one": "1 filtro activo",
+    "active_other": "{{count}} filtros activos",
+    "chip": {
+      "actionType": "Acción: {{value}}",
+      "actor": "Admin: {{value}}",
+      "fromDate": "Desde: {{date}}",
+      "toDate": "Hasta: {{date}}",
+      "exactDate": "Fecha: {{date}}",
+      "rangeDate": "{{from}} – {{to}}",
+      "remove": "Quitar filtro {{label}}"
+    },
+    "pending": "Cambios sin aplicar — tocá Aplicar"
+  },
+  "list": {
+    "title": "Historial de acciones",
+    "subtitle": "Cada decisión de moderación queda registrada con autor y motivo.",
+    "countAria": "Cantidad de resultados"
+  },
+  "empty": {
+    "title": "Sin acciones de moderación registradas",
+    "description": "Las acciones aparecen acá cuando un admin modera contenido o usuarios.",
+    "filtered": {
+      "title": "Sin resultados",
+      "description": "No hay acciones que coincidan con los filtros aplicados.",
+      "cta": "Limpiar filtros"
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "title": "Product moderation",
+  "subtitle": "Monitor product listings, update their status, and moderate marketplace content when needed.",
+  "panelCountAria": "Results count",
+  "filters": {
+    "panelTitle": "Filters",
+    "panelSubtitle": "Narrow down products by status, category, or text.",
+    "status": "Status",
+    "category": "Category",
+    "titleQuery": "Title",
+    "titleQueryPlaceholder": "Search by product title",
+    "providerQuery": "Provider",
+    "providerQueryPlaceholder": "Search by provider email",
+    "all": "All",
+    "apply": "Apply",
+    "clear": "Clear",
+    "activeOne": "1 active filter",
+    "activeMany": "{{count}} active filters",
+    "chip": {
+      "status": "Status: {{value}}",
+      "category": "Category: {{value}}",
+      "titleQuery": "Title: {{value}}",
+      "providerQuery": "Provider: {{value}}",
+      "remove": "Remove filter {{value}}"
+    },
+    "pending": "Unsaved changes — click Apply"
+  },
+  "list": {
+    "title": "Published products",
+    "subtitle": "All marketplace listings with their status and provider."
+  },
+  "column": {
+    "thumbAria": "Product thumbnail",
+    "id": "ID",
+    "title": "Product",
+    "provider": "Provider",
+    "status": "Status",
+    "actions": "Actions"
+  },
+  "action": {
+    "view": "View product",
+    "pause": "Pause",
+    "resume": "Resume",
+    "delete": "Delete"
+  },
+  "status": {
+    "actionsAria": "Product actions",
+    "reviewAria": "Go to the product's review"
+  },
+  "pause": {
+    "title": "Pause this listing?",
+    "body": "The listing will stop appearing in the catalog. The provider can re-activate it later.",
+    "confirm": "Yes, pause",
+    "cancel": "Cancel"
+  },
+  "delete": {
+    "title": "Delete this listing?",
+    "body": "The listing will be marked as deleted and stop being visible to everyone. This action cannot be undone.",
+    "confirm": "Delete",
+    "cancel": "Cancel"
+  },
+  "empty": {
+    "title": "No products published yet",
+    "description": "When a provider publishes a product, you'll be able to pause or remove it from here.",
+    "filteredTitle": "No products for those filters",
+    "filteredDescription": "Try adjusting the filters or clearing the search.",
+    "filteredCta": "Clear filters"
+  },
+  "error": {
+    "generic": "The action couldn't be completed. The product's status may have changed — reload the page and try again."
+  },
+  "enum": {
+    "category": {
+      "jacket": "Jacket",
+      "pants": "Pants",
+      "base-layer": "Base Layer",
+      "mid-layer": "Mid Layer",
+      "snowsuit": "Snowsuit",
+      "vest": "Vest",
+      "skis": "Skis",
+      "ski-poles": "Ski Poles",
+      "snowboard": "Snowboard",
+      "ski-boots": "Ski Boots",
+      "snowboard-boots": "Snowboard Boots",
+      "gloves": "Gloves",
+      "helmet": "Helmet",
+      "goggles": "Goggles"
+    },
+    "status": {
+      "active": "Active",
+      "paused": "Paused",
+      "deleted": "Deleted",
+      "pending-location": "Awaiting Location Approval",
+      "under-review": "Under Review",
+      "paused-no-pickup-spot": "Paused (no pickup spot)"
+    }
+  }
+}

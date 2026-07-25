@@ -1,0 +1,81 @@
+{
+  "title": "Admin actions log",
+  "subtitle": "Every admin action is logged with timestamp, responsible admin and reason.",
+  "column": {
+    "date": "Date",
+    "admin": "Admin",
+    "action": "Action",
+    "target": "Target",
+    "reason": "Reason"
+  },
+  "adminId": "Admin #{{id}}",
+  "target": {
+    "user": "User #{{id}}",
+    "product": "Product #{{id}}",
+    "report": "Report #{{id}}"
+  },
+  "type": {
+    "USER_DEACTIVATED": "User deactivated",
+    "USER_REACTIVATED": "User reactivated",
+    "USER_PROMOTED": "User promoted to admin",
+    "USER_DEMOTED": "Admin removed",
+    "PRODUCT_PAUSED": "Product paused",
+    "PRODUCT_RESUMED": "Product resumed",
+    "PRODUCT_DELETED": "Product deleted",
+    "PRODUCT_REVIEW_STARTED": "Review started",
+    "PRODUCT_REVIEW_ENDED": "Review finished",
+    "REPORT_RESOLVED": "Report resolved",
+    "REPORT_REJECTED": "Report rejected",
+    "BULK_REPORTS_RESOLVED": "Reports bulk-resolved"
+  },
+  "reasonAuto": {
+    "PRODUCT_REVIEW_STARTED": "Preventive pause while the report is investigated",
+    "PRODUCT_REVIEW_ENDED": "Investigation closed; product returns to its previous state"
+  },
+  "reason": {
+    "more": "Show more",
+    "less": "Show less",
+    "none": "—"
+  },
+  "filters": {
+    "panel": {
+      "title": "Filters",
+      "subtitle": "Narrow actions by type, admin or date range.",
+      "countAria": "Number of active filters"
+    },
+    "actionType": "Action type",
+    "actor": "Admin",
+    "actorPlaceholder": "Search by admin email",
+    "dateRange": "Date",
+    "dateRangePlaceholder": "Filter by date",
+    "all": "All",
+    "apply": "Apply",
+    "clear": "Clear",
+    "active_one": "1 active filter",
+    "active_other": "{{count}} active filters",
+    "chip": {
+      "actionType": "Action: {{value}}",
+      "actor": "Admin: {{value}}",
+      "fromDate": "From: {{date}}",
+      "toDate": "To: {{date}}",
+      "exactDate": "Date: {{date}}",
+      "rangeDate": "{{from}} – {{to}}",
+      "remove": "Remove filter {{label}}"
+    },
+    "pending": "Unapplied changes — click Apply"
+  },
+  "list": {
+    "title": "Action history",
+    "subtitle": "Every moderation decision is logged with author and reason.",
+    "countAria": "Number of results"
+  },
+  "empty": {
+    "title": "No moderation actions recorded",
+    "description": "Actions show up here whenever an admin moderates content or users.",
+    "filtered": {
+      "title": "No results",
+      "description": "No actions match the applied filters.",
+      "cta": "Clear filters"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "title": "Solicitudes de moderación",
+  "subtitle": "Aquí aparecen los pedidos de información de los administradores sobre tus publicaciones.",
+  "empty": {
+    "title": "No tenés solicitudes pendientes",
+    "desc": "Cuando un administrador necesite que aclares algo, vas a verlo acá."
+  },
+  "card": {
+    "pending": "Pendiente",
+    "questionFrom": "Pregunta del administrador",
+    "respond": "Responder"
+  }
+}

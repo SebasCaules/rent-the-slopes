@@ -346,6 +346,22 @@ export const productHandlers = [
     if (locationParam) {
       items = items.filter((product) => product.location === locationParam);
     }
+    // ADMIN-only moderation filters (`GET /admin/products`, `01 §5 Ola 1` / S-F3.1) reused on
+    // this same URN — titleQuery/providerQuery mirror `AdminProductCriteria`'s case-insensitive
+    // `LIKE` on title / provider email.
+    const titleQueryParam = url.searchParams.get('titleQuery');
+    if (titleQueryParam) {
+      const needle = titleQueryParam.toLowerCase();
+      items = items.filter((product) => product.title.toLowerCase().includes(needle));
+    }
+    const providerQueryParam = url.searchParams.get('providerQuery');
+    if (providerQueryParam) {
+      const needle = providerQueryParam.toLowerCase();
+      items = items.filter((product) => {
+        const owner = usersDb.find((user) => user.id === product.providerId);
+        return owner != null && owner.email.toLowerCase().includes(needle);
+      });
+    }
 
     const { content, headers } = paginate(items, request.url);
     return HttpResponse.json(content, { status: 200, headers });
@@ -546,13 +562,49 @@ export const reportHandlers = [
   http.get('*/api/reports', ({ request }) => {
     const url = new URL(request.url);
     let items = reportsDb;
+    // `product`: exact numeric id (the "by-product" screen, `?product={id}`) when the raw value
+    // parses as one, otherwise a case-insensitive substring match against the product's title
+    // (the dashboard's `productQuery` filter, `04 V5 §3` name mapping) — same query param, two
+    // screens, disambiguated by shape (never both at once).
     const productParam = url.searchParams.get('product');
     if (productParam) {
-      items = items.filter((report) => report.productId === Number(productParam));
+      const asId = Number(productParam);
+      if (Number.isInteger(asId) && String(asId) === productParam) {
+        items = items.filter((report) => report.productId === asId);
+      } else {
+        const needle = productParam.toLowerCase();
+        items = items.filter((report) => {
+          const product = productsDb.find((p) => p.id === report.productId);
+          return product ? product.title.toLowerCase().includes(needle) : false;
+        });
+      }
+    }
+    const reporterParam = url.searchParams.get('reporter');
+    if (reporterParam) {
+      const needle = reporterParam.toLowerCase();
+      items = items.filter((report) => {
+        if (report.reporterId == null) {
+          return false;
+        }
+        const reporter = usersDb.find((u) => u.id === report.reporterId);
+        return reporter ? reporter.email.toLowerCase().includes(needle) : false;
+      });
     }
     const statusParam = url.searchParams.get('status');
     if (statusParam) {
       items = items.filter((report) => report.status === statusParam);
+    }
+    const reasonParam = url.searchParams.get('reason');
+    if (reasonParam) {
+      items = items.filter((report) => report.reason === reasonParam);
+    }
+    const fromParam = url.searchParams.get('from');
+    if (fromParam) {
+      items = items.filter((report) => report.createdAt.slice(0, 10) >= fromParam);
+    }
+    const toParam = url.searchParams.get('to');
+    if (toParam) {
+      items = items.filter((report) => report.createdAt.slice(0, 10) <= toParam);
     }
     const { content, headers } = paginate(items, request.url);
     return HttpResponse.json(content, { status: 200, headers });

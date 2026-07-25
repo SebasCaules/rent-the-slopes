@@ -1,0 +1,81 @@
+{
+  "title": "Historique des actions administratives",
+  "subtitle": "Chaque action d'un admin est enregistrée avec sa date, l'admin responsable et le motif.",
+  "column": {
+    "date": "Date",
+    "admin": "Admin",
+    "action": "Action",
+    "target": "Cible",
+    "reason": "Motif"
+  },
+  "adminId": "Admin #{{id}}",
+  "target": {
+    "user": "Utilisateur #{{id}}",
+    "product": "Produit #{{id}}",
+    "report": "Signalement #{{id}}"
+  },
+  "type": {
+    "USER_DEACTIVATED": "Utilisateur désactivé",
+    "USER_REACTIVATED": "Utilisateur réactivé",
+    "USER_PROMOTED": "Utilisateur promu admin",
+    "USER_DEMOTED": "Admin rétrogradé",
+    "PRODUCT_PAUSED": "Produit mis en pause",
+    "PRODUCT_RESUMED": "Produit réactivé",
+    "PRODUCT_DELETED": "Produit supprimé",
+    "PRODUCT_REVIEW_STARTED": "Enquête démarrée",
+    "PRODUCT_REVIEW_ENDED": "Enquête terminée",
+    "REPORT_RESOLVED": "Signalement résolu",
+    "REPORT_REJECTED": "Signalement rejeté",
+    "BULK_REPORTS_RESOLVED": "Signalements résolus en lot"
+  },
+  "reasonAuto": {
+    "PRODUCT_REVIEW_STARTED": "Pause préventive pendant l'enquête sur le signalement",
+    "PRODUCT_REVIEW_ENDED": "Enquête terminée ; le produit retrouve son état précédent"
+  },
+  "reason": {
+    "more": "Voir plus",
+    "less": "Voir moins",
+    "none": "—"
+  },
+  "filters": {
+    "panel": {
+      "title": "Filtres",
+      "subtitle": "Affinez les actions par type, admin ou plage de dates.",
+      "countAria": "Nombre de filtres actifs"
+    },
+    "actionType": "Type d'action",
+    "actor": "Admin",
+    "actorPlaceholder": "Rechercher par email de l'admin",
+    "dateRange": "Date",
+    "dateRangePlaceholder": "Filtrer par date",
+    "all": "Tous",
+    "apply": "Appliquer",
+    "clear": "Effacer",
+    "active_one": "1 filtre actif",
+    "active_other": "{{count}} filtres actifs",
+    "chip": {
+      "actionType": "Action : {{value}}",
+      "actor": "Admin : {{value}}",
+      "fromDate": "Depuis : {{date}}",
+      "toDate": "Jusqu'au : {{date}}",
+      "exactDate": "Date : {{date}}",
+      "rangeDate": "{{from}} – {{to}}",
+      "remove": "Retirer le filtre {{label}}"
+    },
+    "pending": "Modifications non appliquées — cliquez sur Appliquer"
+  },
+  "list": {
+    "title": "Historique des actions",
+    "subtitle": "Chaque décision de modération est enregistrée avec son auteur et son motif.",
+    "countAria": "Nombre de résultats"
+  },
+  "empty": {
+    "title": "Aucune action de modération enregistrée",
+    "description": "Les actions apparaissent ici dès qu'un administrateur modère du contenu ou des utilisateurs.",
+    "filtered": {
+      "title": "Aucun résultat",
+      "description": "Aucune action ne correspond aux filtres appliqués.",
+      "cta": "Effacer les filtres"
+    }
+  }
+}

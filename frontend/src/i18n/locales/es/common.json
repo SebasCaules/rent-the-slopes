@@ -42,6 +42,18 @@
   "adminUsers": {
     "title": "Gestión de usuarios"
   },
+  "adminReports": {
+    "title": "Reportes de productos"
+  },
+  "adminReportsByProduct": {
+    "title": "Reportes del producto"
+  },
+  "adminReportDetail": {
+    "title": "Detalle de reporte"
+  },
+  "adminLocations": {
+    "title": "Gestión de ubicaciones"
+  },
   "adminTabs": {
     "aria": "Secciones de administración",
     "users": "Usuarios",
@@ -76,6 +88,15 @@
   "myListings": {
     "title": "Mis publicaciones"
   },
+  "myReports": {
+    "title": "Solicitudes de moderación"
+  },
+  "myProductReports": {
+    "title": "Historial de moderación"
+  },
+  "reportRespond": {
+    "title": "Responder al administrador"
+  },
   "productDetail": {
     "title": "Detalle del producto"
   },
@@ -102,5 +123,11 @@
   },
   "rentReview": {
     "title": "¿Cómo fue tu experiencia?"
+  },
+  "adminActions": {
+    "title": "Historial de acciones administrativas"
+  },
+  "adminReportsRepeated": {
+    "title": "Reportes repetidos"
   }
 }

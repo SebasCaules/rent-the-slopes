@@ -42,6 +42,18 @@
   "adminUsers": {
     "title": "User management"
   },
+  "adminReports": {
+    "title": "Product reports"
+  },
+  "adminReportsByProduct": {
+    "title": "Product reports"
+  },
+  "adminReportDetail": {
+    "title": "Report detail"
+  },
+  "adminLocations": {
+    "title": "Location management"
+  },
   "adminTabs": {
     "aria": "Admin sections",
     "users": "Users",
@@ -76,6 +88,15 @@
   "myListings": {
     "title": "My listings"
   },
+  "myReports": {
+    "title": "Moderation requests"
+  },
+  "myProductReports": {
+    "title": "Moderation history"
+  },
+  "reportRespond": {
+    "title": "Respond to administrator"
+  },
   "productDetail": {
     "title": "Product detail"
   },
@@ -102,5 +123,11 @@
   },
   "rentReview": {
     "title": "How was your experience?"
+  },
+  "adminActions": {
+    "title": "Admin actions log"
+  },
+  "adminReportsRepeated": {
+    "title": "Repeated reports"
   }
 }

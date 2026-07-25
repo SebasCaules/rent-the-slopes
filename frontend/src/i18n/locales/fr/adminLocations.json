@@ -1,0 +1,59 @@
+{
+  "title": "Gestion des emplacements",
+  "subtitle": "Examinez les demandes de nouveaux emplacements et approuvez ou rejetez chacune d'elles.",
+  "count": {
+    "aria": "Nombre d'emplacements"
+  },
+  "pending": {
+    "title": "Demandes en attente",
+    "subtitle": "Approuvez avec un slug unique ou rejetez la demande.",
+    "empty": "Il n'y a aucune demande en attente."
+  },
+  "active": {
+    "title": "Emplacements actifs",
+    "subtitle": "Emplacements publiés et disponibles dans le catalogue.",
+    "empty": "Aucun emplacement actif."
+  },
+  "column": {
+    "name": "Ville / Localité",
+    "region": "Province / Région",
+    "requester": "Demandeur",
+    "actions": "Actions",
+    "slug": "Slug"
+  },
+  "requester": {
+    "label": "Utilisateur nº{{id}}"
+  },
+  "empty": {
+    "value": "—"
+  },
+  "action": {
+    "approve": "Approuver",
+    "reject": "Rejeter"
+  },
+  "approve": {
+    "slugPlaceholder": "Ex : san-martin"
+  },
+  "tile": {
+    "slugLabel": "Slug"
+  },
+  "create": {
+    "title": "Enregistrer un nouvel emplacement",
+    "subtitle": "Sautez la révision et enregistrez un emplacement directement.",
+    "name": "Ville / Localité",
+    "region": "Province",
+    "slug": "Slug",
+    "cityPlaceholder": "Ex : San Martín de los Andes",
+    "regionPlaceholder": "Ex : Neuquén",
+    "slugPlaceholder": "Ex : san-martin",
+    "submit": "Créer"
+  },
+  "flash": {
+    "approved": "Emplacement approuvé.",
+    "rejected": "Demande rejetée.",
+    "created": "Emplacement créé."
+  },
+  "error": {
+    "conflict": "Cet emplacement n'est plus en attente — un autre administrateur l'a peut-être déjà traité."
+  }
+}

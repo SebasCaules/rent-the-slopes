@@ -1,0 +1,71 @@
+{
+  "title": "Repeated reports",
+  "subtitle": "Products and users with more than one report.",
+  "tab": {
+    "dashboard": "Dashboard",
+    "repeated": "Repeated reports"
+  },
+  "subTabs": {
+    "aria": "Reports sub-sections"
+  },
+  "products": {
+    "title": "Products with multiple reports",
+    "empty": {
+      "title": "No products with repeated reports",
+      "description": "No product has been reported more than once."
+    }
+  },
+  "providers": {
+    "title": "Providers with multiple reports",
+    "empty": {
+      "title": "No providers with repeated reports",
+      "description": "No provider has more than one report."
+    }
+  },
+  "empty": {
+    "title": "No repeated reports",
+    "description": "No product or provider has more than one report. To review individual reports, open the dashboard.",
+    "cta": "Go to reports dashboard"
+  },
+  "count_one": "{{count}} report",
+  "count_other": "{{count}} reports",
+  "row": {
+    "id": "ID #{{id}}"
+  },
+  "byProduct": {
+    "openDashboard": "Dashboard"
+  },
+  "modal": {
+    "trigger": "View reports",
+    "title": {
+      "product": "Reports for {{title}}",
+      "provider": "Reports against {{email}}"
+    },
+    "subtitle": {
+      "product": "Product #{{id}} · {{count}} reports",
+      "provider": "User #{{id}} · {{count}} reports"
+    },
+    "close": "Close",
+    "empty": "No reports to show."
+  },
+  "item": {
+    "product": "Product",
+    "reporter": "Reported by",
+    "reason": "Reason",
+    "comments": "Comments",
+    "viewDetail": "View detail"
+  },
+  "status": {
+    "PENDING": "Pending",
+    "RESOLVED": "Resolved",
+    "REJECTED": "Rejected"
+  },
+  "reason": {
+    "INAPPROPRIATE_CONTENT": "Inappropriate content",
+    "FRAUDULENT_LISTING": "Fraudulent listing",
+    "MISLEADING_INFO": "Misleading information",
+    "PROHIBITED_ITEM": "Prohibited item",
+    "SPAM_DUPLICATE": "Spam or duplicate",
+    "OTHER": "Other"
+  }
+}

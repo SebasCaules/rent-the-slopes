@@ -1,0 +1,78 @@
+{
+  "title": "Reports for product #{{id}}",
+  "eyebrow": "Product reports · #{{id}}",
+  "provider": "Provider",
+  "firstReportedAt": "First report",
+  "lastReportedAt": "Last report",
+  "back": "Back to reports",
+  "loading": "Loading…",
+  "summary": {
+    "pending": "Pending",
+    "resolved": "Resolved",
+    "rejected": "Rejected"
+  },
+  "bulk": {
+    "title": "Bulk resolution",
+    "subtitle": "Apply a single resolution to ALL pending reports for this product. The terminal action (pause / delete / deactivate) runs exactly once.",
+    "resolutionLabel": "Resolution",
+    "resolutionPlaceholder": "Choose a resolution",
+    "reasonLabel": "Reason (optional, for audit log)",
+    "confirmation": "I confirm I want to apply this resolution to every pending report.",
+    "submit": "Resolve all pending",
+    "submitting": "Resolving…"
+  },
+  "conflict": {
+    "title": "You can't moderate your own product",
+    "text": "You are the provider of the reported product. Due to a conflict of interest, another administrator must resolve this report."
+  },
+  "empty": {
+    "allResolved": "No pending reports for this product."
+  },
+  "list": {
+    "title": "Product reports",
+    "empty": "No reports to show."
+  },
+  "flash": {
+    "bulkResolved": "{{count}} reports bulk-resolved ({{resolution}}).",
+    "bulkPartial": "Resolved {{succeeded}} of {{total}} reports ({{resolution}}); {{failed}} could not be updated.",
+    "bulkFailed": "Couldn't apply the bulk resolution. Try again."
+  },
+  "item": {
+    "product": "Product",
+    "reporter": "Reported by",
+    "reason": "Reason",
+    "comments": "Comments",
+    "viewDetail": "View detail"
+  },
+  "status": {
+    "PENDING": "Pending",
+    "RESOLVED": "Resolved",
+    "REJECTED": "Rejected"
+  },
+  "reason": {
+    "INAPPROPRIATE_CONTENT": "Inappropriate content",
+    "FRAUDULENT_LISTING": "Fraudulent listing",
+    "MISLEADING_INFO": "Misleading information",
+    "PROHIBITED_ITEM": "Prohibited item",
+    "SPAM_DUPLICATE": "Spam or duplicate",
+    "OTHER": "Other"
+  },
+  "resolution": {
+    "NO_ACTION": "No action (rejected)",
+    "PRODUCT_PAUSED": "Product paused",
+    "PRODUCT_DELETED": "Product removed",
+    "USER_DEACTIVATED": "User deactivated",
+    "PROVIDER_DELETED_PRODUCT": "Provider deleted the product",
+    "action": {
+      "NO_ACTION": "No action (reject)",
+      "PRODUCT_PAUSED": "Pause product",
+      "PRODUCT_DELETED": "Delete product",
+      "USER_DEACTIVATED": "Deactivate user"
+    }
+  },
+  "currencySymbol": {
+    "usd": "US$",
+    "ars": "AR$",
+    "eur": "EUR€"
+  }
+}

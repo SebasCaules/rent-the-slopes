@@ -1,0 +1,127 @@
+{
+  "title": "Detalle de reporte #{{id}}",
+  "back": "Volver al listado",
+  "loading": "Cargando…",
+  "expandableText": {
+    "more": "Ver más",
+    "less": "Ver menos"
+  },
+  "status": {
+    "PENDING": "Pendiente",
+    "RESOLVED": "Resuelto",
+    "REJECTED": "Rechazado"
+  },
+  "reason": {
+    "INAPPROPRIATE_CONTENT": "Contenido inapropiado",
+    "FRAUDULENT_LISTING": "Publicación fraudulenta",
+    "MISLEADING_INFO": "Información engañosa",
+    "PROHIBITED_ITEM": "Producto prohibido",
+    "SPAM_DUPLICATE": "Spam o duplicado",
+    "OTHER": "Otro motivo"
+  },
+  "resolution": {
+    "NO_ACTION": "Sin acción (rechazado)",
+    "PRODUCT_PAUSED": "Producto pausado",
+    "PRODUCT_DELETED": "Producto removido",
+    "USER_DEACTIVATED": "Usuario desactivado",
+    "PROVIDER_DELETED_PRODUCT": "El proveedor eliminó el producto",
+    "action": {
+      "NO_ACTION": "Sin acción (rechazar)",
+      "PRODUCT_PAUSED": "Pausar producto",
+      "PRODUCT_DELETED": "Eliminar producto",
+      "USER_DEACTIVATED": "Desactivar usuario"
+    }
+  },
+  "actionType": {
+    "USER_DEACTIVATED": "Usuario desactivado",
+    "USER_REACTIVATED": "Usuario reactivado",
+    "USER_PROMOTED": "Usuario promovido a admin",
+    "USER_DEMOTED": "Admin removido",
+    "PRODUCT_PAUSED": "Producto pausado",
+    "PRODUCT_RESUMED": "Producto reactivado",
+    "PRODUCT_DELETED": "Producto removido",
+    "PRODUCT_REVIEW_STARTED": "Investigación iniciada",
+    "PRODUCT_REVIEW_ENDED": "Investigación finalizada",
+    "REPORT_RESOLVED": "Reporte resuelto",
+    "REPORT_REJECTED": "Reporte rechazado",
+    "BULK_REPORTS_RESOLVED": "Reportes resueltos en bloque"
+  },
+  "hero": {
+    "start": {
+      "title": "Este reporte necesita una decisión",
+      "text": "El producto queda pausado mientras dure la revisión. Es reversible.",
+      "cta": "Iniciar investigación"
+    },
+    "active": {
+      "title": "Investigación en curso",
+      "text": "El producto está pausado mientras investigás. La única forma de cerrar la investigación es resolviendo el reporte más abajo.",
+      "cta": "Resolver investigación"
+    },
+    "terminal": {
+      "title": "Reporte ya revisado",
+      "text": "Ya se tomó una decisión sobre este reporte. Podés revisar la resolución en el resumen."
+    }
+  },
+  "conflict": {
+    "title": "No podés moderar tu propio producto",
+    "text": "Sos el proveedor del producto reportado. Por conflicto de interés, otro administrador debe resolver este reporte."
+  },
+  "summary": {
+    "title": "Resumen del reporte",
+    "product": "Producto reportado",
+    "reporter": "Reportado por",
+    "created": "Fecha del reporte",
+    "resolved": "Fecha de resolución",
+    "resolvedBy": "Resuelto por",
+    "resolution": "Resolución aplicada"
+  },
+  "context": {
+    "title": "Contexto del reporte",
+    "reason": "Motivo",
+    "comments": "Comentarios del reportante",
+    "commentsEmpty": "El reportante no dejó comentarios."
+  },
+  "conversation": {
+    "title": "Conversación con el proveedor",
+    "roleAdmin": "Administrador",
+    "roleProvider": "Proveedor",
+    "awaitingResponse": "Esperando respuesta del proveedor…"
+  },
+  "askProvider": {
+    "title": "Pedir información al proveedor",
+    "subtitle": "Una sola pregunta por reporte. Una vez que el proveedor responde, no podés pedir más info — resolvé o rechazá el reporte.",
+    "privacyTitle": "Tu pregunta llega al proveedor tal cual",
+    "privacyText": "Tu pregunta llega al proveedor tal cual. NO incluyas identidad ni datos del reportante.",
+    "questionLabel": "Tu pregunta",
+    "placeholder": "Ej.: ¿Tenés foto de la etiqueta original del fabricante?",
+    "submit": "Enviar pregunta",
+    "confirm": {
+      "title": "¿Enviar la pregunta?",
+      "body": "Solo podés mandar UNA pregunta por reporte. Una vez enviada, no la podés editar ni mandar otra. Cuando el proveedor responda, vas a tener que resolver o rechazar el reporte.",
+      "confirmBtn": "Sí, enviar pregunta",
+      "cancelBtn": "Cancelar"
+    }
+  },
+  "resolve": {
+    "title": "Resolver este reporte",
+    "subtitle": "Elegí una acción y dejá una nota para el registro de moderación.",
+    "resolutionLabel": "Acción a tomar",
+    "resolutionPlaceholder": "Elegí una acción",
+    "reasonLabel": "Motivo administrativo (opcional)",
+    "reasonPlaceholder": "Notas para el log de moderación",
+    "submit": "Confirmar acción",
+    "cancel": "Cancelar",
+    "waitingTitle": "Estás esperando la respuesta del proveedor",
+    "waitingText": "Si resolvés ahora, perdés el contexto que el proveedor podría aportar. Dale unos días o resolvé si ya tenés suficiente información."
+  },
+  "history": {
+    "title": "Historial relacionado",
+    "reportCreated": "Reporte recibido",
+    "actor": "Admin #{{id}}"
+  },
+  "product": {
+    "title": "Producto reportado",
+    "subtitle": "Pasá por las imágenes para ver el producto reportado.",
+    "empty": "El producto reportado ya no está disponible."
+  }
+}

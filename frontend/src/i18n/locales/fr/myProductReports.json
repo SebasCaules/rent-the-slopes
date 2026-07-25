@@ -1,0 +1,115 @@
+{
+  "title": "Historique de modération",
+  "subtitle": "Tous les signalements reçus par cette annonce et leur état actuel.",
+  "back": "Retour à mes annonces",
+  "privacyNote": "Pour des raisons de confidentialité, nous ne dévoilons ni l'identité de la personne qui a signalé ni ses commentaires. Vous voyez l'état, les dates et les actions prises par l'équipe de modération.",
+  "loading": "Chargement…",
+  "empty": {
+    "title": "Cette annonce n'a aucun signalement",
+    "desc": "Votre produit est sans tache. Si quelqu'un le signale à l'avenir, vous pourrez suivre le processus depuis cette page."
+  },
+  "report": {
+    "eyebrow": "Signalement"
+  },
+  "timeline": {
+    "title": "Chronologie"
+  },
+  "conversation": {
+    "title": "Conversation avec l'administrateur",
+    "role": {
+      "admin": "Administrateur",
+      "provider": "Vendeur"
+    },
+    "avatar": {
+      "admin": "A",
+      "provider": "MOI"
+    }
+  },
+  "event": {
+    "submitted": "Signalement reçu",
+    "adminQuestion": "Un administrateur a demandé des informations",
+    "providerResponse": "Vous avez envoyé votre réponse à l'administrateur",
+    "resolved": "Signalement résolu",
+    "rejected": "Signalement rejeté"
+  },
+  "awaitingResponse": "Une question de l'administrateur est en attente. Votre réponse accélère la résolution du signalement.",
+  "respond": {
+    "cta": "Répondre à l'administrateur"
+  },
+  "product": {
+    "aside": "Votre produit"
+  },
+  "status": {
+    "PENDING": "En attente",
+    "RESOLVED": "Résolu",
+    "REJECTED": "Rejeté"
+  },
+  "enum": {
+    "category": {
+      "jacket": "Veste",
+      "pants": "Pantalon",
+      "base-layer": "Sous-vêtement",
+      "mid-layer": "Couche intermédiaire",
+      "snowsuit": "Combinaison de ski",
+      "vest": "Gilet",
+      "skis": "Skis",
+      "ski-poles": "Bâtons de ski",
+      "snowboard": "Snowboard",
+      "ski-boots": "Chaussures de ski",
+      "snowboard-boots": "Chaussures de snowboard",
+      "gloves": "Gants",
+      "helmet": "Casque",
+      "goggles": "Lunettes de ski"
+    },
+    "condition": {
+      "new": "Neuf",
+      "like-new": "Comme neuf",
+      "good": "Bon",
+      "fair": "Correct"
+    },
+    "gender": {
+      "men": "Hommes",
+      "women": "Femmes",
+      "unisex": "Unisexe"
+    },
+    "size": {
+      "xxs": "XXS",
+      "xs": "XS",
+      "s": "S",
+      "m": "M",
+      "l": "L",
+      "xl": "XL",
+      "xxl": "XXL",
+      "eu-36": "EU 36",
+      "eu-36-5": "EU 36.5",
+      "eu-37": "EU 37",
+      "eu-37-5": "EU 37.5",
+      "eu-38": "EU 38",
+      "eu-38-5": "EU 38.5",
+      "eu-39": "EU 39",
+      "eu-39-5": "EU 39.5",
+      "eu-40": "EU 40",
+      "eu-40-5": "EU 40.5",
+      "eu-41": "EU 41",
+      "eu-41-5": "EU 41.5",
+      "eu-42": "EU 42",
+      "eu-42-5": "EU 42.5",
+      "eu-43": "EU 43",
+      "eu-43-5": "EU 43.5",
+      "eu-44": "EU 44",
+      "eu-44-5": "EU 44.5",
+      "eu-45": "EU 45",
+      "eu-45-5": "EU 45.5",
+      "eu-46": "EU 46",
+      "eu-46-5": "EU 46.5",
+      "eu-47": "EU 47",
+      "eu-47-5": "EU 47.5",
+      "eu-48": "EU 48"
+    }
+  },
+  "currencySymbol": {
+    "usd": "US$",
+    "ars": "AR$",
+    "eur": "EUR€"
+  }
+}

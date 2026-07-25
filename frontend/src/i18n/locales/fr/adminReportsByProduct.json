@@ -1,0 +1,78 @@
+{
+  "title": "Signalements du produit #{{id}}",
+  "eyebrow": "Signalements du produit · #{{id}}",
+  "provider": "Vendeur",
+  "firstReportedAt": "Premier signalement",
+  "lastReportedAt": "Dernier signalement",
+  "back": "Retour aux signalements",
+  "loading": "Chargement…",
+  "summary": {
+    "pending": "En attente",
+    "resolved": "Résolus",
+    "rejected": "Rejetés"
+  },
+  "bulk": {
+    "title": "Résolution en lot",
+    "subtitle": "Appliquez une seule résolution à TOUS les signalements en attente de ce produit. L'action finale (mettre en pause / supprimer / désactiver) ne s'exécute qu'une seule fois.",
+    "resolutionLabel": "Résolution",
+    "resolutionPlaceholder": "Choisissez une résolution",
+    "reasonLabel": "Motif (optionnel, pour le journal d'audit)",
+    "confirmation": "Je confirme vouloir appliquer cette résolution à tous les signalements en attente.",
+    "submit": "Résoudre tous les signalements en attente",
+    "submitting": "Résolution en cours…"
+  },
+  "conflict": {
+    "title": "Vous ne pouvez pas modérer votre propre produit",
+    "text": "Vous êtes le fournisseur du produit signalé. En raison d'un conflit d'intérêts, un autre administrateur doit résoudre ce signalement."
+  },
+  "empty": {
+    "allResolved": "Aucun signalement en attente pour ce produit."
+  },
+  "list": {
+    "title": "Signalements du produit",
+    "empty": "Aucun signalement à afficher."
+  },
+  "flash": {
+    "bulkResolved": "{{count}} signalements résolus en lot ({{resolution}}).",
+    "bulkPartial": "{{succeeded}} signalement(s) résolu(s) sur {{total}} ({{resolution}}) ; {{failed}} n'ont pas pu être mis à jour.",
+    "bulkFailed": "Impossible d'appliquer la résolution en lot. Réessayez."
+  },
+  "item": {
+    "product": "Produit",
+    "reporter": "Signalé par",
+    "reason": "Motif",
+    "comments": "Commentaires",
+    "viewDetail": "Voir le détail"
+  },
+  "status": {
+    "PENDING": "En attente",
+    "RESOLVED": "Résolu",
+    "REJECTED": "Rejeté"
+  },
+  "reason": {
+    "INAPPROPRIATE_CONTENT": "Contenu inapproprié",
+    "FRAUDULENT_LISTING": "Annonce frauduleuse",
+    "MISLEADING_INFO": "Informations trompeuses",
+    "PROHIBITED_ITEM": "Article interdit",
+    "SPAM_DUPLICATE": "Spam ou doublon",
+    "OTHER": "Autre motif"
+  },
+  "resolution": {
+    "NO_ACTION": "Aucune action (rejeté)",
+    "PRODUCT_PAUSED": "Produit mis en pause",
+    "PRODUCT_DELETED": "Produit supprimé",
+    "USER_DEACTIVATED": "Utilisateur désactivé",
+    "PROVIDER_DELETED_PRODUCT": "Le fournisseur a supprimé le produit",
+    "action": {
+      "NO_ACTION": "Aucune action (rejeter)",
+      "PRODUCT_PAUSED": "Mettre le produit en pause",
+      "PRODUCT_DELETED": "Supprimer le produit",
+      "USER_DEACTIVATED": "Désactiver l'utilisateur"
+    }
+  },
+  "currencySymbol": {
+    "usd": "US$",
+    "ars": "AR$",
+    "eur": "EUR€"
+  }
+}

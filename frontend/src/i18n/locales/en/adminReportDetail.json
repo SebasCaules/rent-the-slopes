@@ -1,0 +1,127 @@
+{
+  "title": "Report detail #{{id}}",
+  "back": "Back to the list",
+  "loading": "Loading…",
+  "expandableText": {
+    "more": "Show more",
+    "less": "Show less"
+  },
+  "status": {
+    "PENDING": "Pending",
+    "RESOLVED": "Resolved",
+    "REJECTED": "Rejected"
+  },
+  "reason": {
+    "INAPPROPRIATE_CONTENT": "Inappropriate content",
+    "FRAUDULENT_LISTING": "Fraudulent listing",
+    "MISLEADING_INFO": "Misleading information",
+    "PROHIBITED_ITEM": "Prohibited item",
+    "SPAM_DUPLICATE": "Spam or duplicate",
+    "OTHER": "Other"
+  },
+  "resolution": {
+    "NO_ACTION": "No action (rejected)",
+    "PRODUCT_PAUSED": "Product paused",
+    "PRODUCT_DELETED": "Product removed",
+    "USER_DEACTIVATED": "User deactivated",
+    "PROVIDER_DELETED_PRODUCT": "Provider deleted the product",
+    "action": {
+      "NO_ACTION": "No action (reject)",
+      "PRODUCT_PAUSED": "Pause product",
+      "PRODUCT_DELETED": "Delete product",
+      "USER_DEACTIVATED": "Deactivate user"
+    }
+  },
+  "actionType": {
+    "USER_DEACTIVATED": "User deactivated",
+    "USER_REACTIVATED": "User reactivated",
+    "USER_PROMOTED": "User promoted to admin",
+    "USER_DEMOTED": "Admin removed",
+    "PRODUCT_PAUSED": "Product paused",
+    "PRODUCT_RESUMED": "Product resumed",
+    "PRODUCT_DELETED": "Product deleted",
+    "PRODUCT_REVIEW_STARTED": "Review started",
+    "PRODUCT_REVIEW_ENDED": "Review finished",
+    "REPORT_RESOLVED": "Report resolved",
+    "REPORT_REJECTED": "Report rejected",
+    "BULK_REPORTS_RESOLVED": "Reports bulk-resolved"
+  },
+  "hero": {
+    "start": {
+      "title": "This report needs a decision",
+      "text": "The product stays paused while you investigate. It's reversible.",
+      "cta": "Start review"
+    },
+    "active": {
+      "title": "Investigation in progress",
+      "text": "The product is paused while you investigate. The only way to close the investigation is by resolving the report below.",
+      "cta": "Resolve investigation"
+    },
+    "terminal": {
+      "title": "Report already reviewed",
+      "text": "A decision has already been made on this report. You can review the resolution in the summary."
+    }
+  },
+  "conflict": {
+    "title": "You can't moderate your own product",
+    "text": "You are the provider of the reported product. Due to a conflict of interest, another administrator must resolve this report."
+  },
+  "summary": {
+    "title": "Report summary",
+    "product": "Reported product",
+    "reporter": "Reported by",
+    "created": "Report date",
+    "resolved": "Resolution date",
+    "resolvedBy": "Resolved by",
+    "resolution": "Applied resolution"
+  },
+  "context": {
+    "title": "Report context",
+    "reason": "Reason",
+    "comments": "Reporter comments",
+    "commentsEmpty": "The reporter did not leave comments."
+  },
+  "conversation": {
+    "title": "Conversation with the provider",
+    "roleAdmin": "Administrator",
+    "roleProvider": "Provider",
+    "awaitingResponse": "Waiting for the provider's response…"
+  },
+  "askProvider": {
+    "title": "Ask the provider for information",
+    "subtitle": "One question per report. Once the provider responds, you can't ask more — resolve or dismiss the report.",
+    "privacyTitle": "Your question reaches the provider as-is",
+    "privacyText": "Your question reaches the provider as-is. Do NOT include the reporter's identity or any of their data.",
+    "questionLabel": "Your question",
+    "placeholder": "E.g. Do you have a photo of the manufacturer's original tag?",
+    "submit": "Send question",
+    "confirm": {
+      "title": "Send the question?",
+      "body": "You can only ask ONE question per report. Once sent, you can't edit it or send another. After the provider responds, you'll have to resolve or dismiss the report.",
+      "confirmBtn": "Yes, send question",
+      "cancelBtn": "Cancel"
+    }
+  },
+  "resolve": {
+    "title": "Resolve this report",
+    "subtitle": "Pick an action and leave a note for the moderation log.",
+    "resolutionLabel": "Action to take",
+    "resolutionPlaceholder": "Pick an action",
+    "reasonLabel": "Admin reason (optional)",
+    "reasonPlaceholder": "Notes for the moderation log",
+    "submit": "Confirm action",
+    "cancel": "Cancel",
+    "waitingTitle": "You're still waiting for the provider's response",
+    "waitingText": "If you resolve now you lose the context the provider could add. Wait a few days, or resolve only if you already have enough information."
+  },
+  "history": {
+    "title": "Related history",
+    "reportCreated": "Report received",
+    "actor": "Admin #{{id}}"
+  },
+  "product": {
+    "title": "Reported product",
+    "subtitle": "Browse the images to inspect the reported product.",
+    "empty": "The reported product is no longer available."
+  }
+}

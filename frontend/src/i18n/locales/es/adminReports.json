@@ -1,0 +1,110 @@
+{
+  "title": "Reportes de productos",
+  "subtitle": "Revisá los reportes enviados por los usuarios y tomá acción cuando corresponda.",
+  "panelCountAria": "Cantidad de resultados",
+  "subTabs": {
+    "aria": "Subsecciones de reportes",
+    "dashboard": "Dashboard",
+    "repeated": "Reportes repetidos"
+  },
+  "filters": {
+    "panelTitle": "Filtros",
+    "panelSubtitle": "Refiná los reportes por estado, motivo, rango de fechas, producto o reportante.",
+    "status": "Estado",
+    "reason": "Motivo",
+    "all": "Todos",
+    "apply": "Aplicar",
+    "clear": "Limpiar",
+    "dateRange": "Fecha",
+    "dateRangePlaceholder": "Filtrar por fecha",
+    "productQuery": "Producto",
+    "productQueryPlaceholder": "Buscar por título de producto",
+    "reporterQuery": "Reportante",
+    "reporterQueryPlaceholder": "Buscar por email del reportante",
+    "activeOne": "1 filtro activo",
+    "activeMany": "{{count}} filtros activos",
+    "pending": "Cambios sin aplicar — tocá Aplicar",
+    "chip": {
+      "status": "Estado: {{value}}",
+      "reason": "Motivo: {{value}}",
+      "fromDate": "Desde: {{value}}",
+      "toDate": "Hasta: {{value}}",
+      "exactDate": "Fecha: {{value}}",
+      "rangeDate": "{{from}} – {{to}}",
+      "productQuery": "Producto: {{value}}",
+      "reporterQuery": "Reportante: {{value}}",
+      "remove": "Quitar filtro {{value}}"
+    }
+  },
+  "list": {
+    "title": "Reportes registrados",
+    "subtitle": "Solicitudes de moderación enviadas por la comunidad."
+  },
+  "column": {
+    "id": "ID",
+    "product": "Producto",
+    "reporter": "Reportante",
+    "reason": "Motivo",
+    "status": "Estado",
+    "created": "Creado",
+    "actions": "Acciones"
+  },
+  "action": {
+    "view": "Ver detalle"
+  },
+  "empty": {
+    "title": "Sin reportes en el sistema",
+    "description": "Todavía no se reportó ningún producto. Cuando un usuario envíe un reporte, vas a verlo acá.",
+    "filtered": {
+      "title": "Ningún reporte coincide con los filtros",
+      "description": "Probá ajustar el estado, el motivo o el rango de fechas. También podés limpiar los filtros para ver todos los reportes.",
+      "cta": "Limpiar filtros"
+    }
+  },
+  "status": {
+    "PENDING": "Pendiente",
+    "RESOLVED": "Resuelto",
+    "REJECTED": "Rechazado"
+  },
+  "reason": {
+    "INAPPROPRIATE_CONTENT": "Contenido inapropiado",
+    "FRAUDULENT_LISTING": "Publicación fraudulenta",
+    "MISLEADING_INFO": "Información engañosa",
+    "PROHIBITED_ITEM": "Producto prohibido",
+    "SPAM_DUPLICATE": "Spam o duplicado",
+    "OTHER": "Otro motivo"
+  },
+  "calendar": {
+    "ariaLabel": "Seleccionar rango de fechas",
+    "prevYear": "Año anterior",
+    "nextYear": "Año siguiente",
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "clear": "Limpiar",
+    "cleared": "Rango limpiado",
+    "startSelected": "Fecha de inicio seleccionada",
+    "startUpdated": "Fecha de inicio actualizada",
+    "rangeUnavailable": "Rango no disponible. Seleccioná una nueva fecha de inicio",
+    "rangeSelected": "Rango de fechas seleccionado",
+    "legendPause": "Pausa",
+    "legendRented": "Reservado",
+    "legendBlocked": "Días bloqueados",
+    "months": ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
+    "days": ["Lun", "Mar", "Mie", "Jue", "Vie", "Sab", "Dom"],
+    "filterGroupAria": "Tipo de filtro por fecha",
+    "filterModeExact": "Fecha exacta",
+    "filterModeFrom": "Desde",
+    "filterModeUntil": "Hasta",
+    "filterModeRange": "Rango",
+    "filterSummaryExact": "Solo el {0}",
+    "filterSummaryFrom": "Desde el {0} hasta hoy",
+    "filterSummaryUntil": "Hasta el {0}",
+    "filterSummaryRange": "Del {0} al {1}",
+    "filterEmptyExact": "Elegí un día exacto",
+    "filterEmptyFrom": "Elegí la fecha de inicio",
+    "filterEmptyUntil": "Elegí la fecha de fin",
+    "filterEmptyRange": "Elegí el rango de fechas",
+    "filterDisplayFrom": "Desde {0}",
+    "filterDisplayUntil": "Hasta {0}"
+  }
+}

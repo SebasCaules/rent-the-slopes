@@ -32,6 +32,16 @@ import { RentsDashboardPage } from './routes/dashboard/RentsDashboardPage'
 import { ReceivedDashboardPage } from './routes/dashboard/ReceivedDashboardPage'
 import { RentManagePage } from './routes/rents/RentManagePage'
 import { RentReviewPage } from './routes/rents/RentReviewPage'
+import { AdminProductsPage } from './routes/admin/AdminProductsPage'
+import { AdminReportsPage } from './routes/admin/AdminReportsPage'
+import { AdminReportsRepeatedPage } from './routes/admin/AdminReportsRepeatedPage'
+import { AdminReportsByProductPage } from './routes/admin/AdminReportsByProductPage'
+import { AdminReportDetailPage } from './routes/admin/AdminReportDetailPage'
+import { AdminLocationsPage } from './routes/admin/AdminLocationsPage'
+import { AdminActionsPage } from './routes/admin/AdminActionsPage'
+import { MyReportsPage } from './routes/my-listings/MyReportsPage'
+import { MyProductReportsPage } from './routes/my-listings/MyProductReportsPage'
+import { ReportRespondPage } from './routes/my-listings/ReportRespondPage'
 
 function App() {
   return (
@@ -64,6 +74,9 @@ function App() {
               <Route path="/dashboard/received" element={<ReceivedDashboardPage />} />
               <Route path="/rents/:rentId" element={<RentManagePage />} />
               <Route path="/rents/:rentId/review" element={<RentReviewPage />} />
+              <Route path="/my-listings/reports" element={<MyReportsPage />} />
+              <Route path="/my-listings/products/:productId/reports" element={<MyProductReportsPage />} />
+              <Route path="/my-listings/reports/:reportId" element={<ReportRespondPage />} />
               <Route path="/favorites" element={<FavoritesPage />} />
               <Route path="/history" element={<HistoryPage />} />
               <Route path="/locations/request" element={<RequestLocationPage />} />
@@ -72,6 +85,13 @@ function App() {
             </Route>
             <Route element={<ProtectedRoute role="ADMIN" />}>
               <Route path="/admin/users" element={<AdminUsersPage />} />
+              <Route path="/admin/products" element={<AdminProductsPage />} />
+              <Route path="/admin/reports" element={<AdminReportsPage />} />
+              <Route path="/admin/reports/repeated" element={<AdminReportsRepeatedPage />} />
+              <Route path="/admin/reports/by-product/:productId" element={<AdminReportsByProductPage />} />
+              <Route path="/admin/reports/:reportId" element={<AdminReportDetailPage />} />
+              <Route path="/admin/locations" element={<AdminLocationsPage />} />
+              <Route path="/admin/actions" element={<AdminActionsPage />} />
             </Route>
 
             <Route path="*" element={<RouteNotFound />} />

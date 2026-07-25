@@ -1,0 +1,115 @@
+{
+  "title": "Historial de moderación",
+  "subtitle": "Acá ves todos los reportes que recibió esta publicación y en qué etapa está cada uno.",
+  "back": "Volver a mis publicaciones",
+  "privacyNote": "Por privacidad no mostramos quién hizo el reporte ni los comentarios del usuario que lo presentó. Solo ves el estado, las fechas y las acciones que tomó el equipo de moderación.",
+  "loading": "Cargando…",
+  "empty": {
+    "title": "Esta publicación no tiene reportes",
+    "desc": "Tu producto está limpio. Si alguien lo reporta en el futuro, vas a poder seguir el proceso desde acá."
+  },
+  "report": {
+    "eyebrow": "Reporte"
+  },
+  "timeline": {
+    "title": "Línea de tiempo"
+  },
+  "conversation": {
+    "title": "Conversación con el administrador",
+    "role": {
+      "admin": "Administrador",
+      "provider": "Proveedor"
+    },
+    "avatar": {
+      "admin": "A",
+      "provider": "YO"
+    }
+  },
+  "event": {
+    "submitted": "Reporte recibido",
+    "adminQuestion": "Un administrador pidió información",
+    "providerResponse": "Enviaste tu respuesta al administrador",
+    "resolved": "Reporte resuelto",
+    "rejected": "Reporte rechazado"
+  },
+  "awaitingResponse": "Hay una pregunta del administrador pendiente. Tu respuesta acelera la resolución del reporte.",
+  "respond": {
+    "cta": "Responder al administrador"
+  },
+  "product": {
+    "aside": "Tu producto"
+  },
+  "status": {
+    "PENDING": "Pendiente",
+    "RESOLVED": "Resuelto",
+    "REJECTED": "Rechazado"
+  },
+  "enum": {
+    "category": {
+      "jacket": "Campera",
+      "pants": "Pantalón",
+      "base-layer": "Primera Capa",
+      "mid-layer": "Capa Intermedia",
+      "snowsuit": "Traje de Nieve",
+      "vest": "Chaleco",
+      "skis": "Esquís",
+      "ski-poles": "Bastones de Esquí",
+      "snowboard": "Snowboard",
+      "ski-boots": "Botas de Esquí",
+      "snowboard-boots": "Botas de Snowboard",
+      "gloves": "Guantes",
+      "helmet": "Casco",
+      "goggles": "Antiparras"
+    },
+    "condition": {
+      "new": "Nuevo",
+      "like-new": "Como nuevo",
+      "good": "Bueno",
+      "fair": "Regular"
+    },
+    "gender": {
+      "men": "Hombres",
+      "women": "Mujeres",
+      "unisex": "Unisex"
+    },
+    "size": {
+      "xxs": "XXS",
+      "xs": "XS",
+      "s": "S",
+      "m": "M",
+      "l": "L",
+      "xl": "XL",
+      "xxl": "XXL",
+      "eu-36": "EU 36",
+      "eu-36-5": "EU 36.5",
+      "eu-37": "EU 37",
+      "eu-37-5": "EU 37.5",
+      "eu-38": "EU 38",
+      "eu-38-5": "EU 38.5",
+      "eu-39": "EU 39",
+      "eu-39-5": "EU 39.5",
+      "eu-40": "EU 40",
+      "eu-40-5": "EU 40.5",
+      "eu-41": "EU 41",
+      "eu-41-5": "EU 41.5",
+      "eu-42": "EU 42",
+      "eu-42-5": "EU 42.5",
+      "eu-43": "EU 43",
+      "eu-43-5": "EU 43.5",
+      "eu-44": "EU 44",
+      "eu-44-5": "EU 44.5",
+      "eu-45": "EU 45",
+      "eu-45-5": "EU 45.5",
+      "eu-46": "EU 46",
+      "eu-46-5": "EU 46.5",
+      "eu-47": "EU 47",
+      "eu-47-5": "EU 47.5",
+      "eu-48": "EU 48"
+    }
+  },
+  "currencySymbol": {
+    "usd": "US$",
+    "ars": "AR$",
+    "eur": "EUR€"
+  }
+}

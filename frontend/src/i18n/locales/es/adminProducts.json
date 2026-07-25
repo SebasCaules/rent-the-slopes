@@ -1,0 +1,98 @@
+{
+  "title": "Moderación de productos",
+  "subtitle": "Monitoreá publicaciones de productos, actualizá su estado y moderá el contenido del marketplace cuando sea necesario.",
+  "panelCountAria": "Cantidad de resultados",
+  "filters": {
+    "panelTitle": "Filtros",
+    "panelSubtitle": "Refiná los productos por estado, categoría o texto.",
+    "status": "Estado",
+    "category": "Categoría",
+    "titleQuery": "Título",
+    "titleQueryPlaceholder": "Buscar por título del producto",
+    "providerQuery": "Proveedor",
+    "providerQueryPlaceholder": "Buscar por email del proveedor",
+    "all": "Todos",
+    "apply": "Aplicar",
+    "clear": "Limpiar",
+    "activeOne": "1 filtro activo",
+    "activeMany": "{{count}} filtros activos",
+    "chip": {
+      "status": "Estado: {{value}}",
+      "category": "Categoría: {{value}}",
+      "titleQuery": "Título: {{value}}",
+      "providerQuery": "Proveedor: {{value}}",
+      "remove": "Quitar filtro {{value}}"
+    },
+    "pending": "Cambios sin aplicar — tocá Aplicar"
+  },
+  "list": {
+    "title": "Productos publicados",
+    "subtitle": "Todas las publicaciones del marketplace, con su estado y proveedor."
+  },
+  "column": {
+    "thumbAria": "Miniatura del producto",
+    "id": "ID",
+    "title": "Producto",
+    "provider": "Proveedor",
+    "status": "Estado",
+    "actions": "Acciones"
+  },
+  "action": {
+    "view": "Ver producto",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "delete": "Eliminar"
+  },
+  "status": {
+    "actionsAria": "Acciones del producto",
+    "reviewAria": "Ir a la revisión del producto"
+  },
+  "pause": {
+    "title": "¿Pausar publicación?",
+    "body": "La publicación dejará de aparecer en el catálogo. El proveedor puede reactivarla más adelante.",
+    "confirm": "Sí, pausar",
+    "cancel": "Cancelar"
+  },
+  "delete": {
+    "title": "¿Eliminar publicación?",
+    "body": "La publicación se marcará como eliminada y dejará de ser visible para todos. Esta acción no se puede deshacer.",
+    "confirm": "Eliminar",
+    "cancel": "Cancelar"
+  },
+  "empty": {
+    "title": "Aún no hay productos publicados",
+    "description": "Cuando un proveedor publique un producto, vas a poder pausarlo o darlo de baja desde acá.",
+    "filteredTitle": "Sin productos para esos filtros",
+    "filteredDescription": "Probá ajustando los filtros o limpiando la búsqueda.",
+    "filteredCta": "Limpiar filtros"
+  },
+  "error": {
+    "generic": "No se pudo completar la acción. Es posible que el estado del producto haya cambiado — recargá la página e intentá de nuevo."
+  },
+  "enum": {
+    "category": {
+      "jacket": "Campera",
+      "pants": "Pantalón",
+      "base-layer": "Primera Capa",
+      "mid-layer": "Capa Intermedia",
+      "snowsuit": "Traje de Nieve",
+      "vest": "Chaleco",
+      "skis": "Esquís",
+      "ski-poles": "Bastones de Esquí",
+      "snowboard": "Snowboard",
+      "ski-boots": "Botas de Esquí",
+      "snowboard-boots": "Botas de Snowboard",
+      "gloves": "Guantes",
+      "helmet": "Casco",
+      "goggles": "Antiparras"
+    },
+    "status": {
+      "active": "Activo",
+      "paused": "Pausado",
+      "deleted": "Eliminado",
+      "pending-location": "Esperando aprobación de localidad",
+      "under-review": "Bajo revisión",
+      "paused-no-pickup-spot": "Pausado (sin punto de retiro)"
+    }
+  }
+}

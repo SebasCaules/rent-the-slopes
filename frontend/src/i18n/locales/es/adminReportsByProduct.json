@@ -1,0 +1,78 @@
+{
+  "title": "Reportes del producto #{{id}}",
+  "eyebrow": "Reportes del producto · #{{id}}",
+  "provider": "Proveedor",
+  "firstReportedAt": "Primer reporte",
+  "lastReportedAt": "Último reporte",
+  "back": "Volver a reportes",
+  "loading": "Cargando…",
+  "summary": {
+    "pending": "Pendientes",
+    "resolved": "Resueltos",
+    "rejected": "Rechazados"
+  },
+  "bulk": {
+    "title": "Resolución en bloque",
+    "subtitle": "Aplica una sola resolución a todos los reportes PENDIENTES de este producto. La acción final (pausar / eliminar / desactivar) se ejecuta una sola vez.",
+    "resolutionLabel": "Resolución",
+    "resolutionPlaceholder": "Elegí una resolución",
+    "reasonLabel": "Motivo (opcional, para auditoría)",
+    "confirmation": "Confirmo que quiero aplicar esta resolución a todos los reportes pendientes.",
+    "submit": "Resolver todos los pendientes",
+    "submitting": "Resolviendo…"
+  },
+  "conflict": {
+    "title": "No podés moderar tu propio producto",
+    "text": "Sos el proveedor del producto reportado. Por conflicto de interés, otro administrador debe resolver este reporte."
+  },
+  "empty": {
+    "allResolved": "No hay reportes pendientes para este producto."
+  },
+  "list": {
+    "title": "Reportes del producto",
+    "empty": "Sin reportes para mostrar."
+  },
+  "flash": {
+    "bulkResolved": "{{count}} reportes resueltos en bloque ({{resolution}}).",
+    "bulkPartial": "Se resolvieron {{succeeded}} de {{total}} reportes ({{resolution}}); {{failed}} no pudieron actualizarse.",
+    "bulkFailed": "No se pudo aplicar la resolución en bloque. Probá de nuevo."
+  },
+  "item": {
+    "product": "Producto",
+    "reporter": "Reportado por",
+    "reason": "Motivo",
+    "comments": "Comentarios",
+    "viewDetail": "Ver detalle"
+  },
+  "status": {
+    "PENDING": "Pendiente",
+    "RESOLVED": "Resuelto",
+    "REJECTED": "Rechazado"
+  },
+  "reason": {
+    "INAPPROPRIATE_CONTENT": "Contenido inapropiado",
+    "FRAUDULENT_LISTING": "Publicación fraudulenta",
+    "MISLEADING_INFO": "Información engañosa",
+    "PROHIBITED_ITEM": "Producto prohibido",
+    "SPAM_DUPLICATE": "Spam o duplicado",
+    "OTHER": "Otro motivo"
+  },
+  "resolution": {
+    "NO_ACTION": "Sin acción (rechazado)",
+    "PRODUCT_PAUSED": "Producto pausado",
+    "PRODUCT_DELETED": "Producto removido",
+    "USER_DEACTIVATED": "Usuario desactivado",
+    "PROVIDER_DELETED_PRODUCT": "El proveedor eliminó el producto",
+    "action": {
+      "NO_ACTION": "Sin acción (rechazar)",
+      "PRODUCT_PAUSED": "Pausar producto",
+      "PRODUCT_DELETED": "Eliminar producto",
+      "USER_DEACTIVATED": "Desactivar usuario"
+    }
+  },
+  "currencySymbol": {
+    "usd": "US$",
+    "ars": "AR$",
+    "eur": "EUR€"
+  }
+}

@@ -54,10 +54,24 @@ export interface ApiFieldError {
   errorCode?: string;
 }
 
-/** Extracts the `ErrorDto[]` body of a 400/409 response; `[]` for anything else (network error, 401, ...). */
+/**
+ * Extracts the `ErrorDto[]` body of an error response; `[]` for anything else (network error,
+ * 401, ...). Most validation failures (400) come back as an array (one `ErrorDto` per field),
+ * but several non-400 `ExceptionMapper`s (e.g. `ForbiddenExceptionMapper` — the D-21
+ * conflict-of-interest 403) return a single `ErrorDto` object instead (`api/client.ts`'s
+ * `ErrorDtoLike` comment). Normalize the single-object shape into a one-element array so
+ * `fieldError`/`generalError` see it either way.
+ */
 export function parseApiErrors(error: unknown): ApiFieldError[] {
-  if (axios.isAxiosError(error) && Array.isArray(error.response?.data)) {
-    return error.response.data as ApiFieldError[];
+  if (!axios.isAxiosError(error)) {
+    return [];
+  }
+  const data = error.response?.data;
+  if (Array.isArray(data)) {
+    return data as ApiFieldError[];
+  }
+  if (data && typeof data === 'object' && typeof (data as ApiFieldError).errorMessage === 'string') {
+    return [data as ApiFieldError];
   }
   return [];
 }

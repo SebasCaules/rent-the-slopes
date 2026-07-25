@@ -1,0 +1,127 @@
+{
+  "title": "Détail du signalement #{{id}}",
+  "back": "Retour à la liste",
+  "loading": "Chargement…",
+  "expandableText": {
+    "more": "Voir plus",
+    "less": "Voir moins"
+  },
+  "status": {
+    "PENDING": "En attente",
+    "RESOLVED": "Résolu",
+    "REJECTED": "Rejeté"
+  },
+  "reason": {
+    "INAPPROPRIATE_CONTENT": "Contenu inapproprié",
+    "FRAUDULENT_LISTING": "Annonce frauduleuse",
+    "MISLEADING_INFO": "Informations trompeuses",
+    "PROHIBITED_ITEM": "Article interdit",
+    "SPAM_DUPLICATE": "Spam ou doublon",
+    "OTHER": "Autre motif"
+  },
+  "resolution": {
+    "NO_ACTION": "Aucune action (rejeté)",
+    "PRODUCT_PAUSED": "Produit mis en pause",
+    "PRODUCT_DELETED": "Produit supprimé",
+    "USER_DEACTIVATED": "Utilisateur désactivé",
+    "PROVIDER_DELETED_PRODUCT": "Le fournisseur a supprimé le produit",
+    "action": {
+      "NO_ACTION": "Aucune action (rejeter)",
+      "PRODUCT_PAUSED": "Mettre le produit en pause",
+      "PRODUCT_DELETED": "Supprimer le produit",
+      "USER_DEACTIVATED": "Désactiver l'utilisateur"
+    }
+  },
+  "actionType": {
+    "USER_DEACTIVATED": "Utilisateur désactivé",
+    "USER_REACTIVATED": "Utilisateur réactivé",
+    "USER_PROMOTED": "Utilisateur promu admin",
+    "USER_DEMOTED": "Admin rétrogradé",
+    "PRODUCT_PAUSED": "Produit mis en pause",
+    "PRODUCT_RESUMED": "Produit réactivé",
+    "PRODUCT_DELETED": "Produit supprimé",
+    "PRODUCT_REVIEW_STARTED": "Enquête démarrée",
+    "PRODUCT_REVIEW_ENDED": "Enquête terminée",
+    "REPORT_RESOLVED": "Signalement résolu",
+    "REPORT_REJECTED": "Signalement rejeté",
+    "BULK_REPORTS_RESOLVED": "Signalements résolus en lot"
+  },
+  "hero": {
+    "start": {
+      "title": "Ce signalement requiert une décision",
+      "text": "Le produit reste en pause pendant l'enquête. C'est réversible.",
+      "cta": "Démarrer l'enquête"
+    },
+    "active": {
+      "title": "Enquête en cours",
+      "text": "Le produit est en pause pendant l'enquête. La seule façon de la clore est de résoudre le signalement ci-dessous.",
+      "cta": "Résoudre l'enquête"
+    },
+    "terminal": {
+      "title": "Signalement déjà examiné",
+      "text": "Une décision a déjà été prise concernant ce signalement. Vous pouvez consulter la résolution dans le résumé."
+    }
+  },
+  "conflict": {
+    "title": "Vous ne pouvez pas modérer votre propre produit",
+    "text": "Vous êtes le fournisseur du produit signalé. En raison d'un conflit d'intérêts, un autre administrateur doit résoudre ce signalement."
+  },
+  "summary": {
+    "title": "Résumé du signalement",
+    "product": "Produit signalé",
+    "reporter": "Signalé par",
+    "created": "Date du signalement",
+    "resolved": "Date de résolution",
+    "resolvedBy": "Résolu par",
+    "resolution": "Résolution appliquée"
+  },
+  "context": {
+    "title": "Contexte du signalement",
+    "reason": "Motif",
+    "comments": "Commentaires du signaleur",
+    "commentsEmpty": "Le signaleur n'a pas laissé de commentaires."
+  },
+  "conversation": {
+    "title": "Conversation avec le vendeur",
+    "roleAdmin": "Administrateur",
+    "roleProvider": "Vendeur",
+    "awaitingResponse": "En attente de la réponse du vendeur…"
+  },
+  "askProvider": {
+    "title": "Demander des informations au vendeur",
+    "subtitle": "Une seule question par signalement. Une fois que le vendeur a répondu, vous ne pouvez plus en poser — résolvez ou rejetez le signalement.",
+    "privacyTitle": "Votre question parvient au vendeur telle quelle",
+    "privacyText": "Votre question parvient au vendeur telle quelle. N'incluez PAS l'identité ni les données du signaleur.",
+    "questionLabel": "Votre question",
+    "placeholder": "Ex. : Avez-vous une photo de l'étiquette d'origine du fabricant ?",
+    "submit": "Envoyer la question",
+    "confirm": {
+      "title": "Envoyer la question ?",
+      "body": "Vous ne pouvez envoyer qu'UNE seule question par signalement. Une fois envoyée, vous ne pouvez ni la modifier ni en envoyer une autre. Lorsque le fournisseur répondra, vous devrez résoudre ou rejeter le signalement.",
+      "confirmBtn": "Oui, envoyer la question",
+      "cancelBtn": "Annuler"
+    }
+  },
+  "resolve": {
+    "title": "Résoudre ce signalement",
+    "subtitle": "Choisissez une action et laissez une note pour le journal de modération.",
+    "resolutionLabel": "Action à effectuer",
+    "resolutionPlaceholder": "Choisissez une action",
+    "reasonLabel": "Motif administratif (facultatif)",
+    "reasonPlaceholder": "Notes pour le journal de modération",
+    "submit": "Confirmer l'action",
+    "cancel": "Annuler",
+    "waitingTitle": "Vous attendez encore la réponse du vendeur",
+    "waitingText": "Si vous résolvez maintenant, vous perdez le contexte que le vendeur pourrait apporter. Patientez quelques jours ou résolvez uniquement si vous avez déjà assez d'éléments."
+  },
+  "history": {
+    "title": "Historique associé",
+    "reportCreated": "Signalement reçu",
+    "actor": "Admin #{{id}}"
+  },
+  "product": {
+    "title": "Produit signalé",
+    "subtitle": "Parcourez les images pour examiner le produit signalé.",
+    "empty": "Le produit signalé n'est plus disponible."
+  }
+}

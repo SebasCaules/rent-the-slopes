@@ -1,0 +1,59 @@
+{
+  "title": "Gestión de ubicaciones",
+  "subtitle": "Revisá las solicitudes de nuevas ubicaciones y aprobá o rechazá cada una.",
+  "count": {
+    "aria": "Cantidad de ubicaciones"
+  },
+  "pending": {
+    "title": "Solicitudes pendientes",
+    "subtitle": "Aprobá con un slug único o rechazá la solicitud.",
+    "empty": "No hay solicitudes pendientes."
+  },
+  "active": {
+    "title": "Ubicaciones activas",
+    "subtitle": "Ubicaciones publicadas y disponibles en el catálogo.",
+    "empty": "No hay ubicaciones activas."
+  },
+  "column": {
+    "name": "Ciudad / Localidad",
+    "region": "Provincia",
+    "requester": "Solicitante",
+    "actions": "Acciones",
+    "slug": "Slug"
+  },
+  "requester": {
+    "label": "Usuario #{{id}}"
+  },
+  "empty": {
+    "value": "—"
+  },
+  "action": {
+    "approve": "Aprobar",
+    "reject": "Rechazar"
+  },
+  "approve": {
+    "slugPlaceholder": "Ej: san-martin"
+  },
+  "tile": {
+    "slugLabel": "Slug"
+  },
+  "create": {
+    "title": "Registrar nueva ubicación",
+    "subtitle": "Saltá la revisión y registrá una ubicación directamente.",
+    "name": "Ciudad / Localidad",
+    "region": "Provincia",
+    "slug": "Slug",
+    "cityPlaceholder": "Ej: San Martín de los Andes",
+    "regionPlaceholder": "Ej: Neuquén",
+    "slugPlaceholder": "Ej: san-martin",
+    "submit": "Crear"
+  },
+  "flash": {
+    "approved": "Ubicación aprobada.",
+    "rejected": "Solicitud rechazada.",
+    "created": "Ubicación creada."
+  },
+  "error": {
+    "conflict": "Esta ubicación ya no está pendiente — puede que otro administrador ya la haya resuelto."
+  }
+}

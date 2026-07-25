@@ -42,6 +42,18 @@
   "adminUsers": {
     "title": "Gestion des utilisateurs"
   },
+  "adminReports": {
+    "title": "Signalements de produits"
+  },
+  "adminReportsByProduct": {
+    "title": "Signalements du produit"
+  },
+  "adminReportDetail": {
+    "title": "Détail du signalement"
+  },
+  "adminLocations": {
+    "title": "Gestion des emplacements"
+  },
   "adminTabs": {
     "aria": "Sections d'administration",
     "users": "Utilisateurs",
@@ -76,6 +88,15 @@
   "myListings": {
     "title": "Mes annonces"
   },
+  "myReports": {
+    "title": "Demandes de modération"
+  },
+  "myProductReports": {
+    "title": "Historique de modération"
+  },
+  "reportRespond": {
+    "title": "Répondre à l'administrateur"
+  },
   "productDetail": {
     "title": "Détail du produit"
   },
@@ -102,5 +123,11 @@
   },
   "rentReview": {
     "title": "Comment s'est passée votre expérience?"
+  },
+  "adminActions": {
+    "title": "Historique des actions administratives"
+  },
+  "adminReportsRepeated": {
+    "title": "Signalements répétés"
   }
 }

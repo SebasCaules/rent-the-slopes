@@ -1,0 +1,115 @@
+{
+  "title": "Moderation history",
+  "subtitle": "Every report this listing has received and what happened to it.",
+  "back": "Back to my listings",
+  "privacyNote": "For privacy we don't show who reported you or their comments. You see the status, dates, and actions the moderation team took.",
+  "loading": "Loading…",
+  "empty": {
+    "title": "This listing has no reports",
+    "desc": "Your product is clean. If someone reports it later, you'll be able to follow the process from here."
+  },
+  "report": {
+    "eyebrow": "Report"
+  },
+  "timeline": {
+    "title": "Timeline"
+  },
+  "conversation": {
+    "title": "Conversation with the administrator",
+    "role": {
+      "admin": "Administrator",
+      "provider": "Provider"
+    },
+    "avatar": {
+      "admin": "A",
+      "provider": "ME"
+    }
+  },
+  "event": {
+    "submitted": "Report received",
+    "adminQuestion": "An administrator asked for information",
+    "providerResponse": "You sent your response to the administrator",
+    "resolved": "Report resolved",
+    "rejected": "Report rejected"
+  },
+  "awaitingResponse": "There's an open question from the administrator. Your response speeds up the report's resolution.",
+  "respond": {
+    "cta": "Respond to the administrator"
+  },
+  "product": {
+    "aside": "Your product"
+  },
+  "status": {
+    "PENDING": "Pending",
+    "RESOLVED": "Resolved",
+    "REJECTED": "Rejected"
+  },
+  "enum": {
+    "category": {
+      "jacket": "Jacket",
+      "pants": "Pants",
+      "base-layer": "Base Layer",
+      "mid-layer": "Mid Layer",
+      "snowsuit": "Snowsuit",
+      "vest": "Vest",
+      "skis": "Skis",
+      "ski-poles": "Ski Poles",
+      "snowboard": "Snowboard",
+      "ski-boots": "Ski Boots",
+      "snowboard-boots": "Snowboard Boots",
+      "gloves": "Gloves",
+      "helmet": "Helmet",
+      "goggles": "Goggles"
+    },
+    "condition": {
+      "new": "New",
+      "like-new": "Like New",
+      "good": "Good",
+      "fair": "Fair"
+    },
+    "gender": {
+      "men": "Men",
+      "women": "Women",
+      "unisex": "Unisex"
+    },
+    "size": {
+      "xxs": "XXS",
+      "xs": "XS",
+      "s": "S",
+      "m": "M",
+      "l": "L",
+      "xl": "XL",
+      "xxl": "XXL",
+      "eu-36": "EU 36",
+      "eu-36-5": "EU 36.5",
+      "eu-37": "EU 37",
+      "eu-37-5": "EU 37.5",
+      "eu-38": "EU 38",
+      "eu-38-5": "EU 38.5",
+      "eu-39": "EU 39",
+      "eu-39-5": "EU 39.5",
+      "eu-40": "EU 40",
+      "eu-40-5": "EU 40.5",
+      "eu-41": "EU 41",
+      "eu-41-5": "EU 41.5",
+      "eu-42": "EU 42",
+      "eu-42-5": "EU 42.5",
+      "eu-43": "EU 43",
+      "eu-43-5": "EU 43.5",
+      "eu-44": "EU 44",
+      "eu-44-5": "EU 44.5",
+      "eu-45": "EU 45",
+      "eu-45-5": "EU 45.5",
+      "eu-46": "EU 46",
+      "eu-46-5": "EU 46.5",
+      "eu-47": "EU 47",
+      "eu-47-5": "EU 47.5",
+      "eu-48": "EU 48"
+    }
+  },
+  "currencySymbol": {
+    "usd": "US$",
+    "ars": "AR$",
+    "eur": "EUR€"
+  }
+}

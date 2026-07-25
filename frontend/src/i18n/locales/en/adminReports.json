@@ -1,0 +1,110 @@
+{
+  "title": "Product reports",
+  "subtitle": "Review user-submitted reports and take action when needed.",
+  "panelCountAria": "Results count",
+  "subTabs": {
+    "aria": "Reports sub-sections",
+    "dashboard": "Dashboard",
+    "repeated": "Repeated reports"
+  },
+  "filters": {
+    "panelTitle": "Filters",
+    "panelSubtitle": "Narrow reports by status, reason, date range, product or reporter.",
+    "status": "Status",
+    "reason": "Reason",
+    "all": "All",
+    "apply": "Apply",
+    "clear": "Clear",
+    "dateRange": "Date",
+    "dateRangePlaceholder": "Filter by date",
+    "productQuery": "Product",
+    "productQueryPlaceholder": "Search by product title",
+    "reporterQuery": "Reporter",
+    "reporterQueryPlaceholder": "Search by reporter email",
+    "activeOne": "1 active filter",
+    "activeMany": "{{count}} active filters",
+    "pending": "Unapplied changes — click Apply",
+    "chip": {
+      "status": "Status: {{value}}",
+      "reason": "Reason: {{value}}",
+      "fromDate": "From: {{value}}",
+      "toDate": "To: {{value}}",
+      "exactDate": "Date: {{value}}",
+      "rangeDate": "{{from}} – {{to}}",
+      "productQuery": "Product: {{value}}",
+      "reporterQuery": "Reporter: {{value}}",
+      "remove": "Remove filter {{value}}"
+    }
+  },
+  "list": {
+    "title": "Submitted reports",
+    "subtitle": "Moderation requests sent by the community."
+  },
+  "column": {
+    "id": "ID",
+    "product": "Product",
+    "reporter": "Reporter",
+    "reason": "Reason",
+    "status": "Status",
+    "created": "Created",
+    "actions": "Actions"
+  },
+  "action": {
+    "view": "View detail"
+  },
+  "empty": {
+    "title": "No reports in the system",
+    "description": "No product has been reported yet. As soon as a user submits a report, it will show up here.",
+    "filtered": {
+      "title": "No reports match the filters",
+      "description": "Try adjusting the status, reason, or date range. You can also clear the filters to see all reports.",
+      "cta": "Clear filters"
+    }
+  },
+  "status": {
+    "PENDING": "Pending",
+    "RESOLVED": "Resolved",
+    "REJECTED": "Rejected"
+  },
+  "reason": {
+    "INAPPROPRIATE_CONTENT": "Inappropriate content",
+    "FRAUDULENT_LISTING": "Fraudulent listing",
+    "MISLEADING_INFO": "Misleading information",
+    "PROHIBITED_ITEM": "Prohibited item",
+    "SPAM_DUPLICATE": "Spam or duplicate",
+    "OTHER": "Other"
+  },
+  "calendar": {
+    "ariaLabel": "Select date range",
+    "prevYear": "Previous year",
+    "nextYear": "Next year",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "clear": "Clear",
+    "cleared": "Range cleared",
+    "startSelected": "Start date selected",
+    "startUpdated": "Start date updated",
+    "rangeUnavailable": "Range unavailable. Select a new start date",
+    "rangeSelected": "Date range selected",
+    "legendPause": "Pause",
+    "legendRented": "Booked",
+    "legendBlocked": "Blocked days",
+    "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+    "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "filterGroupAria": "Date filter type",
+    "filterModeExact": "Exact date",
+    "filterModeFrom": "From",
+    "filterModeUntil": "Until",
+    "filterModeRange": "Range",
+    "filterSummaryExact": "Only {0}",
+    "filterSummaryFrom": "From {0} until today",
+    "filterSummaryUntil": "Up to {0}",
+    "filterSummaryRange": "From {0} to {1}",
+    "filterEmptyExact": "Pick an exact day",
+    "filterEmptyFrom": "Pick the start date",
+    "filterEmptyUntil": "Pick the end date",
+    "filterEmptyRange": "Pick the date range",
+    "filterDisplayFrom": "From {0}",
+    "filterDisplayUntil": "Until {0}"
+  }
+}

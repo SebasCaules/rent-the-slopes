@@ -1,0 +1,107 @@
+{
+  "title": "Responder al administrador",
+  "back": "Volver a solicitudes",
+  "loading": "Cargando…",
+  "product": {
+    "title": "Producto",
+    "empty": "El producto reportado ya no está disponible."
+  },
+  "question": {
+    "title": "Pregunta del administrador",
+    "role": "Administrador"
+  },
+  "response": {
+    "label": "Tu respuesta",
+    "placeholder": "Escribí tu respuesta con todo el contexto que ayude al administrador a decidir."
+  },
+  "privacyNote": {
+    "title": "Tu respuesta llega al administrador sin filtros",
+    "text": "Por privacidad, no compartimos el motivo del reporte ni la identidad del usuario que lo presentó. Solo respondé la pregunta del administrador."
+  },
+  "submit": "Enviar respuesta",
+  "submitting": "Enviando…",
+  "confirm": {
+    "title": "¿Enviar la respuesta?",
+    "body": "Solo podés responder UNA vez al administrador para este reporte. Revisá bien tu respuesta antes de enviarla.",
+    "confirmBtn": "Sí, enviar respuesta",
+    "cancelBtn": "Cancelar"
+  },
+  "conflict": {
+    "title": "No se pudo enviar tu respuesta",
+    "fallbackText": "Ya respondiste este reporte o su estado cambió. No se registró una nueva respuesta."
+  },
+  "genericError": "Ocurrió un error al enviar tu respuesta. Intentá de nuevo.",
+  "sent": "Tu respuesta fue enviada al administrador.",
+  "expandableText": {
+    "more": "Ver más",
+    "less": "Ver menos"
+  },
+  "enum": {
+    "category": {
+      "jacket": "Campera",
+      "pants": "Pantalón",
+      "base-layer": "Primera Capa",
+      "mid-layer": "Capa Intermedia",
+      "snowsuit": "Traje de Nieve",
+      "vest": "Chaleco",
+      "skis": "Esquís",
+      "ski-poles": "Bastones de Esquí",
+      "snowboard": "Snowboard",
+      "ski-boots": "Botas de Esquí",
+      "snowboard-boots": "Botas de Snowboard",
+      "gloves": "Guantes",
+      "helmet": "Casco",
+      "goggles": "Antiparras"
+    },
+    "condition": {
+      "new": "Nuevo",
+      "like-new": "Como nuevo",
+      "good": "Bueno",
+      "fair": "Regular"
+    },
+    "gender": {
+      "men": "Hombres",
+      "women": "Mujeres",
+      "unisex": "Unisex"
+    },
+    "size": {
+      "xxs": "XXS",
+      "xs": "XS",
+      "s": "S",
+      "m": "M",
+      "l": "L",
+      "xl": "XL",
+      "xxl": "XXL",
+      "eu-36": "EU 36",
+      "eu-36-5": "EU 36.5",
+      "eu-37": "EU 37",
+      "eu-37-5": "EU 37.5",
+      "eu-38": "EU 38",
+      "eu-38-5": "EU 38.5",
+      "eu-39": "EU 39",
+      "eu-39-5": "EU 39.5",
+      "eu-40": "EU 40",
+      "eu-40-5": "EU 40.5",
+      "eu-41": "EU 41",
+      "eu-41-5": "EU 41.5",
+      "eu-42": "EU 42",
+      "eu-42-5": "EU 42.5",
+      "eu-43": "EU 43",
+      "eu-43-5": "EU 43.5",
+      "eu-44": "EU 44",
+      "eu-44-5": "EU 44.5",
+      "eu-45": "EU 45",
+      "eu-45-5": "EU 45.5",
+      "eu-46": "EU 46",
+      "eu-46-5": "EU 46.5",
+      "eu-47": "EU 47",
+      "eu-47-5": "EU 47.5",
+      "eu-48": "EU 48"
+    }
+  },
+  "currencySymbol": {
+    "usd": "US$",
+    "ars": "AR$",
+    "eur": "EUR€"
+  }
+}

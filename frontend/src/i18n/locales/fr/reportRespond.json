@@ -1,0 +1,107 @@
+{
+  "title": "Répondre à l'administrateur",
+  "back": "Retour aux demandes",
+  "loading": "Chargement…",
+  "product": {
+    "title": "Produit",
+    "empty": "Le produit signalé n'est plus disponible."
+  },
+  "question": {
+    "title": "Question de l'administrateur",
+    "role": "Administrateur"
+  },
+  "response": {
+    "label": "Votre réponse",
+    "placeholder": "Rédigez votre réponse avec le contexte qui aidera l'administrateur à décider."
+  },
+  "privacyNote": {
+    "title": "Votre réponse parvient à l'administrateur telle quelle",
+    "text": "Pour des raisons de confidentialité, nous ne partageons ni le motif du signalement ni l'identité de l'utilisateur qui l'a soumis. Répondez simplement à la question de l'administrateur."
+  },
+  "submit": "Envoyer la réponse",
+  "submitting": "Envoi en cours…",
+  "confirm": {
+    "title": "Envoyer la réponse ?",
+    "body": "Vous ne pouvez répondre qu'UNE SEULE fois à l'administrateur pour ce signalement. Vérifiez bien votre réponse avant de l'envoyer.",
+    "confirmBtn": "Oui, envoyer la réponse",
+    "cancelBtn": "Annuler"
+  },
+  "conflict": {
+    "title": "Votre réponse n'a pas pu être envoyée",
+    "fallbackText": "Vous avez déjà répondu à ce signalement ou son statut a changé. Aucune nouvelle réponse n'a été enregistrée."
+  },
+  "genericError": "Une erreur s'est produite lors de l'envoi de votre réponse. Réessayez.",
+  "sent": "Votre réponse a été envoyée à l'administrateur.",
+  "expandableText": {
+    "more": "Voir plus",
+    "less": "Voir moins"
+  },
+  "enum": {
+    "category": {
+      "jacket": "Veste",
+      "pants": "Pantalon",
+      "base-layer": "Sous-vêtement",
+      "mid-layer": "Couche intermédiaire",
+      "snowsuit": "Combinaison de ski",
+      "vest": "Gilet",
+      "skis": "Skis",
+      "ski-poles": "Bâtons de ski",
+      "snowboard": "Snowboard",
+      "ski-boots": "Chaussures de ski",
+      "snowboard-boots": "Chaussures de snowboard",
+      "gloves": "Gants",
+      "helmet": "Casque",
+      "goggles": "Lunettes de ski"
+    },
+    "condition": {
+      "new": "Neuf",
+      "like-new": "Comme neuf",
+      "good": "Bon",
+      "fair": "Correct"
+    },
+    "gender": {
+      "men": "Hommes",
+      "women": "Femmes",
+      "unisex": "Unisexe"
+    },
+    "size": {
+      "xxs": "XXS",
+      "xs": "XS",
+      "s": "S",
+      "m": "M",
+      "l": "L",
+      "xl": "XL",
+      "xxl": "XXL",
+      "eu-36": "EU 36",
+      "eu-36-5": "EU 36.5",
+      "eu-37": "EU 37",
+      "eu-37-5": "EU 37.5",
+      "eu-38": "EU 38",
+      "eu-38-5": "EU 38.5",
+      "eu-39": "EU 39",
+      "eu-39-5": "EU 39.5",
+      "eu-40": "EU 40",
+      "eu-40-5": "EU 40.5",
+      "eu-41": "EU 41",
+      "eu-41-5": "EU 41.5",
+      "eu-42": "EU 42",
+      "eu-42-5": "EU 42.5",
+      "eu-43": "EU 43",
+      "eu-43-5": "EU 43.5",
+      "eu-44": "EU 44",
+      "eu-44-5": "EU 44.5",
+      "eu-45": "EU 45",
+      "eu-45-5": "EU 45.5",
+      "eu-46": "EU 46",
+      "eu-46-5": "EU 46.5",
+      "eu-47": "EU 47",
+      "eu-47-5": "EU 47.5",
+      "eu-48": "EU 48"
+    }
+  },
+  "currencySymbol": {
+    "usd": "US$",
+    "ars": "AR$",
+    "eur": "EUR€"
+  }
+}

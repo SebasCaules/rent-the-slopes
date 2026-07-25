@@ -1,0 +1,71 @@
+{
+  "title": "Signalements répétés",
+  "subtitle": "Produits et utilisateurs avec plus d'un signalement.",
+  "tab": {
+    "dashboard": "Tableau de bord",
+    "repeated": "Signalements répétés"
+  },
+  "subTabs": {
+    "aria": "Sous-sections des signalements"
+  },
+  "products": {
+    "title": "Produits avec plusieurs signalements",
+    "empty": {
+      "title": "Aucun produit avec des signalements répétés",
+      "description": "Aucun produit n'a été signalé plus d'une fois."
+    }
+  },
+  "providers": {
+    "title": "Fournisseurs avec plusieurs signalements",
+    "empty": {
+      "title": "Aucun fournisseur avec des signalements répétés",
+      "description": "Aucun fournisseur n'a plus d'un signalement."
+    }
+  },
+  "empty": {
+    "title": "Aucun signalement répété",
+    "description": "Aucun produit ni fournisseur n'a plus d'un signalement. Pour examiner les signalements individuels, ouvrez le tableau de bord.",
+    "cta": "Aller au tableau de bord des signalements"
+  },
+  "count_one": "{{count}} signalement",
+  "count_other": "{{count}} signalements",
+  "row": {
+    "id": "ID #{{id}}"
+  },
+  "byProduct": {
+    "openDashboard": "Tableau de bord"
+  },
+  "modal": {
+    "trigger": "Voir les signalements",
+    "title": {
+      "product": "Signalements pour {{title}}",
+      "provider": "Signalements contre {{email}}"
+    },
+    "subtitle": {
+      "product": "Produit #{{id}} · {{count}} signalements",
+      "provider": "Utilisateur #{{id}} · {{count}} signalements"
+    },
+    "close": "Fermer",
+    "empty": "Aucun signalement à afficher."
+  },
+  "item": {
+    "product": "Produit",
+    "reporter": "Signalé par",
+    "reason": "Motif",
+    "comments": "Commentaires",
+    "viewDetail": "Voir le détail"
+  },
+  "status": {
+    "PENDING": "En attente",
+    "RESOLVED": "Résolu",
+    "REJECTED": "Rejeté"
+  },
+  "reason": {
+    "INAPPROPRIATE_CONTENT": "Contenu inapproprié",
+    "FRAUDULENT_LISTING": "Annonce frauduleuse",
+    "MISLEADING_INFO": "Informations trompeuses",
+    "PROHIBITED_ITEM": "Article interdit",
+    "SPAM_DUPLICATE": "Spam ou doublon",
+    "OTHER": "Autre motif"
+  }
+}

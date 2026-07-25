@@ -1,0 +1,71 @@
+{
+  "title": "Reportes repetidos",
+  "subtitle": "Productos y usuarios con más de un reporte.",
+  "tab": {
+    "dashboard": "Dashboard",
+    "repeated": "Reportes repetidos"
+  },
+  "subTabs": {
+    "aria": "Subsecciones de reportes"
+  },
+  "products": {
+    "title": "Productos con múltiples reportes",
+    "empty": {
+      "title": "Sin productos con reportes repetidos",
+      "description": "Ningún producto fue reportado más de una vez."
+    }
+  },
+  "providers": {
+    "title": "Proveedores con múltiples reportes",
+    "empty": {
+      "title": "Sin proveedores con reportes repetidos",
+      "description": "Ningún proveedor acumula más de un reporte."
+    }
+  },
+  "empty": {
+    "title": "No hay reportes repetidos",
+    "description": "Ningún producto ni proveedor acumula más de un reporte. Si querés revisar los reportes individuales, abrí el dashboard.",
+    "cta": "Ir al dashboard de reportes"
+  },
+  "count_one": "{{count}} reporte",
+  "count_other": "{{count}} reportes",
+  "row": {
+    "id": "ID #{{id}}"
+  },
+  "byProduct": {
+    "openDashboard": "Dashboard"
+  },
+  "modal": {
+    "trigger": "Ver reportes",
+    "title": {
+      "product": "Reportes de {{title}}",
+      "provider": "Reportes de {{email}}"
+    },
+    "subtitle": {
+      "product": "Producto #{{id}} · {{count}} reportes",
+      "provider": "Usuario #{{id}} · {{count}} reportes"
+    },
+    "close": "Cerrar",
+    "empty": "No hay reportes para mostrar."
+  },
+  "item": {
+    "product": "Producto",
+    "reporter": "Reportado por",
+    "reason": "Motivo",
+    "comments": "Comentarios",
+    "viewDetail": "Ver detalle"
+  },
+  "status": {
+    "PENDING": "Pendiente",
+    "RESOLVED": "Resuelto",
+    "REJECTED": "Rechazado"
+  },
+  "reason": {
+    "INAPPROPRIATE_CONTENT": "Contenido inapropiado",
+    "FRAUDULENT_LISTING": "Publicación fraudulenta",
+    "MISLEADING_INFO": "Información engañosa",
+    "PROHIBITED_ITEM": "Producto prohibido",
+    "SPAM_DUPLICATE": "Spam o duplicado",
+    "OTHER": "Otro motivo"
+  }
+}

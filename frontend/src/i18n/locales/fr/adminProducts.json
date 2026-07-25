@@ -1,0 +1,98 @@
+{
+  "title": "Modération des produits",
+  "subtitle": "Surveillez les annonces de produits, mettez à jour leur statut et modérez le contenu de la marketplace si nécessaire.",
+  "panelCountAria": "Nombre de résultats",
+  "filters": {
+    "panelTitle": "Filtres",
+    "panelSubtitle": "Affinez les produits par statut, catégorie ou texte.",
+    "status": "Statut",
+    "category": "Catégorie",
+    "titleQuery": "Titre",
+    "titleQueryPlaceholder": "Rechercher par titre du produit",
+    "providerQuery": "Prestataire",
+    "providerQueryPlaceholder": "Rechercher par e-mail du prestataire",
+    "all": "Tous",
+    "apply": "Appliquer",
+    "clear": "Effacer",
+    "activeOne": "1 filtre actif",
+    "activeMany": "{{count}} filtres actifs",
+    "chip": {
+      "status": "Statut : {{value}}",
+      "category": "Catégorie : {{value}}",
+      "titleQuery": "Titre : {{value}}",
+      "providerQuery": "Prestataire : {{value}}",
+      "remove": "Supprimer le filtre {{value}}"
+    },
+    "pending": "Modifications non appliquées — appuyez sur Appliquer"
+  },
+  "list": {
+    "title": "Produits publiés",
+    "subtitle": "Toutes les annonces de la place de marché avec leur statut et leur fournisseur."
+  },
+  "column": {
+    "thumbAria": "Miniature du produit",
+    "id": "ID",
+    "title": "Produit",
+    "provider": "Fournisseur",
+    "status": "Statut",
+    "actions": "Actions"
+  },
+  "action": {
+    "view": "Voir le produit",
+    "pause": "Mettre en pause",
+    "resume": "Réactiver",
+    "delete": "Supprimer"
+  },
+  "status": {
+    "actionsAria": "Actions du produit",
+    "reviewAria": "Aller à l'examen du produit"
+  },
+  "pause": {
+    "title": "Mettre l'annonce en pause ?",
+    "body": "L'annonce ne s'affichera plus dans le catalogue. Le fournisseur pourra la réactiver plus tard.",
+    "confirm": "Oui, mettre en pause",
+    "cancel": "Annuler"
+  },
+  "delete": {
+    "title": "Supprimer l'annonce ?",
+    "body": "L'annonce sera marquée comme supprimée et ne sera plus visible. Cette action est irréversible.",
+    "confirm": "Supprimer",
+    "cancel": "Annuler"
+  },
+  "empty": {
+    "title": "Aucun produit publié pour l'instant",
+    "description": "Lorsqu'un fournisseur publiera un produit, vous pourrez le mettre en pause ou le supprimer depuis cet écran.",
+    "filteredTitle": "Aucun produit pour ces filtres",
+    "filteredDescription": "Essayez d'ajuster les filtres ou d'effacer la recherche.",
+    "filteredCta": "Effacer les filtres"
+  },
+  "error": {
+    "generic": "L'action n'a pas pu être effectuée. Le statut du produit a peut-être changé — rechargez la page et réessayez."
+  },
+  "enum": {
+    "category": {
+      "jacket": "Veste",
+      "pants": "Pantalon",
+      "base-layer": "Sous-vêtement",
+      "mid-layer": "Couche intermédiaire",
+      "snowsuit": "Combinaison de ski",
+      "vest": "Gilet",
+      "skis": "Skis",
+      "ski-poles": "Bâtons de ski",
+      "snowboard": "Snowboard",
+      "ski-boots": "Chaussures de ski",
+      "snowboard-boots": "Chaussures de snowboard",
+      "gloves": "Gants",
+      "helmet": "Casque",
+      "goggles": "Lunettes de ski"
+    },
+    "status": {
+      "active": "Actif",
+      "paused": "En pause",
+      "deleted": "Supprimé",
+      "pending-location": "En attente d'approbation de localité",
+      "under-review": "En cours d'examen",
+      "paused-no-pickup-spot": "En pause (sans point de retrait)"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "title": "Demandes de modération",
+  "subtitle": "Les demandes d'information des administrateurs concernant vos annonces apparaissent ici.",
+  "empty": {
+    "title": "Aucune demande en attente",
+    "desc": "Lorsqu'un administrateur a besoin d'une clarification, vous le verrez ici."
+  },
+  "card": {
+    "pending": "En attente",
+    "questionFrom": "Question de l'administrateur",
+    "respond": "Répondre"
+  }
+}

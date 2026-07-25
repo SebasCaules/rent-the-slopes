@@ -3,8 +3,8 @@
 // The MSW server starts EMPTY (`test/setup.ts`) — every test defines its own handlers for
 // every endpoint this screen touches (`GET /rents/:id`, `GET /products/:id`,
 // `POST /rents/:id/reviews`). Plain JSON `POST /rents/:id/reviews` calls resolve fine through
-// MSW under jsdom; only the `FormData` `POST /images` upload does NOT (same limitation
-// documented in `RentManagePage.test.tsx`: "a FormData body posted via axios never resolves
+// MSW under jsdom; only the binary `POST /images` upload does NOT (same limitation documented
+// in `RentManagePage.test.tsx`: "a binary (File/Blob) body posted via axios never resolves
 // under jsdom + msw/node in this environment"). Tests that exercise the 2-step photo upload
 // stub `client.post` directly (branching on the target URL) instead of relying on MSW.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

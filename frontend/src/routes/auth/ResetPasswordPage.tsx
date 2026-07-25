@@ -23,7 +23,7 @@ import { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import axios from 'axios';
+import { isHttpStatus, extractFieldError } from '../../api/errors';
 import { AuthNavbar } from '../../components/AuthNavbar';
 import { H2 } from '../../components/H2';
 import { P } from '../../components/P';
@@ -49,17 +49,17 @@ interface PasswordFieldErrors {
 
 /** Mapea un 400 `ErrorDto[]` (`{field, errorMessage}`) a los campos del form de password nueva. */
 function mapPasswordFieldErrors(error: unknown): PasswordFieldErrors {
-  if (!axios.isAxiosError(error) || error.response?.status !== 400 || !Array.isArray(error.response.data)) {
+  if (!isHttpStatus(error, 400)) {
     return {};
   }
   const errors: PasswordFieldErrors = {};
-  for (const item of error.response.data as { field?: string; errorMessage?: string }[]) {
-    if (item.field === 'password' && item.errorMessage) {
-      errors.password = item.errorMessage;
-    }
-    if (item.field === 'confirmPassword' && item.errorMessage) {
-      errors.confirmPassword = item.errorMessage;
-    }
+  const passwordError = extractFieldError(error, 'password');
+  const confirmPasswordError = extractFieldError(error, 'confirmPassword');
+  if (passwordError) {
+    errors.password = passwordError;
+  }
+  if (confirmPasswordError) {
+    errors.confirmPassword = confirmPasswordError;
   }
   return errors;
 }

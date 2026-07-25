@@ -27,6 +27,24 @@ export const landingKeys = {
 const MAX_FEATURED_LOCATION_PAGES = 50;
 
 /**
+ * Extracts the numeric `page` query param from a Link-header URL — mirrors
+ * `Pagination.tsx`'s `pageFromUrl`. The client follows the server-provided
+ * `next` URL's own page number rather than incrementing a local counter
+ * (`04 §1.3`: "el cliente jamás construye URLs de página a mano" — the
+ * counter-increment previously here silently ignored whatever `next` param
+ * shape the server actually sent).
+ */
+function pageFromUrl(url: string | undefined): number | undefined {
+  if (!url) return undefined;
+  const query = url.split('?')[1];
+  if (!query) return undefined;
+  const raw = new URLSearchParams(query).get('page');
+  if (raw == null) return undefined;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/**
  * `GET /locations?featured=true` (público) — subconjunto curado, distinto de
  * "activas" (`LocationService.findFeatured`, `01 §5`). Es una lista paginada
  * como cualquier otra (`00-decisiones-y-convenciones.md` R18 — "paginá TODA
@@ -44,10 +62,11 @@ async function fetchAllFeaturedLocations(): Promise<FeaturedLocationDto[]> {
     });
     all.push(...res.data);
     const links = parseLinkHeader(res.headers.link);
-    if (!links.next) {
+    const nextPage = pageFromUrl(links.next);
+    if (nextPage == null) {
       break;
     }
-    page += 1;
+    page = nextPage;
   }
   return all;
 }

@@ -16,6 +16,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { cx } from '../../lib/cx';
 import { PageHeader } from '../../components/PageHeader';
 import { AdminTabs } from '../../components/AdminTabs';
 import { EmptyState } from '../../components/EmptyState';
@@ -85,6 +86,13 @@ export function AdminLocationsPage() {
   function handleSlugChange(locationId: number, value: string): void {
     setSlugDrafts((prev) => ({ ...prev, [locationId]: value }));
     setSlugErrors((prev) => (prev[locationId] ? { ...prev, [locationId]: undefined } : prev));
+  }
+
+  /** Char-count ratio for the per-row slug input's `is-near-limit`/`is-at-limit` styling
+   * (mirrors `TextInput`'s own `ratio` calc — this row uses a raw `<input>`, not `TextInput`,
+   * to match `.admin-pending-review__slug-wrap`'s compact layout, `CSS-01`). */
+  function slugRatio(locationId: number): number {
+    return (slugDrafts[locationId] ?? '').length / SLUG_MAX_LENGTH;
   }
 
   function clearRowState(locationId: number): void {
@@ -236,17 +244,35 @@ export function AdminLocationsPage() {
                               noValidate
                             >
                               <div className="admin-pending-review__slug-row">
-                                <TextInput
-                                  id={`approveSlug-${location.id}`}
-                                  label={t('column.slug')}
-                                  value={slugDrafts[location.id] ?? ''}
-                                  onChange={(event) => handleSlugChange(location.id, event.target.value)}
-                                  placeholder={t('approve.slugPlaceholder')}
-                                  maxLength={SLUG_MAX_LENGTH}
-                                  error={slugErrors[location.id]}
-                                  className="admin-pending-review__field"
-                                  autoComplete="off"
-                                />
+                                <label htmlFor={`approveSlug-${location.id}`} className="visually-hidden">
+                                  {t('column.slug')}
+                                </label>
+                                <div
+                                  className={cx(
+                                    'admin-pending-review__slug-wrap',
+                                    slugRatio(location.id) >= 1
+                                      ? 'is-at-limit'
+                                      : slugRatio(location.id) >= 0.85 && 'is-near-limit',
+                                  )}
+                                >
+                                  <span className="admin-pending-review__slug-prefix" aria-hidden="true">
+                                    <i className="bi bi-link-45deg" />
+                                  </span>
+                                  <input
+                                    type="text"
+                                    id={`approveSlug-${location.id}`}
+                                    className="form-control form-control-sm admin-pending-review__slug-input"
+                                    value={slugDrafts[location.id] ?? ''}
+                                    onChange={(event) => handleSlugChange(location.id, event.target.value)}
+                                    placeholder={t('approve.slugPlaceholder')}
+                                    maxLength={SLUG_MAX_LENGTH}
+                                    autoComplete="off"
+                                    spellCheck={false}
+                                  />
+                                  <span className="admin-pending-review__slug-count" aria-live="polite">
+                                    <span>{(slugDrafts[location.id] ?? '').length}</span>/<span>{SLUG_MAX_LENGTH}</span>
+                                  </span>
+                                </div>
                                 <Button
                                   type="submit"
                                   variant="success-soft"
@@ -257,6 +283,9 @@ export function AdminLocationsPage() {
                                   className="admin-pending-review__btn admin-pending-review__btn--approve"
                                 />
                               </div>
+                              {slugErrors[location.id] ? (
+                                <p className="admin-pending-review__error">{slugErrors[location.id]}</p>
+                              ) : null}
                             </form>
                             <form
                               className="admin-pending-review__reject-form"

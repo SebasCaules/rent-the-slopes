@@ -1,6 +1,8 @@
 {
   "email": "Email",
   "password": "Password",
+  "passwordShow": "Show password",
+  "passwordHide": "Hide password",
   "rememberMe": "Remember me for 30 days",
   "submit": "Sign In",
   "submitting": "Signing in...",

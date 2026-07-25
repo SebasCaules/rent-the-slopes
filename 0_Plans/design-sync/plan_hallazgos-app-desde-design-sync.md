@@ -215,5 +215,21 @@ lo resuelve con estado por instancia).
 | S-16 | `Select.tsx` tiene el MISMO patrón que S-01 arregló en TextInput (asterisco + span sr-only DENTRO del `<label>`): aplicarle el mismo fix (marcador hermano + aria-required) | `frontend/src/components/Select.tsx` | nota del builder W3 (F6) | Antes de F7 |
 | S-17 | S-11 (tooltips estilizados de RentCard) cerrado por decisión N0: se acepta el `title` nativo — portar el bubble Bootstrap requeriría JS/CSS nuevo fuera de paridad | `frontend/src/components/RentCard.tsx` | decisión N0 (F6) | ✅ Cerrado por decisión |
 
+| S-18 | `Pagination.withPage` reescribe a mano el param `page` de una URL conocida en vez de usar las URLs de las rels tal cual — mismo espíritu que PAG-01 (F7); unificar cuando se toque Pagination | `frontend/src/components/Pagination.tsx:37-48` | auditoría F7 (PAG-02, baja) | Oportunista |
+| S-19 | `ProductPausesPage` no pasa `placeholder` al DateRangePicker (inconsistencia menor con otras pantallas) | `frontend/src/routes/products/ProductPausesPage.tsx:177` | auditoría F7 (I-06, baja) | Oportunista |
+| S-20 | Drift informativo del `openapi.yaml` regenerado vs decisiones más nuevas que el código ya sigue — re-sincronizar la spec en la próxima pasada de contrato (pre-backend) | `0_Plans/rest-migration/swagger-ui/openapi.yaml` | auditoría F7 (API-05, informativo) | Antes de arrancar backend B0 |
+| S-21 | Paths del spec que la SPA no llama (p.ej. `DELETE /auth` logout — deliberado: el logout es client-side hasta blacklist opcional). Documentado, sin acción | `openapi.yaml` | auditoría F7 (API-06, informativo) | Sin acción |
+| S-22 | Tras redimir el temp-token, `ResetPasswordPage` mantiene los tokens de la redención en el storage (sesión iniciada de facto) — evaluar si post-cambio-de-password conviene forzar re-login o es UX deseada (el JSP actual no inicia sesión ahí) | `frontend/src/routes/auth/ResetPasswordPage.tsx` | auditoría F7 (SEC-03, baja) | Decidir con CHECK-real Ola 0 |
+
+### Auditoría final F7 (2026-07-25) — cerrada
+
+7 dimensiones horizontales sobre la SPA completa + verificación adversarial: 20 findings → 12
+confirmados (6 altas + 6 medias) → **los 12 corregidos en la misma fase** (i18n del chrome
+Footer/Navbar/AuthNavbar, MIME token-request unificado en `src/api/mime.ts`, POST /images a binario
+crudo por contrato, refresh single-flight + limpieza de tokens en fallo, helpers de error sin axios
+directo, paginación por rel next, resync de búsqueda en admin/users, input compacto en
+admin/locations). Las 5 bajas quedaron arriba como S-18..S-22. Gates de cierre: 996/996 tests ·
+tsc limpio · paridad i18n ×3 OK · build 7 chunks · WAR integrado.
+
 > **Convención de acá en más:** todo fix sugerido nuevo que salga de F4-F7 se agrega a esta tabla
 > (no queda solo en notas de EXEC_STATE ni en outputs de workflows).

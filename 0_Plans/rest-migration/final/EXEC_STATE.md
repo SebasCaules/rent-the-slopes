@@ -164,6 +164,16 @@
 | S-I.2 — Corrida completa verde (frontend + backend) | DONE | (commit F6) | gate verde: frontend 993/993 (119 files) + backend mvn test BUILD SUCCESS + build 7 chunks. Corrida "real" E2E contra API = pendiente backend |
 | FIN.1 — Purga MVC/JSP + WAR final + checklist de defensa | BLOCKED | (commit F6) | precondición: backend B0-B3 completo (manifiesto de purga listo en plan_migracion-repo-github.md F-F) |
 
+## Veredicto F7 — auditoría final (2026-07-25)
+
+**Pipeline frontend E2E (F0-F7 de 06) COMPLETO.** 7 auditores horizontales + verificación adversarial:
+20 findings → 12 confirmados → 12 corregidos → gates finales verdes (frontend 996/996 en 119 files ·
+tsc limpio · check-i18n ×3 sin gaps · build 7 chunks hasheados · backend mvn BUILD SUCCESS · WAR con
+la SPA integrada). Sin hallazgos altos abiertos. Quedan BLOCKED-on-backend (fuera del alcance de 06):
+S-E.1/S-E.CHECK (web.xml), S-H.2 (ETag), FIN.1 (purga — manifiesto listo en
+plan_migracion-repo-github.md F-F) y los CHECK-real por ola. Fixes menores diferidos: tabla S-nn del
+plan de hallazgos (S-16, S-18..S-22).
+
 ## Registro de decisiones N0 tomadas en ejecución
 
 - **N0-1 (2026-07-25):** `S-E.1` y `S-E.CHECK` tienen dependencia dura de backend B0 (asumen el filtro Jersey montado en `web.xml` y el DispatcherServlet removido en `01 §2.4`). Backend = 0% y fuera del alcance de 06 → esos 2 pasos quedan **BLOCKED-on-backend-B0**; el resto de F1 corre mock-first (MSW). El `CHECK-mock` de F1 = Vite dev + Vitest verde + WAR aditivo de S-A.

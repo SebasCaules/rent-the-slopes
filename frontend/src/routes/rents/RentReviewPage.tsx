@@ -28,7 +28,6 @@
 // pending; no spinner overlay/icon is added here.
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import axios from 'axios';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { H1 } from '../../components/H1';
@@ -42,6 +41,7 @@ import { ErrorPage } from '../../components/ErrorPage';
 import { useToast } from '../../components/ToastProvider';
 import { useDocumentTitle } from '../useDocumentTitle';
 import { errorPageProps } from '../../api/client';
+import { isHttpStatus } from '../../api/errors';
 import { useRentManage } from '../../api/queries/rentManage';
 import { useCreateReview } from '../../api/queries/review';
 import { useProductDetail } from '../../api/queries/productDetail';
@@ -163,7 +163,7 @@ export function RentReviewPage() {
     if (commentErr) nextErrors.comment = commentErr;
     setErrors(nextErrors);
 
-    const isConflict = axios.isAxiosError(err) && err.response?.status === 409;
+    const isConflict = isHttpStatus(err, 409);
     setFormError(generalError(apiErrors) ?? (isConflict ? t('conflictError') : t('genericError')));
   }
 

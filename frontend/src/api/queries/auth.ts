@@ -9,15 +9,7 @@
 // hooks from `api/queries/<resource>.ts` (`00 §11`).
 import { useMutation } from '@tanstack/react-query';
 import { client } from '../client';
-
-/**
- * Single "token-request" MIME (`00 §7.7`, `05 §B3.0.3`): fires the unified
- * reset-password / resend-verification / self-reactivation mail. The backend
- * decides which mail to send from the account's current state — the request
- * body and the response are identical in all three cases (anti-enumeration:
- * always `202 Accepted`, no body, whether or not the email is registered).
- */
-const TOKEN_REQUEST_MIME = 'application/vnd.paw.user.token-request.v1+json';
+import { TOKEN_REQUEST_MIME } from '../mime';
 
 export interface TokenRequestPayload {
   email: string;

@@ -13,9 +13,7 @@ import { useMutation } from '@tanstack/react-query';
 import type { UseMutationResult } from '@tanstack/react-query';
 import type { AxiosResponse } from 'axios';
 import { client } from '../client';
-
-/** Único MIME de "token-request" (`00 §7.7`) — cubre reset/verify/reactivate. */
-export const TOKEN_REQUEST_MIME = 'application/vnd.paw.user.token-request.v1+json';
+import { TOKEN_REQUEST_MIME } from '../mime';
 
 export interface RequestAccountReactivationBody {
   email: string;

@@ -33,7 +33,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { isAxiosError } from 'axios';
+import { getResponseData, isHttpStatus } from '../../api/errors';
 import { useAuth } from '../../auth/AuthContext';
 import { AuthNavbar } from '../../components/AuthNavbar';
 import { Button } from '../../components/Button';
@@ -166,22 +166,20 @@ export function RegisterPage() {
       // (`VerifyEmailSentPage`, pantalla 4) ya cubre el estado "revisá tu casilla" + reenvío.
       navigate(`/verify-email/sent?email=${encodeURIComponent(payload.email)}`, { replace: true });
     } catch (error) {
-      if (isAxiosError(error)) {
-        const status = error.response?.status;
-        const data = error.response?.data;
-
-        if (status === 400) {
-          setFieldErrors(extractFieldErrors(data));
-          return;
-        }
-        if (status === 409 && isIdentityConflictBody(data)) {
+      if (isHttpStatus(error, 400)) {
+        setFieldErrors(extractFieldErrors(getResponseData(error)));
+        return;
+      }
+      if (isHttpStatus(error, 409)) {
+        const data = getResponseData(error);
+        if (isIdentityConflictBody(data)) {
           setConflict(data);
           return;
         }
-        if (status === 410) {
-          setInviteInvalid(true);
-          return;
-        }
+      }
+      if (isHttpStatus(error, 410)) {
+        setInviteInvalid(true);
+        return;
       }
       setSubmitError(t('error.generic'));
     }

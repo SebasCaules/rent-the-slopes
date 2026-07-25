@@ -8,11 +8,11 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import axios from 'axios';
+import { isHttpStatus, extractFieldError } from '../api/errors';
 import { TextInput } from './TextInput';
 import { Button } from './Button';
 import { useInviteAdmin } from '../api/queries/adminUsers';
-import type { ErrorDto, InviteAdminOutcome } from '../api/queries/adminUsers';
+import type { InviteAdminOutcome } from '../api/queries/adminUsers';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -45,9 +45,8 @@ export function InviteAdminForm() {
       setEmail('');
       setTouched(false);
     } catch (error) {
-      if (axios.isAxiosError<ErrorDto[]>(error) && error.response?.status === 400) {
-        const emailError = error.response.data?.find((e) => e.field === 'email');
-        setFieldError(emailError?.errorMessage ?? null);
+      if (isHttpStatus(error, 400)) {
+        setFieldError(extractFieldError(error, 'email') ?? null);
         return;
       }
       throw error;

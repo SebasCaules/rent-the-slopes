@@ -6,8 +6,8 @@
 // reset, self-deactivated → reactivación) y **siempre** responde `202
 // Accepted` sin body, exista o no el email — anti-enumeración. Es el mismo
 // mecanismo que dispara `/account/reactivate` (S-F0.5) — se reusa la
-// constante `TOKEN_REQUEST_MIME` exportada por `api/queries/reactivate.ts`
-// en vez de duplicar el literal del MIME acá.
+// constante `TOKEN_REQUEST_MIME` de `api/mime.ts` en vez de duplicar el
+// literal del MIME acá.
 //
 // La redención del token (la que efectivamente verifica la cuenta) NO pasa
 // por acá: la hace `VerifyEmailPage` vía `redeemTempToken` de
@@ -18,7 +18,7 @@ import { useMutation } from '@tanstack/react-query';
 import type { UseMutationResult } from '@tanstack/react-query';
 import type { AxiosResponse } from 'axios';
 import { client } from '../client';
-import { TOKEN_REQUEST_MIME } from './reactivate';
+import { TOKEN_REQUEST_MIME } from '../mime';
 
 export interface RequestVerificationEmailBody {
   email: string;

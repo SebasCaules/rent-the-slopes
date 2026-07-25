@@ -168,4 +168,79 @@ describe('client refresh-by-retry (N0-5)', () => {
     // Exactly one refresh attempt — no infinite loop chasing a request that keeps failing.
     expect(authPostCount).toBe(1);
   });
+
+  it('single-flights concurrent 401s: two parallel requests trigger exactly one refresh POST (SEC-01)', async () => {
+    let productsGetCount = 0;
+    let authPostCount = 0;
+
+    server.use(
+      http.get('*/api/products', () => {
+        productsGetCount += 1;
+        // The first two GETs are the two original (concurrent) requests — both
+        // 401. Anything after that is a retry, which must succeed.
+        if (productsGetCount <= 2) {
+          return HttpResponse.json(
+            [{ errorMessage: 'expired', errorCode: 'TOKEN_EXPIRED' }],
+            { status: 401 },
+          );
+        }
+        return HttpResponse.json(FIXED_PRODUCTS, { status: 200 });
+      }),
+      http.post('*/api/auth', async () => {
+        authPostCount += 1;
+        // Small artificial delay so both concurrent 401s have a chance to call
+        // refreshTokens() while the first refresh is still in flight — this is
+        // exactly the race single-flight has to survive, not just an accident
+        // of scheduling.
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        return new HttpResponse(null, {
+          status: 200,
+          headers: {
+            'x-access-token': NEW_ACCESS_TOKEN,
+            'x-refresh-token': NEW_REFRESH_TOKEN,
+          },
+        });
+      }),
+    );
+
+    const [res1, res2] = await Promise.all([client.get('/products'), client.get('/products')]);
+
+    expect(res1.status).toBe(200);
+    expect(res2.status).toBe(200);
+    // Exactly one refresh POST despite two concurrent 401s — no double-refresh
+    // racing against the backend's single-use/rotating refresh token.
+    expect(authPostCount).toBe(1);
+    expect(getAccess()).toBe(NEW_ACCESS_TOKEN);
+    expect(getRefresh()).toBe(NEW_REFRESH_TOKEN);
+  });
+
+  it('clears tokenStore and propagates the original 401 when the refresh itself fails (SEC-02)', async () => {
+    server.use(
+      http.get('*/api/products', () => {
+        return HttpResponse.json(
+          [{ errorMessage: 'expired', errorCode: 'TOKEN_EXPIRED' }],
+          { status: 401 },
+        );
+      }),
+      http.post('*/api/auth', () => {
+        // The refresh token itself is invalid/expired — a DIFFERENT error than
+        // the original 401, so the test can tell which one the caller receives.
+        return HttpResponse.json([{ errorMessage: 'refresh inválido', errorCode: 'REFRESH_INVALID' }], {
+          status: 400,
+        });
+      }),
+    );
+
+    await expect(client.get('/products')).rejects.toMatchObject({
+      response: {
+        status: 401,
+        data: [{ errorCode: 'TOKEN_EXPIRED' }],
+      },
+    });
+
+    // Old tokens must not linger — otherwise every future request 401s again,
+    // refreshes again, and fails again, forever.
+    expect(getAccess()).toBeNull();
+    expect(getRefresh()).toBeNull();
+  });
 });

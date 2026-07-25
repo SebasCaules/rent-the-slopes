@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { LangToggle } from './LangToggle';
 import { ThemeToggle } from './ThemeToggle';
@@ -18,19 +19,29 @@ export interface AuthNavbarProps {
   tagline?: string;
 }
 
-/** Minimal fixed navbar for the auth screens (login/register/reset): logo + brand plus the language and theme toggles — no nav links or profile. */
+// D-N0 (auditoría F7, I-03): a diferencia del resto de los componentes de
+// chrome (`Navbar`/`PageHeader`), `AuthNavbar` no tiene un único punto de
+// montaje — lo renderiza cada pantalla de auth/onboarding por separado (7
+// call sites). Pedirle a cada caller que pase `logoAlt` (y los aria-labels de
+// los toggles) es frágil: alcanza con que uno se olvide para que el `alt` del
+// logo, o los `aria-label` de idioma/tema, queden hardcodeados en español
+// para ese locale. Por eso, y solo en este componente, se resuelve el default
+// con `useTranslation('navbar')` en vez de un string fijo — las props siguen
+// existiendo como override explícito para quien las necesite.
 export function AuthNavbar({
   // BASE_URL y no path absoluto: bajo el context-path del WAR (/paw-2026a-10/) un
   // `/assets/...` pelado erraría el contexto (equivalente SPA de <c:url>, D-27).
   logoUrl = `${import.meta.env.BASE_URL}assets/images/logo.png`,
   to = '/',
   homeHref,
-  logoAlt = 'Logo de Rent The Slopes',
+  logoAlt,
   tagline = 'NO GEAR? NO PROBLEM',
 }: AuthNavbarProps) {
+  const { t } = useTranslation('navbar');
+  const resolvedLogoAlt = logoAlt ?? t('navbar.logoAlt');
   const brandContent = (
     <>
-      <img src={logoUrl} className="navbar-logo" alt={logoAlt} />
+      <img src={logoUrl} className="navbar-logo" alt={resolvedLogoAlt} />
       <div className="navbar-text">
         <span className="navbar-title">RENT THE SLOPES</span>
         <span className="navbar-subtitle">{tagline}</span>
@@ -52,8 +63,12 @@ export function AuthNavbar({
         )}
 
         <div className="d-flex align-items-center gap-3">
-          <LangToggle />
-          <ThemeToggle />
+          <LangToggle toggleAriaLabel={t('navbar.lang.toggle')} />
+          <ThemeToggle
+            label={t('navbar.theme.toggle')}
+            tipLight={t('navbar.theme.tip.light')}
+            tipDark={t('navbar.theme.tip.dark')}
+          />
         </div>
       </div>
     </nav>

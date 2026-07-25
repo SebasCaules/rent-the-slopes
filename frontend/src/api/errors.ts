@@ -28,6 +28,19 @@ export function isHttpStatus(error: unknown, status: number): boolean {
 }
 
 /**
+ * Reads the raw response body off an `AxiosError`, `undefined` for anything else (network
+ * error, non-axios throw). For callers that need the body shape itself (e.g. a 409
+ * conflict body that is not an `ErrorDto[]`) rather than a single field/errorCode lookup —
+ * pair with `isHttpStatus` to gate on the expected status first.
+ */
+export function getResponseData<T = unknown>(error: unknown): T | undefined {
+  if (!axios.isAxiosError(error)) {
+    return undefined;
+  }
+  return error.response?.data as T | undefined;
+}
+
+/**
  * Reads `errorCode` off a mapper's response body — most mappers return a single
  * `ErrorDto`, some (401 from the JWT filter, login 401) wrap it in an array.
  */

@@ -4,7 +4,7 @@
 import axios from 'axios';
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import i18n from 'i18next';
-import { getAccess } from '../auth/tokenStore';
+import { clear as clearTokens, getAccess } from '../auth/tokenStore';
 import { refreshTokens } from '../auth/refresh';
 import type { ErrorPageCode, ErrorPageProps } from '../components/ErrorPage';
 
@@ -33,7 +33,19 @@ client.interceptors.response.use(
     // 403 nunca refresca — se propaga tal cual.
     if (status === 401 && config && !config._retried) {
       config._retried = true;
-      await refreshTokens();
+
+      try {
+        await refreshTokens();
+      } catch {
+        // SEC-02: el refresh mismo falló (refresh token inválido/expirado, o
+        // rotado por otra request concurrente). Limpiamos los tokens viejos
+        // para no quedar en un estado "autenticado pero roto" reintentando
+        // para siempre, y propagamos el 401 ORIGINAL (no el error del
+        // refresh) — el consumidor (TanStack Query / ProtectedRoute en el
+        // próximo render) es quien decide redirigir a /login.
+        clearTokens();
+        return Promise.reject(error);
+      }
 
       const accessToken = getAccess();
       if (accessToken) {

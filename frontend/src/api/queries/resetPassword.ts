@@ -7,14 +7,7 @@
 // pedir el mail (contrato unificado `00 §7.7`) y aplicar la password nueva.
 import { useMutation } from '@tanstack/react-query';
 import { client } from '../client';
-
-/**
- * Vendor MIME fijo de la representación "token-request" (`00 §7.7`,
- * `05-execution-runbook.md:1416`): un solo disparador para reset / reenvío de
- * verificación / reactivación de cuenta — el backend decide qué mail manda
- * según el estado de la cuenta.
- */
-const TOKEN_REQUEST_CONTENT_TYPE = 'application/vnd.paw.user.token-request.v1+json';
+import { TOKEN_REQUEST_MIME } from '../mime';
 
 export interface PatchPasswordBody {
   password: string;
@@ -46,6 +39,6 @@ export function usePatchPassword(userId: number | null) {
 export function useRequestResetEmail() {
   return useMutation({
     mutationFn: (email: string) =>
-      client.post('/users', { email }, { headers: { 'Content-Type': TOKEN_REQUEST_CONTENT_TYPE } }),
+      client.post('/users', { email }, { headers: { 'Content-Type': TOKEN_REQUEST_MIME } }),
   });
 }

@@ -264,6 +264,8 @@ export function LoginPage() {
                   onChange={handlePasswordChange}
                   error={fieldErrors.password}
                   maxLength={100}
+                  passwordShowLabel={t('passwordShow')}
+                  passwordHideLabel={t('passwordHide')}
                 />
               </div>
 

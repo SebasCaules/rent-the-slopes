@@ -136,16 +136,18 @@ export function usePatchSelfUser(userId: number | null) {
 /**
  * Foto de perfil, paso 1/2: `POST /images` binario → `201` + `Location` +
  * (opcional) header `X-Rent-Slopes-Resource-Id` con el id (`00 §9`, `01 §5`).
- * El paso 2 (`PATCH /users/{id} {profilePictureImageId}`) es responsabilidad
- * del caller vía `usePatchSelfUser`.
+ * NUNCA multipart/base64 (`00 §9` "images": "Binario real con headers, NUNCA
+ * base64 en JSON"; `openapi.yaml` `/images` POST: body = el binario crudo,
+ * `Content-Type: image/png|image/jpeg`) — el body es el `File`/`Blob` tal
+ * cual, con su propio `Content-Type`, sin envolver en `FormData`. El paso 2
+ * (`PATCH /users/{id} {profilePictureImageId}`) es responsabilidad del
+ * caller vía `usePatchSelfUser`.
  */
 export function usePostImage() {
   return useMutation({
     mutationFn: async (file: File): Promise<number> => {
-      const form = new FormData();
-      form.append('image', file);
-      const res = await client.post('/images', form, {
-        headers: { 'Content-Type': 'multipart/form-data' },
+      const res = await client.post('/images', file, {
+        headers: { 'Content-Type': file.type },
       });
       const headerId = res.headers['x-rent-slopes-resource-id'] as string | undefined;
       if (headerId) {

@@ -9,6 +9,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { client } from '../client';
 import { parseLinkHeader } from '../links';
+import { TOKEN_REQUEST_MIME } from '../mime';
 
 export type AdminUserRole = 'USER' | 'ADMIN';
 export type DeactivationSource = 'SELF' | 'ADMIN';
@@ -49,9 +50,6 @@ export interface AdminUsersPageResult {
 }
 
 const RESOURCE_ID_HEADER = 'x-rent-slopes-resource-id';
-/** `00 §7.7`: un solo MIME "token-request" dispara reset/verify/reactivación — el backend decide
- * cuál mail mandar según el estado de la cuenta. */
-const USER_TOKEN_REQUEST_CONTENT_TYPE = 'application/vnd.paw.user-token-request.v1+json';
 
 export const adminUsersKeys = {
   /** Prefix that matches every cached list page/search combo — used to patch a row wherever it lives. */
@@ -117,7 +115,7 @@ export function useSetUserEnabled() {
 export function useTriggerPasswordReset() {
   return useMutation({
     mutationFn: (email: string) =>
-      client.post('/users', { email }, { headers: { 'Content-Type': USER_TOKEN_REQUEST_CONTENT_TYPE } }),
+      client.post('/users', { email }, { headers: { 'Content-Type': TOKEN_REQUEST_MIME } }),
   });
 }
 

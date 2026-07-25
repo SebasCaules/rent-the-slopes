@@ -1,18 +1,15 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { setLanguage } from '../i18n';
 import { AuthNavbar } from './AuthNavbar';
 
-// LangToggle imports `../i18n` (owned by a parallel worker and possibly not
-// on disk yet) — mocked so AuthNavbar's own tests don't depend on it landing.
-vi.mock('../i18n', () => ({
-  setLanguage: vi.fn(),
-  default: {
-    language: 'es',
-    on: () => {},
-    off: () => {},
-  },
-}));
+// D-N0 (I-03): AuthNavbar ahora resuelve `logoAlt` y los aria-labels de los
+// toggles con `useTranslation('navbar')` — usa el i18n real (mismo patrón que
+// ConfirmModal/FeedbackModal) en vez de mockear `../i18n`.
+beforeEach(() => {
+  setLanguage('es');
+});
 
 afterEach(() => {
   cleanup();
@@ -83,5 +80,19 @@ describe('AuthNavbar', () => {
 
     expect(screen.getByRole('button', { name: 'Idioma' })).toBeInTheDocument();
     expect(screen.getByRole('switch')).toBeInTheDocument();
+  });
+
+  it('resolves the default logoAlt and toggle aria-labels from the active locale (I-03)', () => {
+    setLanguage('en');
+
+    render(
+      <MemoryRouter>
+        <AuthNavbar />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByAltText('Rent The Slopes logo')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Language' })).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Toggle theme' })).toBeInTheDocument();
   });
 });

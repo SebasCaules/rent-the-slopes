@@ -6,13 +6,13 @@
 // shape (`api/queries/rentManage.ts`) — the shared base handler in `test/msw/handlers.ts` only
 // knows the raw dashboard `RentDto` fixture shape, not this one.
 //
-// `POST /images` (payment-proof upload) is NOT routed through MSW: a `FormData` body posted via
-// axios never resolves under jsdom + `msw/node` in this environment (reproduced independently of
-// this screen — any `client.post(url, new FormData())` hangs, regardless of the target path or
-// headers). Every other request in this file goes through real MSW handlers; only this one call
-// is stubbed with `vi.spyOn(client, 'post')` (this page's only `client.post` call), matching the
-// pattern encouraged by `test/msw/handlers.ts`'s own docstring ("override a single endpoint...
-// without touching the rest") one level down the stack.
+// `POST /images` (payment-proof upload) is NOT routed through MSW: a binary (`File`/`Blob`) body
+// posted via axios never resolves under jsdom + `msw/node` in this environment (reproduced
+// independently of this screen — any `client.post(url, <binary>)` hangs, regardless of the target
+// path or headers). Every other request in this file goes through real MSW handlers; only this
+// one call is stubbed with `vi.spyOn(client, 'post')` (this page's only `client.post` call),
+// matching the pattern encouraged by `test/msw/handlers.ts`'s own docstring ("override a single
+// endpoint... without touching the rest") one level down the stack.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -269,7 +269,7 @@ describe('RentManagePage — payment proof (2-step)', () => {
 
     await waitFor(() => expect(postSpy).toHaveBeenCalled());
     expect(postSpy.mock.calls[0][0]).toBe('/images');
-    expect(postSpy.mock.calls[0][1]).toBeInstanceOf(FormData);
+    expect(postSpy.mock.calls[0][1]).toBeInstanceOf(File);
     await waitFor(() =>
       expect(capturedBody).toEqual({ paymentMethod: 'UPLOAD', paymentImageId: 777, status: 'PAYMENT_PENDING' }),
     );

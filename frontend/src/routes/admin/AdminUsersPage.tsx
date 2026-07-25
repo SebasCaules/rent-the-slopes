@@ -7,11 +7,11 @@
 // pueblan con estado local (usuario seleccionado), no con `data-*` del DOM como en la
 // JSP legacy. Los chips de rol/estado (`RoleBadgeMenu`/`StatusBadgeMenu`) SON el
 // control: no hay botones de acción separados salvo "resetear contraseña".
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import axios from 'axios';
+import { isHttpStatus, extractFieldError } from '../../api/errors';
 import { PageHeader } from '../../components/PageHeader';
 import { AdminTabs } from '../../components/AdminTabs';
 import { EmptyState } from '../../components/EmptyState';
@@ -30,7 +30,7 @@ import {
   useSetUserRole,
   useTriggerPasswordReset,
 } from '../../api/queries/adminUsers';
-import type { AdminUserDto, ErrorDto } from '../../api/queries/adminUsers';
+import type { AdminUserDto } from '../../api/queries/adminUsers';
 import { useDocumentTitle } from '../useDocumentTitle';
 
 type ModalState =
@@ -50,6 +50,9 @@ export function AdminUsersPage() {
   const page = Math.max(1, Number.parseInt(searchParams.get('page') ?? '1', 10) || 1);
 
   const [searchDraft, setSearchDraft] = useState(search);
+  useEffect(() => {
+    setSearchDraft(search);
+  }, [search]);
   const [modal, setModal] = useState<ModalState>(null);
   const [reason, setReason] = useState('');
   const [deactivateError, setDeactivateError] = useState<string | null>(null);
@@ -106,9 +109,8 @@ export function AdminUsersPage() {
       await setEnabled.mutateAsync({ id: modal.user.id, enabled: false, reason: reason.trim() || undefined });
       closeModal();
     } catch (error) {
-      if (axios.isAxiosError<ErrorDto[]>(error) && error.response?.status === 400) {
-        const reasonError = error.response.data?.find((e) => e.field === 'reason');
-        setDeactivateError(reasonError?.errorMessage ?? null);
+      if (isHttpStatus(error, 400)) {
+        setDeactivateError(extractFieldError(error, 'reason') ?? null);
         return;
       }
       throw error;

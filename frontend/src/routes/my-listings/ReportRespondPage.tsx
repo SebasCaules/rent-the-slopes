@@ -25,7 +25,6 @@
 // legacy JSP tras el POST-redirect-GET).
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import axios from 'axios';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '../../components/PageHeader';
@@ -38,6 +37,7 @@ import { ConfirmModal } from '../../components/ConfirmModal';
 import { ErrorPage } from '../../components/ErrorPage';
 import { useToast } from '../../components/ToastProvider';
 import { errorPageProps } from '../../api/client';
+import { isHttpStatus } from '../../api/errors';
 import { fieldError, generalError, parseApiErrors } from '../../api/queries/users';
 import { useProductDetail } from '../../api/queries/productDetail';
 import type { ProductDetail } from '../../api/queries/productDetail';
@@ -148,7 +148,7 @@ export function ReportRespondPage() {
       onError: (err) => {
         setConfirmOpen(false);
         const errors = parseApiErrors(err);
-        const isConflict = axios.isAxiosError(err) && err.response?.status === 409;
+        const isConflict = isHttpStatus(err, 409);
         if (isConflict) {
           setConflictText(generalError(errors) ?? t('conflict.fallbackText'));
           return;

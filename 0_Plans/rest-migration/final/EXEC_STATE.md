@@ -115,16 +115,16 @@
 | S-E.3 — document.title por ruta | DONE | cfee9f53 | useDocumentTitle + test; verificado visual (título por ruta) |
 | S-E.4 — Páginas de error client-side (ErrorPage parametrizado) | DONE | cfee9f53 | ErrorPage único en components/ + RouteNotFound (patrón G-05); 6 códigos testeados |
 | S-E.CHECK — Checkpoint E (el más importante para la nota) | BLOCKED | — | N0-1: depende de S-E.1 (WAR integrado + deep-links reales). CHECK-mock de F1 lo sustituye hasta que haya backend |
-| S-F0.0 — Componentes base de Ola 0: AuthNavbar, ThemeToggle, LangToggle, TokenInvalidStat | TODO | — | Parte IV — SPA Ola 0 |
-| S-F0.1 — /login | TODO | — | Parte IV — SPA Ola 0 |
-| S-F0.2 — /register | TODO | — | Parte IV — SPA Ola 0 |
-| S-F0.3 — /reset-password | TODO | — | Parte IV — SPA Ola 0 |
-| S-F0.4 — /verify-email/sent y /verify-email | TODO | — | Parte IV — SPA Ola 0 |
-| S-F0.5 — /account/reactivate | TODO | — | Parte IV — SPA Ola 0 |
-| S-F0.6 — /profile?intent=publish | TODO | — | Parte IV — SPA Ola 0 |
-| S-F0.7 — /onboarding/pickup-spot | TODO | — | Parte IV — SPA Ola 0 |
-| S-F0.8 — Páginas de error (ErrorPage + wiring transversal) | TODO | — | Parte IV — SPA Ola 0 |
-| S-F0.9 — /admin/users | TODO | — | Parte IV — SPA Ola 0 |
+| S-F0.0 — Componentes base de Ola 0: AuthNavbar, ThemeToggle, LangToggle, TokenInvalidStat | DONE | ver git log F2 | componentes adaptados del port (f6b77427) + i18n runtime N0-9 |
+| S-F0.1 — /login | DONE | ver git log F2 | verificación adversarial VERDE; CHECK-mock cumplido |
+| S-F0.2 — /register | DONE | ver git log F2 | verificación adversarial VERDE; CHECK-mock cumplido |
+| S-F0.3 — /reset-password | DONE | ver git log F2 | verificación adversarial VERDE; CHECK-mock cumplido |
+| S-F0.4 — /verify-email/sent y /verify-email | DONE | ver git log F2 | verificación adversarial VERDE; CHECK-mock cumplido |
+| S-F0.5 — /account/reactivate | DONE | ver git log F2 | verificación adversarial VERDE; CHECK-mock cumplido |
+| S-F0.6 — /profile?intent=publish | DONE | ver git log F2 | verificación adversarial VERDE; CHECK-mock cumplido |
+| S-F0.7 — /onboarding/pickup-spot | DONE | ver git log F2 | verificación adversarial VERDE; CHECK-mock cumplido |
+| S-F0.8 — Páginas de error (ErrorPage + wiring transversal) | DONE | ver git log F2 | verificación adversarial VERDE; CHECK-mock cumplido |
+| S-F0.9 — /admin/users | DONE | ver git log F2 | verificación adversarial VERDE; CHECK-mock cumplido |
 | S-F1.0 — Componentes compartidos de Ola 1 (chrome + listing + form de producto) | TODO | — | Parte IV — SPA Ola 1 |
 | S-F1.1 — / (landing) | TODO | — | Parte IV — SPA Ola 1 |
 | S-F1.2 — /products (catálogo) | TODO | — | Parte IV — SPA Ola 1 |
@@ -173,4 +173,7 @@
 - **N0-6 (2026-07-25):** los 3 ⚠ del anexo de endpoints adjudicados como cubiertos por contrato: fila 2 `POST /account/reactivate` → mecanismo token-temporal (D-05, el flujo credenciales-directas muere con la SPA); fila 77 `GET /rents/{id}/review` → form muere con la SPA, elegibilidad derivada del `RentDto` + ausencia de `_links.review`; fila 93 `GET /verify-email` → D-04 (mails emiten `?token=&email=`).
 - **N0-7 (2026-07-25):** `frontend.node.version` = **v22.12.0** (no el v20.11.0 del plan): Vite 8 exige node ^20.19||>=22.12 (`util.styleText` no existe en 20.11 — fallo reproducido bajo el node de Maven).
 - **N0-8 (2026-07-25):** el paquete CSS S-B.4b vive en el branch `rest-migration`; como también cura bugs del JSP vivo (A-02, FX-04), considerar cherry-pick de `70029e40` a `main` cuando el equipo lo pida.
+- **N0-9 (2026-07-25):** el runtime de `react-i18next` se ADELANTA a F2 (era S-G.2): namespaces por pantalla en `frontend/src/i18n/locales/{es,en,fr}/<pantalla>.json` con las claves REALES de `messages*.properties` (valores copiados de los 3 bundles). Cero texto hardcodeado desde la primera pantalla (estándar 7 de 04 §1). S-G.1 luego reemplaza/consolida con los bundles generados completos — mismo esquema de claves, swap superset.
+- **N0-10 (2026-07-25):** el CSS completo del design system se bundlea en la SPA desde F2 (no estaba en el runbook: S-B.4 solo portaba colors.css): `frontend/src/styles/rts/*.css` = copia de `webapp/css/*.css` en el orden de head.jsp + bootstrap 5.3.8/bootstrap-icons 1.11.3 por npm (mismas versiones que el CDN del JSP). Si el CSS del webapp cambia, re-copiar (JSP congelado durante la migración — riesgo bajo).
+- **Carry-overs de F2 (2026-07-25):** (a) el enforcement del muro de onboarding (forzar navegación HACIA /onboarding/pickup-spot desde flujos que lo requieren) se implementa con `/publish` en S-F1.6 — la pantalla ya se auto-guarda al revés (redirige fuera si no falta el prerequisito); (b) asunción en RegisterPage: tras 201 con adminInviteToken se loguea client-side con las credenciales — confirmar contra backend real (CHECK-real Ola 0); (c) mismatch menor en el handler default de msw (Content-Type 'user-token-request' vs 'user.token-request') — los tests usan handlers propios, revisar al consolidar en S-I.
 - **N0-4 (2026-07-25):** nuevo paso `S-B.4b` (paquete de fixes CSS compartido, anexo G-01 §5.c.1) — se ejecuta en F1 junto a S-B.4 sobre `webapp/css/*.css` (la SPA bundlea esos archivos; el JSP se beneficia gratis).

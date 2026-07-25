@@ -101,14 +101,6 @@
   --success-soft-text-dark:   #064e3b;
   --success-soft-border-dark: #6ee7b7;
 
-  /* Soft button tokens — cyan */
-  --cyan-soft-bg:             #ecfeff;
-  --cyan-soft-text:           #0e7490;
-  --cyan-soft-border:         #a5f3fc;
-  --cyan-soft-bg-dark:        #cffafe;
-  --cyan-soft-text-dark:      #164e63;
-  --cyan-soft-border-dark:    #67e8f9;
-
   /* Overlays & glass */
   --color-overlay:        rgba(0, 0, 0, 0.4);
   --color-overlay-strong: rgba(0, 0, 0, 0.85);
@@ -142,6 +134,45 @@
   --onboarding-aside-chip-border: rgba(255, 255, 255, 0.24);
   --onboarding-aside-peak:        rgba(255, 255, 255, 0.08);
   --onboarding-aside-peak-soft:   rgba(255, 255, 255, 0.05);
+
+  /* Rent status chips (FX-25) — named tokens for the light/dark pairs that
+     badges.css used to hardcode as raw HEX per .badge.rent-badge--* variant. */
+  --chip-rent-pending-bg:              #fef3c7;
+  --chip-rent-pending-text:            #92400e;
+  --chip-rent-pending-border:          #fde68a;
+  --chip-rent-approved-bg:             #cffafe;
+  --chip-rent-approved-text:           #155e75;
+  --chip-rent-approved-border:         #a5f3fc;
+  --chip-rent-payment-pending-bg:      #ffedd5;
+  --chip-rent-payment-pending-text:    #9a3412;
+  --chip-rent-payment-pending-border:  #fed7aa;
+  --chip-rent-payment-accepted-bg:     #dcfce7;
+  --chip-rent-payment-accepted-text:   #14532d;
+  --chip-rent-payment-accepted-border: #bbf7d0;
+  --chip-rent-payment-cancelled-bg:     #ffe4e6;
+  --chip-rent-payment-cancelled-text:   #9f1239;
+  --chip-rent-payment-cancelled-border: #fecdd3;
+  --chip-rent-payment-expired-bg:      #fee2e2;
+  --chip-rent-payment-expired-text:    #991b1b;
+  --chip-rent-payment-expired-border:  #fca5a5;
+  --chip-rent-rejected-bg:             #fff1f2;
+  --chip-rent-rejected-text:           #881337;
+  --chip-rent-rejected-border:         #fecdd3;
+  --chip-rent-cancelled-bg:            #f1f5f9;
+  --chip-rent-cancelled-text:          #475569;
+  --chip-rent-cancelled-border:        #e2e8f0;
+  --chip-rent-expired-bg:              #f5f3ff;
+  --chip-rent-expired-text:            #4c1d95;
+  --chip-rent-expired-border:          #ddd6fe;
+  --chip-rent-return-pending-bg:       #fef9c3;
+  --chip-rent-return-pending-text:     #713f12;
+  --chip-rent-return-pending-border:   #fde047;
+  --chip-rent-returned-bg:             #dcfce7;
+  --chip-rent-returned-text:           #14532d;
+  --chip-rent-returned-border:         #86efac;
+  --chip-rent-return-late-bg:          #ffe4e6;
+  --chip-rent-return-late-text:        #9f1239;
+  --chip-rent-return-late-border:      #fda4af;
 }
 
 /* === Z-INDEX SCALE ===
@@ -302,4 +333,42 @@
   --bs-white-rgb:      26, 33, 48;       /* #1a2130 = --color-surface dark */
   --bs-light-rgb:      30, 38, 56;       /* #1e2638 = --color-surface-muted dark */
   --bs-body-bg-rgb:    16, 22, 31;       /* #10161f = --color-bg dark */
+
+  /* Rent status chips (FX-25) — dark counterparts */
+  --chip-rent-pending-bg:              #451a03;
+  --chip-rent-pending-text:            #fde68a;
+  --chip-rent-pending-border:          #78350f;
+  --chip-rent-approved-bg:             #083344;
+  --chip-rent-approved-text:           #a5f3fc;
+  --chip-rent-approved-border:         #0e7490;
+  --chip-rent-payment-pending-bg:      #431407;
+  --chip-rent-payment-pending-text:    #fed7aa;
+  --chip-rent-payment-pending-border:  #7c2d12;
+  --chip-rent-payment-accepted-bg:     #052e16;
+  --chip-rent-payment-accepted-text:   #bbf7d0;
+  --chip-rent-payment-accepted-border: #166534;
+  --chip-rent-payment-cancelled-bg:     #4c0519;
+  --chip-rent-payment-cancelled-text:   #fecdd3;
+  --chip-rent-payment-cancelled-border: #9f1239;
+  --chip-rent-payment-expired-bg:      #450a0a;
+  --chip-rent-payment-expired-text:    #fca5a5;
+  --chip-rent-payment-expired-border:  #991b1b;
+  --chip-rent-rejected-bg:             #4c0519;
+  --chip-rent-rejected-text:           #fda4af;
+  --chip-rent-rejected-border:         #881337;
+  --chip-rent-cancelled-bg:            #1e293b;
+  --chip-rent-cancelled-text:          #94a3b8;
+  --chip-rent-cancelled-border:        #334155;
+  --chip-rent-expired-bg:              #2e1065;
+  --chip-rent-expired-text:            #ddd6fe;
+  --chip-rent-expired-border:          #4c1d95;
+  --chip-rent-return-pending-bg:       #3f2d00;
+  --chip-rent-return-pending-text:     #fef08a;
+  --chip-rent-return-pending-border:   #713f12;
+  --chip-rent-returned-bg:             #052e16;
+  --chip-rent-returned-text:           #86efac;
+  --chip-rent-returned-border:         #166534;
+  --chip-rent-return-late-bg:          #4c0519;
+  --chip-rent-return-late-text:        #fda4af;
+  --chip-rent-return-late-border:      #9f1239;
 }

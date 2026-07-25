@@ -58,6 +58,17 @@ body {
   padding-bottom: 1.5rem;
 }
 
+/* ---------------- FOCUS-VISIBLE (global default) ----------------
+   FX-17: this exact outline was duplicated identically across cards.css,
+   expandable-text.css and stats.css. Consolidated here once; the universal
+   selector has zero specificity, so any component-specific :focus-visible
+   rule (buttons, admin badges, calendar, etc.) still overrides it as needed. */
+
+*:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-accent) 40%, white);
+  outline-offset: 2px;
+}
+
 /* ---------------- SURFACE CARD (base, duplicated in filters too) ---------------- */
 
 .surface-card {

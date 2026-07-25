@@ -138,7 +138,7 @@
   padding: 0.85rem 0.95rem;
   border-radius: 12px;
   border: 1px solid color-mix(in srgb, var(--rich-cerulean) 28%, transparent);
-  background-color: #f0f7ff;
+  background-color: var(--color-surface-muted);
 }
 
 .product-attribute-total__row {
@@ -154,7 +154,7 @@
 
 .product-attribute-total__meta-label {
   font-size: 0.875rem;
-  color: #475569;
+  color: var(--color-text-muted);
 }
 
 .product-attribute-total__meta-value {
@@ -166,7 +166,7 @@
 .product-attribute-total__divider {
   width: 100%;
   height: 1px;
-  background-color: #e2e8f0;
+  background-color: var(--color-border);
   margin: 0.55rem 0 0.5rem;
 }
 
@@ -176,18 +176,18 @@
   gap: 0.35rem;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #475569;
+  color: var(--color-text-muted);
 }
 
 .product-attribute-total__label .bi {
   font-size: 0.95rem;
-  color: #0891b2;
+  color: var(--color-accent-hover);
 }
 
 .product-attribute-total__value {
   font-size: 1.15rem;
   font-weight: 700;
-  color: #0891b2;
+  color: var(--color-accent-hover);
 }
 
 /* ============================================================
@@ -400,9 +400,9 @@
 }
 
 .badge.rent-badge--pending {
-  background: #fef3c7;
-  color: #92400e;
-  border-color: #fde68a;
+  background: var(--chip-rent-pending-bg);
+  color: var(--chip-rent-pending-text);
+  border-color: var(--chip-rent-pending-border);
   /* Subtle "awaiting" pulse — calls attention to the row without strobing. */
   animation: rent-badge-pulse 2.4s ease-in-out infinite;
 }
@@ -414,15 +414,15 @@
 }
 
 .badge.rent-badge--approved {
-  background: #cffafe;
-  color: #155e75;
-  border-color: #a5f3fc;
+  background: var(--chip-rent-approved-bg);
+  color: var(--chip-rent-approved-text);
+  border-color: var(--chip-rent-approved-border);
 }
 
 .badge.rent-badge--payment-pending {
-  background: #ffedd5;
-  color: #9a3412;
-  border-color: #fed7aa;
+  background: var(--chip-rent-payment-pending-bg);
+  color: var(--chip-rent-payment-pending-text);
+  border-color: var(--chip-rent-payment-pending-border);
   animation: rent-badge-pulse 2.4s ease-in-out infinite;
 }
 
@@ -473,129 +473,61 @@
 }
 
 .badge.rent-badge--payment-accepted {
-  background: #dcfce7;
-  color: #14532d;
-  border-color: #bbf7d0;
+  background: var(--chip-rent-payment-accepted-bg);
+  color: var(--chip-rent-payment-accepted-text);
+  border-color: var(--chip-rent-payment-accepted-border);
 }
 
 .badge.rent-badge--payment-cancelled {
-  background: #ffe4e6;
-  color: #9f1239;
-  border-color: #fecdd3;
+  background: var(--chip-rent-payment-cancelled-bg);
+  color: var(--chip-rent-payment-cancelled-text);
+  border-color: var(--chip-rent-payment-cancelled-border);
 }
 
 .badge.rent-badge--payment-expired {
-  background: #fee2e2;
-  color: #991b1b;
-  border-color: #fca5a5;
+  background: var(--chip-rent-payment-expired-bg);
+  color: var(--chip-rent-payment-expired-text);
+  border-color: var(--chip-rent-payment-expired-border);
 }
 
 .badge.rent-badge--rejected {
-  background: #fff1f2;
-  color: #881337;
-  border-color: #fecdd3;
+  background: var(--chip-rent-rejected-bg);
+  color: var(--chip-rent-rejected-text);
+  border-color: var(--chip-rent-rejected-border);
 }
 
 .badge.rent-badge--cancelled {
-  background: #f1f5f9;
-  color: #475569;
-  border-color: #e2e8f0;
+  background: var(--chip-rent-cancelled-bg);
+  color: var(--chip-rent-cancelled-text);
+  border-color: var(--chip-rent-cancelled-border);
 }
 
 .badge.rent-badge--expired {
-  background: #f5f3ff;
-  color: #4c1d95;
-  border-color: #ddd6fe;
+  background: var(--chip-rent-expired-bg);
+  color: var(--chip-rent-expired-text);
+  border-color: var(--chip-rent-expired-border);
 }
 
-:root[data-theme="dark"] .badge.rent-badge--pending {
-  background: #451a03;
-  color: #fde68a;
-  border-color: #78350f;
-}
-
-:root[data-theme="dark"] .badge.rent-badge--approved {
-  background: #083344;
-  color: #a5f3fc;
-  border-color: #0e7490;
-}
-
-:root[data-theme="dark"] .badge.rent-badge--payment-pending {
-  background: #431407;
-  color: #fed7aa;
-  border-color: #7c2d12;
-}
-
-:root[data-theme="dark"] .badge.rent-badge--payment-accepted {
-  background: #052e16;
-  color: #bbf7d0;
-  border-color: #166534;
-}
-
-:root[data-theme="dark"] .badge.rent-badge--payment-cancelled {
-  background: #4c0519;
-  color: #fecdd3;
-  border-color: #9f1239;
-}
-
-:root[data-theme="dark"] .badge.rent-badge--payment-expired {
-  background: #450a0a;
-  color: #fca5a5;
-  border-color: #991b1b;
-}
-
-:root[data-theme="dark"] .badge.rent-badge--rejected {
-  background: #4c0519;
-  color: #fda4af;
-  border-color: #881337;
-}
-
-:root[data-theme="dark"] .badge.rent-badge--cancelled {
-  background: #1e293b;
-  color: #94a3b8;
-  border-color: #334155;
-}
-
-:root[data-theme="dark"] .badge.rent-badge--expired {
-  background: #2e1065;
-  color: #ddd6fe;
-  border-color: #4c1d95;
-}
+/* FX-25: light/dark values now live as --chip-rent-* tokens in colors.css —
+   the :root[data-theme="dark"] overrides that used to redeclare each of these
+   with a second raw HEX triad are gone; the token itself flips per theme. */
 
 .badge.rent-badge--return-pending {
-  background: #fef9c3;
-  color: #713f12;
-  border-color: #fde047;
+  background: var(--chip-rent-return-pending-bg);
+  color: var(--chip-rent-return-pending-text);
+  border-color: var(--chip-rent-return-pending-border);
 }
 
 .badge.rent-badge--returned {
-  background: #dcfce7;
-  color: #14532d;
-  border-color: #86efac;
+  background: var(--chip-rent-returned-bg);
+  color: var(--chip-rent-returned-text);
+  border-color: var(--chip-rent-returned-border);
 }
 
 .badge.rent-badge--return-late {
-  background: #ffe4e6;
-  color: #9f1239;
-  border-color: #fda4af;
-}
-
-:root[data-theme="dark"] .badge.rent-badge--return-pending {
-  background: #3f2d00;
-  color: #fef08a;
-  border-color: #713f12;
-}
-
-:root[data-theme="dark"] .badge.rent-badge--returned {
-  background: #052e16;
-  color: #86efac;
-  border-color: #166534;
-}
-
-:root[data-theme="dark"] .badge.rent-badge--return-late {
-  background: #4c0519;
-  color: #fda4af;
-  border-color: #9f1239;
+  background: var(--chip-rent-return-late-bg);
+  color: var(--chip-rent-return-late-text);
+  border-color: var(--chip-rent-return-late-border);
 }
 
 /* ============================================================

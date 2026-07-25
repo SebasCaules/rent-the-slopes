@@ -35,7 +35,7 @@
 .location-card {
   display: flex;
   flex-direction: column;
-  background-color: #ffffff;
+  background-color: var(--color-surface);
   border: 1px solid color-mix(in srgb, var(--prussian-blue) 14%, transparent);
   border-radius: 1.5rem;
   overflow: hidden;
@@ -110,10 +110,8 @@
   transform: translateY(-1px);
 }
 
-.location-card__cta:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--rich-cerulean) 40%, white);
-  outline-offset: 2px;
-}
+/* focus-visible outline for .location-card__cta comes from the global
+   *:focus-visible rule in base.css (FX-17) */
 
 /* ---------------- PRODUCT CARD (legacy) ---------------- */
 
@@ -128,7 +126,7 @@
   position: relative;
   z-index: 0;
   display: block;
-  background-color: #ffffff;
+  background-color: var(--color-surface);
   border: 1px solid color-mix(in srgb, var(--prussian-blue) 14%, transparent);
   border-radius: 1.5rem;
   overflow: hidden;
@@ -722,7 +720,7 @@
    ============================================================ */
 
 .location-card {
-  background-color: var(--color-surface);
+  /* background-color: var(--color-surface) already set in the base rule (FX-24) */
   border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
   box-shadow: var(--shadow-card);
 }
@@ -754,7 +752,7 @@
 }
 
 .product-card {
-  background-color: var(--color-surface);
+  /* background-color: var(--color-surface) already set in the base rule (FX-24) */
   border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
   box-shadow: var(--shadow-card);
 }

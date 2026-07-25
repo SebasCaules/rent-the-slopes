@@ -2,17 +2,8 @@
    BUTTONS — .btn-custom and all variants
    ============================================================ */
 
-:root {
-  --btn-cyan-50: #ecfeff;
-  --btn-cyan-100: #cffafe;
-  --btn-cyan-200: #a5f3fc;
-  --btn-cyan-300: #67e8f9;
-  --btn-cyan-500: #06b6d4;
-  --btn-cyan-600: #0891b2;
-  --btn-cyan-900: #164e63;
-  --btn-blue-600: #2563eb;
-  --btn-blue-700: #1d4ed8;
-}
+/* FX-22: --btn-cyan-*/--btn-blue-* tokens (incl. dark overrides) are defined
+   once in colors.css (SSOT) — no local :root redeclaration here. */
 
 .btn.btn-custom {
   display: inline-flex;
@@ -162,7 +153,7 @@
 
 .btn.btn-custom.btn-outline-custom {
   color: var(--btn-cyan-900);
-  background-color: rgba(255, 255, 255, 0.96);
+  background-color: var(--color-glass-opaque);
   border: 2px solid var(--btn-cyan-200);
   background-image: none;
   box-shadow: none;
@@ -195,7 +186,7 @@
 .btn.btn-custom.btn-outline-custom:disabled,
 .btn.btn-custom.btn-outline-custom.disabled {
   color: var(--btn-cyan-900);
-  background-color: rgba(255, 255, 255, 0.96);
+  background-color: var(--color-glass-opaque);
   border-color: var(--btn-cyan-200);
   background-image: none;
   box-shadow: none;
@@ -205,7 +196,7 @@
 
 .btn.btn-custom.btn-danger-custom {
   color: var(--color-text-on-accent);
-  background-color: #dc2626;
+  background-color: var(--color-danger);
   border-color: transparent;
   background-image: none;
   box-shadow: none;
@@ -221,7 +212,7 @@
 .btn-check:focus + .btn.btn-custom.btn-danger-custom,
 .btn-check:checked + .btn.btn-custom.btn-danger-custom {
   color: var(--color-text-on-accent);
-  background-color: #b91c1c;
+  background-color: var(--color-danger-hover);
   border-color: transparent;
   background-image: none;
   box-shadow: none;
@@ -237,7 +228,7 @@
 .btn.btn-custom.btn-danger-custom:disabled,
 .btn.btn-custom.btn-danger-custom.disabled {
   color: var(--color-text-on-accent);
-  background-color: #dc2626;
+  background-color: var(--color-danger);
   border-color: transparent;
   background-image: none;
   box-shadow: none;
@@ -369,47 +360,10 @@
   box-shadow: none;
 }
 
-/* --- Cyan Soft --- */
-
-.btn.btn-custom.btn-cyan-soft-custom {
-  color: var(--cyan-soft-text);
-  background-color: var(--cyan-soft-bg);
-  border-color: var(--cyan-soft-border);
-  background-image: none;
-  box-shadow: none;
-}
-
-.btn.btn-custom.btn-cyan-soft-custom:hover,
-.btn.btn-custom.btn-cyan-soft-custom:focus,
-.btn.btn-custom.btn-cyan-soft-custom:focus-visible,
-.btn.btn-custom.btn-cyan-soft-custom:active,
-.btn.btn-custom.btn-cyan-soft-custom.active,
-.btn.btn-custom.btn-cyan-soft-custom.show,
-.show > .btn.btn-custom.btn-cyan-soft-custom,
-.btn-check:focus + .btn.btn-custom.btn-cyan-soft-custom,
-.btn-check:checked + .btn.btn-custom.btn-cyan-soft-custom {
-  color: var(--cyan-soft-text-dark);
-  background-color: var(--cyan-soft-bg-dark);
-  border-color: var(--cyan-soft-border-dark);
-  background-image: none;
-  box-shadow: none;
-}
-
-.btn.btn-custom.btn-cyan-soft-custom:active,
-.btn.btn-custom.btn-cyan-soft-custom.active,
-.btn.btn-custom.btn-cyan-soft-custom.show,
-.btn-check:checked + .btn.btn-custom.btn-cyan-soft-custom {
-  transform: scale(0.98);
-}
-
-.btn.btn-custom.btn-cyan-soft-custom:disabled,
-.btn.btn-custom.btn-cyan-soft-custom.disabled {
-  color: var(--cyan-soft-text);
-  background-color: var(--cyan-soft-bg);
-  border-color: var(--cyan-soft-border);
-  background-image: none;
-  box-shadow: none;
-}
+/* FX-28: .btn-cyan-soft-custom removed — unreachable in the UI (button.tag's
+   c:choose has no cyan-soft branch, no JSP used the raw class) and its
+   --cyan-soft-* tokens had no dark override for the base pair, only for the
+   hover state. Not ported to the SPA's <Button> variants either. */
 
 /* --- Sizes --- */
 
@@ -456,39 +410,6 @@
 .btn.btn-custom.btn-primary-custom:disabled,
 .btn.btn-custom.btn-primary-custom.disabled {
   color: var(--color-text-on-accent);
-}
-
-.btn.btn-custom.btn-outline-custom {
-  background-color: var(--color-glass-opaque);
-}
-
-.btn.btn-custom.btn-outline-custom:disabled,
-.btn.btn-custom.btn-outline-custom.disabled {
-  background-color: var(--color-glass-opaque);
-}
-
-.btn.btn-custom.btn-danger-custom {
-  color: var(--color-text-on-accent);
-  background-color: var(--color-danger);
-}
-
-.btn.btn-custom.btn-danger-custom:hover,
-.btn.btn-custom.btn-danger-custom:focus,
-.btn.btn-custom.btn-danger-custom:focus-visible,
-.btn.btn-custom.btn-danger-custom:active,
-.btn.btn-custom.btn-danger-custom.active,
-.btn.btn-custom.btn-danger-custom.show,
-.show > .btn.btn-custom.btn-danger-custom,
-.btn-check:focus + .btn.btn-custom.btn-danger-custom,
-.btn-check:checked + .btn.btn-custom.btn-danger-custom {
-  color: var(--color-text-on-accent);
-  background-color: var(--color-danger-hover);
-}
-
-.btn.btn-custom.btn-danger-custom:disabled,
-.btn.btn-custom.btn-danger-custom.disabled {
-  color: var(--color-text-on-accent);
-  background-color: var(--color-danger);
 }
 
 .btn.btn-custom.btn-danger-soft-custom {

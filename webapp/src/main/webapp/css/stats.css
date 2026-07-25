@@ -95,10 +95,8 @@
     cursor: help;
 }
 
-.stat-card[data-bs-toggle="tooltip"]:focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--color-accent) 40%, white);
-    outline-offset: 2px;
-}
+/* focus-visible outline for .stat-card[data-bs-toggle="tooltip"] comes from
+   the global *:focus-visible rule in base.css (FX-17) */
 
 /* ---------- SVG bar chart ---------- */
 .stats-chart {
@@ -140,10 +138,8 @@
     transform: scaleY(1.04);
 }
 
-.stats-bar:focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--color-accent) 40%, white);
-    outline-offset: 2px;
-}
+/* focus-visible outline for .stats-bar comes from the global *:focus-visible
+   rule in base.css (FX-17) */
 
 /* ---------- Doughnut card ---------- */
 .doughnut-card {

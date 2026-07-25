@@ -68,8 +68,11 @@
 }
 
 .footer-copy {
+  /* A-02: --color-text-subtle on --color-footer-bg was ~3.5:1 (fails WCAG AA
+     4.5:1). --color-footer-text is the token already used for footer body
+     copy and clears >9:1 against --color-footer-bg in both themes. */
   font-size: 0.8rem;
-  color: var(--color-text-subtle);
+  color: var(--color-footer-text);
 }
 
 .footer-social-link {

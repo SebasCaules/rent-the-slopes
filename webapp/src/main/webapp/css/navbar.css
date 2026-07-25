@@ -18,13 +18,19 @@
 }
 
 .navbar .navbar-brand .navbar-logo {
-  height: 40px;
+  height: 44px;
   width: auto;
-  max-height: 40px;
+  max-height: 44px;
   max-width: 160px;
   display: block;
   object-fit: contain;
   flex-shrink: 0;
+}
+
+/* FX-04 — explicit 44x44 touch target for the mobile navbar toggler (WCAG 2.5.5 / a11y §7.5) */
+.navbar .navbar-toggler {
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .navbar .navbar-brand .navbar-text {

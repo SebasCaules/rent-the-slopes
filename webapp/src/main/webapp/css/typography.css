@@ -4,14 +4,8 @@
 
 /* ---------------- TYPOGRAPHY EXTENSIONS ---------------- */
 
-.text-h1--hero {
-  margin-bottom: 0.55rem;
-  font-size: clamp(1.95rem, 3.2vw, 2.65rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: var(--color-text-on-accent);
-}
-
+/* FX-27: .text-h1--hero removed — unused (no JSP referenced it) and broken by
+   cascade (a later .text-h1 rule always won when both classes were applied). */
 
 .text-subtitle {
   font-size: 1.125rem;

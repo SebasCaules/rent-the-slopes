@@ -90,31 +90,31 @@
 | B3.3.8 — LocationResource: POST /locations (campos por rol) + PATCH /locations/{id} | TODO | — | Parte II — Backend rollout Ola 3 |
 | B3.3.9 — AdminActionsResource: GET /admin-actions | TODO | — | Parte II — Backend rollout Ola 3 |
 | B3.3.CHECK — Checkpoint Ola 3 (fin de Fase 3 / rollout completo) | TODO | — | Parte II — Backend rollout Ola 3 |
-| S-A.1 — Crear el módulo Maven frontend (vacío) y registrarlo en el pom padre | TODO | — | Parte III — SPA andamiaje |
-| S-A.2 — frontend-maven-plugin: instala Node/npm y corre el build en la fase prepare-pack | TODO | — | Parte III — SPA andamiaje |
-| S-A.3 — webapp empaqueta el dist/ del SPA en el WAR | TODO | — | Parte III — SPA andamiaje |
-| S-A.CHECK — Checkpoint A | TODO | — | Parte III — SPA andamiaje |
-| S-B.1 — Scaffold Vite (react-ts) + dependencias npm exactas | TODO | — | Parte III — SPA andamiaje |
-| S-B.2 — vite.config.ts: base = context-path del WAR + proxy de dev | TODO | — | Parte III — SPA andamiaje |
-| S-B.3 — Estructura de carpetas de frontend/src/ | TODO | — | Parte III — SPA andamiaje |
-| S-B.4 — Portar colors.css + cargar Manrope | TODO | — | Parte III — SPA andamiaje |
-| S-B.CHECK — Checkpoint B | TODO | — | Parte III — SPA andamiaje |
-| S-C.1 — api/client.ts: instancia de axios + interceptores request/response | TODO | — | Parte III — SPA andamiaje |
-| S-C.2 — api/links.ts: parser del header Link (RFC 8288) + test unitario | TODO | — | Parte III — SPA andamiaje |
-| S-C.3 — QueryClient + QueryClientProvider montado en la raíz | TODO | — | Parte III — SPA andamiaje |
-| S-C.4 — Componente de prueba + test de refresh-by-retry (MSW) | TODO | — | Parte III — SPA andamiaje |
-| S-C.CHECK — Checkpoint C | TODO | — | Parte III — SPA andamiaje |
-| S-D.1 — tokenStore.ts completo + login() | TODO | — | Parte III — SPA andamiaje |
-| S-D.2 — refreshTokens() real (reemplaza el placeholder de S-C.1) | TODO | — | Parte III — SPA andamiaje |
-| S-D.3 — AuthContext + ProtectedRoute | TODO | — | Parte III — SPA andamiaje |
-| S-D.4 — Páginas mínimas /login y /register (mecánica de auth, sin diseño final) | TODO | — | Parte III — SPA andamiaje |
-| S-D.5 — Flujo token-temporal client-side (reset / verify / reactivate) | TODO | — | Parte III — SPA andamiaje |
-| S-D.CHECK — Checkpoint D | TODO | — | Parte III — SPA andamiaje |
-| S-E.1 — web.xml final: assets estáticos + catch-all del SPA | TODO | — | Parte III — SPA andamiaje |
-| S-E.2 — index.html: script de theme pre-paint inline | TODO | — | Parte III — SPA andamiaje |
-| S-E.3 — document.title por ruta | TODO | — | Parte III — SPA andamiaje |
-| S-E.4 — Páginas de error client-side (ErrorPage parametrizado) | TODO | — | Parte III — SPA andamiaje |
-| S-E.CHECK — Checkpoint E (el más importante para la nota) | TODO | — | Parte III — SPA andamiaje |
+| S-A.1 — Crear el módulo Maven frontend (vacío) y registrarlo en el pom padre | DONE | 14067de7 | done-test verde (packaging con -DskipTests; suite completa corre en S-I.2) |
+| S-A.2 — frontend-maven-plugin: instala Node/npm y corre el build en la fase prepare-pack | DONE | 14067de7 | done-test verde (packaging con -DskipTests; suite completa corre en S-I.2) |
+| S-A.3 — webapp empaqueta el dist/ del SPA en el WAR | DONE | 14067de7 | done-test verde (packaging con -DskipTests; suite completa corre en S-I.2) |
+| S-A.CHECK — Checkpoint A | DONE | 14067de7 | done-test verde (packaging con -DskipTests; suite completa corre en S-I.2) |
+| S-B.1 — Scaffold Vite (react-ts) + dependencias npm exactas | DONE | 14067de7 | build Vite real con hash; colors.css byte-idéntico; Manrope D-26; check de dev-server+proxy pendiente de backend (CHECK-real) |
+| S-B.2 — vite.config.ts: base = context-path del WAR + proxy de dev | DONE | 14067de7 | build Vite real con hash; colors.css byte-idéntico; Manrope D-26; check de dev-server+proxy pendiente de backend (CHECK-real) |
+| S-B.3 — Estructura de carpetas de frontend/src/ | DONE | 14067de7 | build Vite real con hash; colors.css byte-idéntico; Manrope D-26; check de dev-server+proxy pendiente de backend (CHECK-real) |
+| S-B.4 — Portar colors.css + cargar Manrope | DONE | 14067de7 | build Vite real con hash; colors.css byte-idéntico; Manrope D-26; check de dev-server+proxy pendiente de backend (CHECK-real) |
+| S-B.CHECK — Checkpoint B | DONE | 14067de7 | build Vite real con hash; colors.css byte-idéntico; Manrope D-26; check de dev-server+proxy pendiente de backend (CHECK-real) |
+| S-C.1 — api/client.ts: instancia de axios + interceptores request/response | DONE | cfee9f53 | tests verdes (client 401→refresh 1 vez→retry; 403 no refresca; parser Link 5 casos) |
+| S-C.2 — api/links.ts: parser del header Link (RFC 8288) + test unitario | DONE | cfee9f53 | tests verdes (client 401→refresh 1 vez→retry; 403 no refresca; parser Link 5 casos) |
+| S-C.3 — QueryClient + QueryClientProvider montado en la raíz | DONE | cfee9f53 | tests verdes (client 401→refresh 1 vez→retry; 403 no refresca; parser Link 5 casos) |
+| S-C.4 — Componente de prueba + test de refresh-by-retry (MSW) | DONE | cfee9f53 | tests verdes (client 401→refresh 1 vez→retry; 403 no refresca; parser Link 5 casos) |
+| S-C.CHECK — Checkpoint C | DONE | cfee9f53 | tests verdes (client 401→refresh 1 vez→retry; 403 no refresca; parser Link 5 casos) |
+| S-D.1 — tokenStore.ts completo + login() | DONE | cfee9f53 | tests MSW verdes; refresh real registrado vía auth/refresh (indirection, N0-5) |
+| S-D.2 — refreshTokens() real (reemplaza el placeholder de S-C.1) | DONE | cfee9f53 | tests MSW verdes; refresh real registrado vía auth/refresh (indirection, N0-5) |
+| S-D.3 — AuthContext + ProtectedRoute | DONE | cfee9f53 | tests MSW verdes; refresh real registrado vía auth/refresh (indirection, N0-5) |
+| S-D.4 — Páginas mínimas /login y /register (mecánica de auth, sin diseño final) | DONE | cfee9f53 | CHECK-mock: LoginPage.test (MSW) verde + smoke visual dev server; done-test manual contra backend real = pendiente CHECK-real |
+| S-D.5 — Flujo token-temporal client-side (reset / verify / reactivate) | DONE | cfee9f53 | tests MSW verdes; refresh real registrado vía auth/refresh (indirection, N0-5) |
+| S-D.CHECK — Checkpoint D | DONE | cfee9f53 | suite src/auth verde (11 tests); parte manual pendiente de backend (CHECK-real) |
+| S-E.1 — web.xml final: assets estáticos + catch-all del SPA | BLOCKED | — | N0-1: requiere backend B0 (filtro Jersey en web.xml + DispatcherServlet fuera, 01 §2.4). Resuelve: sesión backend |
+| S-E.2 — index.html: script de theme pre-paint inline | DONE | cfee9f53 | pre-paint rts-theme antes del primer <link>; sobrevive al build |
+| S-E.3 — document.title por ruta | DONE | cfee9f53 | useDocumentTitle + test; verificado visual (título por ruta) |
+| S-E.4 — Páginas de error client-side (ErrorPage parametrizado) | DONE | cfee9f53 | ErrorPage único en components/ + RouteNotFound (patrón G-05); 6 códigos testeados |
+| S-E.CHECK — Checkpoint E (el más importante para la nota) | BLOCKED | — | N0-1: depende de S-E.1 (WAR integrado + deep-links reales). CHECK-mock de F1 lo sustituye hasta que haya backend |
 | S-F0.0 — Componentes base de Ola 0: AuthNavbar, ThemeToggle, LangToggle, TokenInvalidStat | TODO | — | Parte IV — SPA Ola 0 |
 | S-F0.1 — /login | TODO | — | Parte IV — SPA Ola 0 |
 | S-F0.2 — /register | TODO | — | Parte IV — SPA Ola 0 |
@@ -171,4 +171,6 @@
 - **N0-3 (2026-07-25):** Triage G-08 — FX-12 (colapsar Price/RentTotalPrice) y FX-15 (unificar API de headings) **declinados**: se mantiene la fidelidad del port; consolidación opcional post-paridad. A-01 (bug JSP vivo) va en sesión aparte sobre `main` (task chip spawneado), no en este branch.
 - **N0-5 (2026-07-25):** mecanismo de refresh aclarado (01 §3.5 era ambiguo): ante `401 TOKEN_EXPIRED` el interceptor central hace **`POST /auth` con `Authorization: Bearer <refresh>`** → 200 + headers con ambos tokens rotados (single-use) → reintenta el request original UNA vez. Coincide con S-C.4/S-D.2; 403 nunca se refresca. 01 §3.5 anotado.
 - **N0-6 (2026-07-25):** los 3 ⚠ del anexo de endpoints adjudicados como cubiertos por contrato: fila 2 `POST /account/reactivate` → mecanismo token-temporal (D-05, el flujo credenciales-directas muere con la SPA); fila 77 `GET /rents/{id}/review` → form muere con la SPA, elegibilidad derivada del `RentDto` + ausencia de `_links.review`; fila 93 `GET /verify-email` → D-04 (mails emiten `?token=&email=`).
+- **N0-7 (2026-07-25):** `frontend.node.version` = **v22.12.0** (no el v20.11.0 del plan): Vite 8 exige node ^20.19||>=22.12 (`util.styleText` no existe en 20.11 — fallo reproducido bajo el node de Maven).
+- **N0-8 (2026-07-25):** el paquete CSS S-B.4b vive en el branch `rest-migration`; como también cura bugs del JSP vivo (A-02, FX-04), considerar cherry-pick de `70029e40` a `main` cuando el equipo lo pida.
 - **N0-4 (2026-07-25):** nuevo paso `S-B.4b` (paquete de fixes CSS compartido, anexo G-01 §5.c.1) — se ejecuta en F1 junto a S-B.4 sobre `webapp/css/*.css` (la SPA bundlea esos archivos; el JSP se beneficia gratis).

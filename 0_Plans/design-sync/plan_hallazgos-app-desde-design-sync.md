@@ -181,7 +181,9 @@ lo resuelve con estado por instancia).
 
 | Chip | Qué hace | Rama destino | Estado |
 |---|---|---|---|
-| "Fix rent-action-panel: ramas RETURNED/RETURN_LATE" | Fix del bug A-01 en el JSP vivo: agrega las ramas faltantes en `rent-action-panel.tag` (vistas renter y provider) + claves `manage.status.returned.*` en LOS CUATRO bundles + `paw_checks.py i18n` | `main` (no `rest-migration`) | Spawneado 2026-07-25 — pendiente de que el usuario lo inicie desde el chip |
+| "Fix rent-action-panel: ramas RETURNED/RETURN_LATE" | Fix del bug A-01 en el JSP vivo: agrega las ramas faltantes en `rent-action-panel.tag` (vistas renter y provider) + claves `manage.status.returned.*` en LOS CUATRO bundles + `paw_checks.py i18n` | `main` | Spawneado 2026-07-25; ya no figura pendiente (iniciado o descartado por el usuario) |
+| "Cherry-pick fixes CSS S-B.4b a main" | Lleva a `main` el paquete CSS de `rest-migration` (`70029e40` + hunk de `6127a273`): contraste footer A-02, touch targets FX-04, tokens FX-08/25, focus-visible FX-17, limpieza FX-22/23/24/26/27/28 — beneficia al JSP vivo. Cierra la decisión N0-8 | `main` | Spawneado 2026-07-25 — pendiente |
+| "Dedup 4th JWT role decoder in productDetail.ts" | Spawneado por un worker de F6: encontró un CUARTO decoder de JWT duplicado en `frontend/src/api/queries/productDetail.ts`, fuera del alcance del fix S-07 (que unifica los 3 de ProtectedRoute/Navbar/users.ts en `src/auth/jwt.ts`). Migrarlo al helper único | `rest-migration` | Spawneado 2026-07-25 — pendiente; si S-07 ya lo absorbió al cerrar F6, descartar el chip |
 
 ---
 
@@ -208,7 +210,7 @@ lo resuelve con estado por instancia).
 | S-12 | `OUTCOME_STATUSES` en `RentsDashboardPage` incluye `RETURN_PENDING` (categoría ACTIVE) contradiciendo su propio comentario — cómputo muerto que nunca se muestra. Limpiar al extraer S-10 | `frontend/src/routes/dashboard/RentsDashboardPage.tsx:58-69` | finding baja S-F2.1 | Con S-10 |
 | S-13 | Deriva de copy: `empty.action` = "Explorá catálogo" (voseo) vs clave legacy `messages.properties:1258` "Explorar catálogo". Alinear al consolidar bundles | `frontend/src/i18n/locales/es/dashboardRents.json` | finding baja S-F2.1 | S-G.1 (F6) |
 | S-14 | Tabs del dashboard sin `tabHref` real (`href="#"`): click derecho→abrir en pestaña no funciona (afordancia menor; estado-en-URL OK). `RentTabs` ya soporta `tabHref` pero con un bug de `preventDefault` condicional que hay que arreglar antes de usarlo (ver notas del verify S-F2.1 1ª vuelta) | `frontend/src/components/RentTabs.tsx`, `routes/dashboard/*` | findings baja/alta S-F2.1 | Antes de F7 |
-| S-15 | Contrato `04:746` y Javadoc de `RentDashboardCategory.java:12` desactualizados: la tab Finalizadas incluye `RETURNED` además de `PAYMENT_ACCEPTED` (el enum real ya lo mapea). Actualizar los DOS docs | `04-frontend-transfer-spec.md:746`, `models/.../RentDashboardCategory.java` | finding baja S-F2.1 | Doc-only, cualquier momento |
+| S-15 | Contrato `04:746` y Javadoc de `RentDashboardCategory.java:12` desactualizados: la tab Finalizadas incluye `RETURNED` además de `PAYMENT_ACCEPTED` (el enum real ya lo mapea). Actualizar los DOS docs | `04-frontend-transfer-spec.md:746`, `models/.../RentDashboardCategory.java` | finding baja S-F2.1 | ✅ Hecho (F6): 04:746 + los 3 Javadocs de `RentDashboardCategory` (ACTIVE/FINISHED/EXPIRED estaban desactualizados) |
 
 > **Convención de acá en más:** todo fix sugerido nuevo que salga de F4-F7 se agrega a esta tabla
 > (no queda solo en notas de EXEC_STATE ni en outputs de workflows).

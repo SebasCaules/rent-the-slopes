@@ -7,11 +7,11 @@ package ar.edu.itba.paw.models.enums;
  * the rent's block_to date.
  */
 public enum RentDashboardCategory implements HasMessageCode {
-    /** PENDING + APPROVED + PAYMENT_PENDING. */
+    /** PENDING + APPROVED + PAYMENT_PENDING + RETURN_PENDING. */
     ACTIVE,
-    /** All PAYMENT_ACCEPTED rents (the view splits by block_to vs today into 2 rows). */
+    /** PAYMENT_ACCEPTED + RETURNED (the view splits by block_to vs today into 2 rows). */
     FINISHED,
-    /** EXPIRED + PAYMENT_ACCEPTANCE_EXPIRED. */
+    /** EXPIRED + PAYMENT_ACCEPTANCE_EXPIRED + RETURN_LATE. */
     EXPIRED,
     /** REJECTED + CANCELLED + PAYMENT_CANCELLED. */
     REJECTED;

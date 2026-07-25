@@ -125,20 +125,20 @@
 | S-F0.7 — /onboarding/pickup-spot | DONE | ver git log F2 | verificación adversarial VERDE; CHECK-mock cumplido |
 | S-F0.8 — Páginas de error (ErrorPage + wiring transversal) | DONE | ver git log F2 | verificación adversarial VERDE; CHECK-mock cumplido |
 | S-F0.9 — /admin/users | DONE | ver git log F2 | verificación adversarial VERDE; CHECK-mock cumplido |
-| S-F1.0 — Componentes compartidos de Ola 1 (chrome + listing + form de producto) | TODO | — | Parte IV — SPA Ola 1 |
-| S-F1.1 — / (landing) | TODO | — | Parte IV — SPA Ola 1 |
-| S-F1.2 — /products (catálogo) | TODO | — | Parte IV — SPA Ola 1 |
-| S-F1.3 — /products/:id (detalle) | TODO | — | Parte IV — SPA Ola 1 |
-| S-F1.4 — /products/:id/availability | TODO | — | Parte IV — SPA Ola 1 |
-| S-F1.5 — /my-listings | TODO | — | Parte IV — SPA Ola 1 |
-| S-F1.6 — /publish | TODO | — | Parte IV — SPA Ola 1 |
-| S-F1.7 — /products/:id/edit | TODO | — | Parte IV — SPA Ola 1 |
-| S-F1.8 — /products/:id/replicate | TODO | — | Parte IV — SPA Ola 1 |
-| S-F1.9 — /products/:id/statistics | TODO | — | Parte IV — SPA Ola 1 |
-| S-F1.10 — /products/:id/pauses | TODO | — | Parte IV — SPA Ola 1 |
-| S-F1.11 — /favorites | TODO | — | Parte IV — SPA Ola 1 |
-| S-F1.12 — /history | TODO | — | Parte IV — SPA Ola 1 |
-| S-F1.13 — /locations/request | TODO | — | Parte IV — SPA Ola 1 |
+| S-F1.0 — Componentes compartidos de Ola 1 (chrome + listing + form de producto) | DONE | 202ff52d | componentes + domain.ts (Location excluido: entidad dinámica) + Layout compartido |
+| S-F1.1 — / (landing) | DONE | ec87d218 | verificación adversarial VERDE (13/13); CHECK-mock cumplido; muro onboarding en /publish (carry-over F2 cerrado) |
+| S-F1.2 — /products (catálogo) | DONE | ec87d218 | verificación adversarial VERDE (13/13); CHECK-mock cumplido; muro onboarding en /publish (carry-over F2 cerrado) |
+| S-F1.3 — /products/:id (detalle) | DONE | ec87d218 | verificación adversarial VERDE (13/13); CHECK-mock cumplido; muro onboarding en /publish (carry-over F2 cerrado) |
+| S-F1.4 — /products/:id/availability | DONE | ec87d218 | verificación adversarial VERDE (13/13); CHECK-mock cumplido; muro onboarding en /publish (carry-over F2 cerrado) |
+| S-F1.5 — /my-listings | DONE | ec87d218 | verificación adversarial VERDE (13/13); CHECK-mock cumplido; muro onboarding en /publish (carry-over F2 cerrado) |
+| S-F1.6 — /publish | DONE | ec87d218 | verificación adversarial VERDE (13/13); CHECK-mock cumplido; muro onboarding en /publish (carry-over F2 cerrado) |
+| S-F1.7 — /products/:id/edit | DONE | ec87d218 | verificación adversarial VERDE (13/13); CHECK-mock cumplido; muro onboarding en /publish (carry-over F2 cerrado) |
+| S-F1.8 — /products/:id/replicate | DONE | ec87d218 | verificación adversarial VERDE (13/13); CHECK-mock cumplido; muro onboarding en /publish (carry-over F2 cerrado) |
+| S-F1.9 — /products/:id/statistics | DONE | ec87d218 | verificación adversarial VERDE (13/13); CHECK-mock cumplido; muro onboarding en /publish (carry-over F2 cerrado) |
+| S-F1.10 — /products/:id/pauses | DONE | ec87d218 | verificación adversarial VERDE (13/13); CHECK-mock cumplido; muro onboarding en /publish (carry-over F2 cerrado) |
+| S-F1.11 — /favorites | DONE | ec87d218 | verificación adversarial VERDE (13/13); CHECK-mock cumplido; muro onboarding en /publish (carry-over F2 cerrado) |
+| S-F1.12 — /history | DONE | ec87d218 | verificación adversarial VERDE (13/13); CHECK-mock cumplido; muro onboarding en /publish (carry-over F2 cerrado) |
+| S-F1.13 — /locations/request | DONE | ec87d218 | verificación adversarial VERDE (13/13); CHECK-mock cumplido; muro onboarding en /publish (carry-over F2 cerrado) |
 | S-F2.0 — Componentes compartidos de Ola 2: RentTabs, RentCard, DashboardRowGroup | TODO | — | Parte IV — SPA Ola 2 |
 | S-F2.1 — /dashboard/rents (rol renter) | TODO | — | Parte IV — SPA Ola 2 |
 | S-F2.2 — /dashboard/received (rol provider) | TODO | — | Parte IV — SPA Ola 2 |

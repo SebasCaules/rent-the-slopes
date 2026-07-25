@@ -144,17 +144,17 @@
 | S-F2.2 — /dashboard/received (rol provider) | DONE | (commit F4) | VERDE tras integración de ruta (orquestador); fork de UI → plan S-10 |
 | S-F2.3 — /rents/:rentId (gestión de reserva) | DONE | (commit F4) | VERDE (recovery tras 529: build parcial auditado y completado); PAYMENT_ACCEPTED verificado, ramas RETURNED/RETURN_LATE presentes |
 | S-F2.4 — /rents/:rentId/review | DONE | (commit F4) | VERDE; elegibilidad derivada del RentDto (N0-6) |
-| S-F3.0 — Componentes compartidos de Ola 3: AdminReportItem, ReportsSubTabs, filtros difer | TODO | — | Parte IV — SPA Ola 3 |
-| S-F3.1 — /admin/products | TODO | — | Parte IV — SPA Ola 3 |
-| S-F3.2 — /admin/reports | TODO | — | Parte IV — SPA Ola 3 |
-| S-F3.3 — /admin/reports/repeated | TODO | — | Parte IV — SPA Ola 3 |
-| S-F3.4 — /admin/reports/by-product/:productId | TODO | — | Parte IV — SPA Ola 3 |
-| S-F3.5 — /admin/reports/:reportId | TODO | — | Parte IV — SPA Ola 3 |
-| S-F3.6 — /admin/locations | TODO | — | Parte IV — SPA Ola 3 |
-| S-F3.7 — /admin/actions | TODO | — | Parte IV — SPA Ola 3 |
-| S-F3.8 — /my-listings/reports | TODO | — | Parte IV — SPA Ola 3 |
-| S-F3.9 — /my-listings/products/:productId/reports | TODO | — | Parte IV — SPA Ola 3 |
-| S-F3.10 — /my-listings/reports/:reportId | TODO | — | Parte IV — SPA Ola 3 |
+| S-F3.0 — Componentes compartidos de Ola 3: AdminReportItem, ReportsSubTabs, filtros difer | DONE | (commit F5) | AdminReportItem/AdminReportsListModal/ReportsSubTabs + useDeferredFilters |
+| S-F3.1 — /admin/products | DONE | (commit F5) | VERDE (10/10); CHECK-mock cumplido |
+| S-F3.2 — /admin/reports | DONE | (commit F5) | VERDE (10/10); CHECK-mock cumplido |
+| S-F3.3 — /admin/reports/repeated | DONE | (commit F5) | VERDE (10/10); CHECK-mock cumplido |
+| S-F3.4 — /admin/reports/by-product/:productId | DONE | (commit F5) | VERDE (10/10); CHECK-mock cumplido |
+| S-F3.5 — /admin/reports/:reportId | DONE | (commit F5) | VERDE (10/10); CHECK-mock cumplido |
+| S-F3.6 — /admin/locations | DONE | (commit F5) | VERDE (10/10); CHECK-mock cumplido |
+| S-F3.7 — /admin/actions | DONE | (commit F5) | VERDE (10/10); CHECK-mock cumplido |
+| S-F3.8 — /my-listings/reports | DONE | (commit F5) | VERDE (10/10); CHECK-mock cumplido |
+| S-F3.9 — /my-listings/products/:productId/reports | DONE | (commit F5) | VERDE (10/10); CHECK-mock cumplido |
+| S-F3.10 — /my-listings/reports/:reportId | DONE | (commit F5) | VERDE (10/10); CHECK-mock cumplido |
 | S-G.1 — Generar bundles es.json/en.json/fr.json desde messages*.properties | TODO | — | Parte IV — Transversales |
 | S-G.2 — Wiring react-i18next + <html lang> + Accept-Language | TODO | — | Parte IV — Transversales |
 | S-G.3 — Barrido final de textos hardcodeados | TODO | — | Parte IV — Transversales |

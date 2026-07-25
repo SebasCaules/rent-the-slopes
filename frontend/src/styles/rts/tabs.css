@@ -1,0 +1,522 @@
+/* =============================================================================
+   Sidebar — Rent dashboard tabs (single-select pills)
+   4 leaves: Activas / Finalizadas / Caducadas / Rechazadas.
+   ============================================================================= */
+
+.paw-tab-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.paw-tab {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    color: var(--color-text);
+    font-size: 0.95rem;
+    font-weight: 500;
+    line-height: 1.25;
+    text-decoration: none;
+    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.paw-tab:hover,
+.paw-tab:focus-visible {
+    background: var(--color-surface-muted);
+    color: var(--color-text);
+    text-decoration: none;
+    outline: none;
+}
+
+.paw-tab:focus-visible {
+    border-color: var(--color-accent);
+}
+
+.paw-tab--active,
+.paw-tab--active:hover,
+.paw-tab--active:focus-visible {
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+    border-color: var(--color-accent-border);
+    font-weight: 600;
+}
+
+.paw-tab__label {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.paw-tab__badge {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.6rem;
+    height: 1.45rem;
+    padding: 0 0.5rem;
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    font-size: 0.76rem;
+    font-weight: 600;
+    border: 1px solid var(--color-border);
+    font-variant-numeric: tabular-nums;
+}
+
+.paw-tab--active .paw-tab__badge {
+    background: var(--color-surface);
+    color: var(--color-accent);
+    border-color: var(--color-accent-border);
+}
+
+.paw-tab__badge--empty {
+    color: var(--color-text-subtle);
+    background: transparent;
+}
+
+/* =============================================================================
+   Dashboard header (page title + counter + subtitle)
+   ============================================================================= */
+
+.dashboard-header {
+    margin: 0.5rem 0 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.dashboard-header__title {
+    margin: 0;
+    font-size: 1.85rem;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--color-text);
+}
+
+.dashboard-header__counter {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.92rem;
+    color: var(--color-text-muted);
+    margin: 0.1rem 0 0;
+}
+
+.dashboard-header__counter span {
+    font-variant-numeric: tabular-nums;
+}
+
+.dashboard-header__subtitle {
+    margin: 0.25rem 0 0;
+    font-size: 0.95rem;
+    color: var(--color-text-muted);
+    line-height: 1.4;
+    max-width: 60ch;
+}
+
+/* =============================================================================
+   Dashboard results column (loading overlay during debounced submit)
+   ============================================================================= */
+
+.dashboard-results {
+    position: relative;
+}
+
+.dashboard-results--loading::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--color-bg) 70%, transparent);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    border-radius: 12px;
+    z-index: 5;
+    pointer-events: none;
+    animation: dashboard-results-fade-in 200ms ease-out;
+}
+
+.dashboard-results--loading::before {
+    content: "";
+    position: absolute;
+    top: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    border: 3px solid var(--color-border);
+    border-top-color: var(--color-accent);
+    z-index: 6;
+    animation: dashboard-results-spin 800ms linear infinite;
+}
+
+@keyframes dashboard-results-fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes dashboard-results-spin {
+    to { transform: translateX(-50%) rotate(360deg); }
+}
+
+/* =============================================================================
+   Dashboard empty state
+   ============================================================================= */
+
+.dashboard-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 3.5rem 1.5rem;
+    border-radius: 12px;
+    background: var(--color-surface);
+    border: 1px dashed var(--color-border);
+}
+
+.dashboard-empty__icon {
+    font-size: 4rem;
+    line-height: 1;
+    margin-bottom: 1rem;
+    color: var(--color-text-subtle);
+}
+
+.dashboard-empty__title {
+    margin: 0 0 0.5rem;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.dashboard-empty__message {
+    margin: 0 0 1.5rem;
+    font-size: 1rem;
+    color: var(--color-text-muted);
+    max-width: 38ch;
+    line-height: 1.5;
+}
+
+/* =============================================================================
+   Rent card — host wrapper + kebab menu (top-right corner overlay)
+   The kebab lives OUTSIDE .product-card to escape its overflow:hidden +
+   :hover transform (which would clip a fixed/absolute dropdown). The host is
+   position: relative so the absolute kebab can pin to the card's top-right.
+   ============================================================================= */
+
+.rent-card-host {
+    position: relative;
+}
+
+.rent-card-host__kebab {
+    position: absolute;
+    top: 0.55rem;
+    right: 0.55rem;
+    z-index: 4;
+}
+
+/* The hovered card stays in place — override the global lift on this dashboard. */
+.rent-card-host .product-card,
+.rent-card-host .product-card:hover {
+    transform: none;
+}
+
+.product-card__kebab-btn {
+    width: 2rem;
+    height: 2rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--color-text);
+    cursor: pointer;
+    transition: background 150ms ease;
+    /* Subtle text shadow keeps the dots legible over light or busy product images. */
+    text-shadow: 0 1px 2px rgba(15, 23, 42, 0.35);
+}
+
+.product-card__kebab-btn:hover,
+.product-card__kebab-btn:focus,
+.product-card__kebab-btn:focus-visible,
+.product-card__kebab-btn[aria-expanded="true"] {
+    /* Circle around the dots on hover/active — no displacement, no shadow. */
+    background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+    box-shadow: none;
+    outline: none;
+    transform: none;
+    text-shadow: none;
+}
+
+.product-card__kebab-btn i {
+    font-size: 1.05rem;
+    line-height: 1;
+}
+
+.product-card__kebab-menu {
+    min-width: 11rem;
+    padding: 0.35rem;
+    border: 1px solid var(--color-border);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
+    border-radius: 10px;
+}
+
+.product-card__kebab-menu .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.6rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    color: var(--color-text);
+}
+
+.product-card__kebab-menu .dropdown-item:hover,
+.product-card__kebab-menu .dropdown-item:focus {
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+}
+
+.product-card__kebab-menu .dropdown-item i {
+    color: var(--color-text-subtle);
+    flex-shrink: 0;
+    font-size: 0.95rem;
+}
+
+.product-card__kebab-menu .dropdown-item:hover i,
+.product-card__kebab-menu .dropdown-item:focus i {
+    color: var(--color-accent);
+}
+
+/* =============================================================================
+   Rent card — action area
+   ============================================================================= */
+
+.rent-card__action {
+    margin-top: 0.75rem;
+}
+
+.rent-card__action-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+}
+
+/* =============================================================================
+   Rent card — "Esperando respuesta" info block
+   ============================================================================= */
+
+.rent-card__info {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.5rem 0.85rem;
+    min-height: 2.5rem;
+    border-radius: 8px;
+    background: var(--color-surface-muted);
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.rent-card__info > i {
+    flex-shrink: 0;
+    font-size: 1rem;
+    line-height: 1;
+}
+
+.rent-card__info-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rent-card__info-icon {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    line-height: 1;
+    color: var(--color-text-subtle);
+    cursor: help;
+    display: inline-flex;
+    align-items: center;
+    transition: color 120ms ease;
+}
+
+.rent-card__info-icon:hover,
+.rent-card__info-icon:focus-visible {
+    color: var(--color-accent);
+    outline: none;
+}
+
+/* =============================================================================
+   Rent card — banner (top, between image and body, terminal states only)
+   ============================================================================= */
+
+.rent-card__banner {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.85rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.25;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.rent-card__banner > i {
+    flex-shrink: 0;
+    font-size: 1rem;
+    line-height: 1;
+}
+
+.rent-card__banner-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rent-card__banner--success {
+    background: var(--color-success-soft, #ecfdf5);
+    color: var(--color-success-text, #065f46);
+}
+
+.rent-card__banner--warning {
+    background: var(--color-warning-soft, #fef3c7);
+    color: var(--color-warning-text, #92400e);
+}
+
+.rent-card__banner--danger {
+    background: var(--color-danger-soft, #fee2e2);
+    color: var(--color-danger-text, #991b1b);
+}
+
+.rent-card__banner--info {
+    background: var(--color-info-soft, #dbeafe);
+    color: var(--color-info-text, #1e40af);
+}
+
+/* =============================================================================
+   Dashboard — collapsible rows (Activas y Finalizadas)
+   ============================================================================= */
+
+.dashboard-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+}
+
+.dashboard-row {
+    display: flex;
+    flex-direction: column;
+}
+
+/* <details>/<summary> — colapsable nativo, sin JS. */
+.dashboard-row__details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.dashboard-row__details > summary {
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+}
+
+.dashboard-row__details > summary::-webkit-details-marker {
+    display: none;
+}
+
+.dashboard-row__details > summary::marker {
+    content: '';
+}
+
+.dashboard-row__header {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+    transition: opacity 0.15s ease;
+}
+
+.dashboard-row__details > summary:hover .dashboard-row__header,
+.dashboard-row__details > summary:focus-visible .dashboard-row__header {
+    opacity: 0.85;
+}
+
+.dashboard-row__details > summary:focus-visible {
+    outline: 2px solid var(--color-accent, #3b82f6);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.dashboard-row__chevron {
+    margin-left: auto;
+    color: var(--color-text-subtle);
+    font-size: 0.95rem;
+    transition: transform 0.2s ease;
+    line-height: 1;
+}
+
+.dashboard-row__details[open] .dashboard-row__chevron {
+    transform: rotate(180deg);
+}
+
+.dashboard-row__title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--color-text);
+    line-height: 1.2;
+}
+
+.dashboard-row__count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    height: 1.4rem;
+    padding: 0 0.5rem;
+    border-radius: 999px;
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+    font-size: 0.74rem;
+    font-weight: 700;
+    border: 1px solid var(--color-accent-border);
+    font-variant-numeric: tabular-nums;
+}
+
+.dashboard-row__count--empty {
+    background: transparent;
+    color: var(--color-text-subtle);
+    border-color: var(--color-border);
+}
+
+.dashboard-row__empty {
+    margin: 0;
+    padding: 1rem 1.25rem;
+    border-radius: 10px;
+    background: var(--color-surface);
+    border: 1px dashed var(--color-border);
+    color: var(--color-text-muted);
+    font-size: 0.92rem;
+    line-height: 1.4;
+    text-align: center;
+}

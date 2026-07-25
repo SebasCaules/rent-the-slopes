@@ -1,0 +1,1113 @@
+/* ============================================================
+   CARDS — product cards, location cards, rent cards, status cards
+   ============================================================ */
+
+/* ---------------- LOCATION CARD (legacy) ----------------- */
+
+.location-card-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+/* 4 por fila */
+.location-card-grid > * {
+  flex: 1 1 calc(25% - 1rem);
+  max-width: calc(25% - 1rem);
+}
+
+@media (max-width: 900px) {
+  .location-card-grid > * {
+    flex: 1 1 calc(50% - 1rem);
+    max-width: calc(50% - 1rem);
+  }
+}
+
+/* Mobile: 1 por fila */
+@media (max-width: 600px) {
+  .location-card-grid > * {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+}
+
+.location-card {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-surface);
+  border: 1px solid color-mix(in srgb, var(--prussian-blue) 14%, transparent);
+  border-radius: 1.5rem;
+  overflow: hidden;
+  color: inherit;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--prussian-blue) 8%, transparent);
+  transition: transform 190ms ease, box-shadow 190ms ease, border-color 190ms ease;
+}
+
+.location-card__image-wrapper {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-bottom: 1px solid color-mix(in srgb, var(--prussian-blue) 10%, transparent);
+}
+
+.location-card__image {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.location-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 1rem;
+  flex: 1;
+}
+
+.location-card__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--prussian-blue);
+}
+
+.location-card__subtitle {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--prussian-blue) 58%, white);
+}
+
+.location-card__footer {
+  margin-top: auto;
+  padding-top: 0.85rem;
+}
+
+.location-card__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.65rem 1rem;
+  border-radius: 999px;
+  background-color: var(--prussian-blue);
+  color: var(--color-text-on-accent);
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  transition: background-color 190ms ease, transform 190ms ease, box-shadow 190ms ease;
+}
+
+.location-card__cta:hover {
+  background-color: color-mix(in srgb, var(--prussian-blue) 86%, black);
+  color: var(--color-text-on-accent);
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+
+/* focus-visible outline for .location-card__cta comes from the global
+   *:focus-visible rule in base.css (FX-17) */
+
+/* ---------------- PRODUCT CARD (legacy) ---------------- */
+
+.product-card-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.product-card {
+  position: relative;
+  z-index: 0;
+  display: block;
+  background-color: var(--color-surface);
+  border: 1px solid color-mix(in srgb, var(--prussian-blue) 14%, transparent);
+  border-radius: 1.5rem;
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--prussian-blue) 8%, transparent);
+  transition: transform 190ms ease, box-shadow 190ms ease, border-color 190ms ease;
+}
+
+.product-card:hover {
+  text-decoration: none;
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--rich-cerulean) 34%, transparent);
+  box-shadow: 0 14px 28px color-mix(in srgb, var(--prussian-blue) 12%, transparent);
+}
+
+.product-card__image-wrapper {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-bottom: 1px solid color-mix(in srgb, var(--prussian-blue) 10%, transparent);
+}
+
+.product-card__image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 280ms ease;
+}
+
+.product-card__image--active {
+  opacity: 1;
+}
+
+.product-card__arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(3px);
+  color: var(--prussian-blue);
+  font-size: 0.72rem;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 180ms ease, background 150ms ease;
+}
+
+.product-card__image-wrapper:hover .product-card__arrow,
+.product-card--arrows-visible .product-card__arrow {
+  opacity: 1;
+}
+
+.product-card__arrow:hover {
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.product-card__arrow--prev { left: 0.5rem; }
+.product-card__arrow--next { right: 0.5rem; }
+
+.product-card__favorite-badge {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.94);
+  color: var(--cyan-600);
+  font-size: 0.95rem;
+  line-height: 1;
+  box-shadow:
+    0 2px 6px rgba(11, 19, 43, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    0 0 0 1px rgba(8, 145, 178, 0.18);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.product-card__favorite-badge .bi {
+  display: inline-flex;
+  line-height: 1;
+}
+
+.product-card__favorite-form {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  margin: 0;
+  padding: 0;
+}
+
+.product-card__favorite-btn {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.94);
+  color: var(--slate-500, #64748b);
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+  overflow: visible;
+  box-shadow:
+    0 2px 6px rgba(11, 19, 43, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    0 0 0 1px rgba(148, 163, 184, 0.25);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 2;
+  transition:
+    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+    color 0.18s ease,
+    background-color 0.18s ease,
+    box-shadow 0.22s ease;
+}
+
+.product-card__favorite-btn::before {
+  /* Soft halo behind the heart — fades in on hover, pulses when active. */
+  content: '';
+  position: absolute;
+  inset: -0.45rem;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    rgba(8, 145, 178, 0.32) 0%,
+    rgba(8, 145, 178, 0) 65%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.6);
+  transition: opacity 0.3s ease, transform 0.4s ease;
+  z-index: -1;
+}
+
+.product-card__favorite-btn:hover,
+.product-card__favorite-btn:focus-visible {
+  transform: translateY(-1px) scale(1.08);
+  color: var(--cyan-600, #0891b2);
+  outline: none;
+  box-shadow:
+    0 6px 14px rgba(11, 19, 43, 0.24),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.6),
+    0 0 0 1px rgba(8, 145, 178, 0.45);
+}
+
+.product-card__favorite-btn:hover::before,
+.product-card__favorite-btn:focus-visible::before {
+  opacity: 0.85;
+  transform: scale(1);
+}
+
+.product-card__favorite-btn:active {
+  transform: translateY(0) scale(0.92);
+  transition-duration: 0.08s;
+}
+
+.product-card__favorite-btn.is-active {
+  color: var(--cyan-600, #0891b2);
+  background-color: rgba(207, 250, 254, 0.95);
+  box-shadow:
+    0 2px 6px rgba(11, 19, 43, 0.2),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    0 0 0 1px rgba(8, 145, 178, 0.55);
+}
+
+.product-card__favorite-btn.is-active::before {
+  background: radial-gradient(
+    circle,
+    rgba(8, 145, 178, 0.4) 0%,
+    rgba(34, 211, 238, 0.18) 45%,
+    rgba(8, 145, 178, 0) 70%
+  );
+  opacity: 0.55;
+  transform: scale(1);
+  animation: pcFavHaloPulse 2.6s ease-in-out infinite;
+}
+
+.product-card__favorite-btn > .bi {
+  display: inline-flex;
+  line-height: 1;
+  pointer-events: none;
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 1px 1.2px rgba(11, 19, 43, 0.14));
+  transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.product-card__favorite-btn:hover > .bi,
+.product-card__favorite-btn:focus-visible > .bi {
+  transform: scale(1.12);
+}
+
+.product-card__favorite-btn.is-active > .bi {
+  animation: pcFavHeartbeat 2.4s ease-in-out infinite;
+}
+
+@keyframes pcFavHaloPulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.95); }
+  50%      { opacity: 0.7;  transform: scale(1.12); }
+}
+
+@keyframes pcFavHeartbeat {
+  0%, 60%, 100% { transform: scale(1); }
+  10%           { transform: scale(1.22); }
+  20%           { transform: scale(0.96); }
+  30%           { transform: scale(1.18); }
+  45%           { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-card__favorite-btn,
+  .product-card__favorite-btn::before,
+  .product-card__favorite-btn > .bi {
+    transition: none;
+    animation: none;
+  }
+}
+
+.product-card__condition {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.1;
+  text-transform: capitalize;
+  border: 1px solid transparent;
+  color: var(--prussian-blue);
+  background-color: color-mix(in srgb, white 86%, var(--alice-blue));
+}
+
+.product-card__condition--like-new {
+  color: #116149;
+  border-color: color-mix(in srgb, #116149 20%, transparent);
+  background-color: color-mix(in srgb, #116149 12%, white);
+}
+
+.product-card__condition--good {
+  color: #7a5a12;
+  border-color: color-mix(in srgb, #7a5a12 20%, transparent);
+  background-color: color-mix(in srgb, #7a5a12 12%, white);
+}
+
+.product-card__condition--new {
+  color: var(--rich-cerulean);
+  border-color: color-mix(in srgb, var(--rich-cerulean) 20%, transparent);
+  background-color: color-mix(in srgb, var(--rich-cerulean) 10%, white);
+}
+
+.product-card__condition--fair {
+  color: #8c5b28;
+  border-color: color-mix(in srgb, #8c5b28 20%, transparent);
+  background-color: color-mix(in srgb, #8c5b28 10%, white);
+}
+
+.product-card__condition--poor {
+  color: #7f1d1d;
+  border-color: color-mix(in srgb, #7f1d1d 20%, transparent);
+  background-color: color-mix(in srgb, #7f1d1d 10%, white);
+}
+
+/* ── Stale overlay ───────────────────────────────────────────────────────────
+   "No reservations in 30+ days" indicator. Rendered as an absolutely-positioned
+   pill anchored to the bottom-left of the image (top-right is taken by the
+   condition chip, the top area by the favorite control). Because it overlays the
+   existing image area, a stale card keeps the SAME outer dimensions as a
+   non-stale card — no reflow, no grid misalignment.
+
+   A soft gradient scrim fades up from the bottom edge so the pill stays legible
+   over any photo, mirroring the legibility treatment used for the arrows. */
+.product-card__stale-scrim {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 46%;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 220ms ease;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--prussian-blue) 55%, transparent) 0%,
+    transparent 100%
+  );
+}
+
+.product-card__stale-badge {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.28rem 0.62rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-warning-border);
+  background-color: var(--color-warning-soft);
+  color: var(--color-warning);
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.1;
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(4px);
+  transition: opacity 220ms ease;
+}
+
+/* On hover/focus the edit pencil takes over the card: the stale chip dims and
+   drops behind the edit backdrop (z-index 1) so the pencil — and its dark veil —
+   stay on top. Without this the chip (z-index 2, later in the DOM than the
+   pencil) would paint over the pencil at the same stacking level. */
+.product-card:hover .product-card__stale-scrim,
+.product-card:focus-visible .product-card__stale-scrim,
+.product-card:hover .product-card__stale-badge,
+.product-card:focus-visible .product-card__stale-badge {
+  opacity: 0.15;
+  z-index: 0;
+}
+
+.product-card__stale-badge .bi {
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.product-card__stale-badge-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.product-card__status {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.1;
+  border: 1px solid transparent;
+}
+
+.product-card__status--active {
+  color: #116149;
+  border-color: color-mix(in srgb, #116149 20%, transparent);
+  background-color: color-mix(in srgb, #116149 12%, white);
+}
+
+.product-card__status--paused {
+  color: #7a5a12;
+  border-color: color-mix(in srgb, #7a5a12 20%, transparent);
+  background-color: color-mix(in srgb, #7a5a12 12%, white);
+}
+
+.product-card__edit-backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(11, 19, 43, 0);
+  pointer-events: none;
+  transition: background-color 220ms ease;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+.product-card:hover .product-card__edit-backdrop,
+.product-card:focus-visible .product-card__edit-backdrop {
+  background-color: rgba(11, 19, 43, 0.45);
+}
+
+.product-card__edit-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--prussian-blue);
+  font-size: 1.6rem;
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--prussian-blue) 35%, transparent);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.72);
+  pointer-events: none;
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.product-card:hover .product-card__edit-overlay,
+.product-card:focus-visible .product-card__edit-overlay {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-card__edit-overlay,
+  .product-card__edit-backdrop {
+    transition: none;
+  }
+}
+
+.product-card__edit-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.45rem 1rem;
+  border-radius: 9999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--prussian-blue);
+  background-color: var(--alice-blue);
+  border: 1px solid color-mix(in srgb, var(--prussian-blue) 15%, transparent);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.product-card__edit-btn:hover {
+  background-color: color-mix(in srgb, var(--prussian-blue) 10%, white);
+  border-color: color-mix(in srgb, var(--prussian-blue) 30%, transparent);
+  color: var(--prussian-blue);
+  text-decoration: none;
+}
+
+.product-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.95rem 1rem 0.9rem 1rem;
+  min-height: 9.5rem;
+}
+
+.product-card__body--link {
+  text-decoration: none;
+  color: inherit;
+}
+
+.product-card__body--link:hover {
+  text-decoration: none;
+  color: inherit;
+}
+
+.product-card__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--prussian-blue);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: calc(1.3em * 2);
+}
+
+/* Review summary (stars + score + count) — sits below the title.
+   Star colors mirror reviews.css; the *-muted/* vars carry dark-mode overrides. */
+.product-card__rating {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.product-card__rating-stars {
+  display: inline-flex;
+  gap: 0.05rem;
+}
+
+.product-card__rating-star {
+  font-size: 0.95rem;
+  color: var(--color-star);
+}
+
+.product-card__rating-stars--empty .product-card__rating-star {
+  color: var(--color-text-muted);
+}
+
+.product-card__rating-score {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--color-text);
+}
+
+.product-card__rating-count,
+.product-card__rating-none {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.product-card__subtitle {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--prussian-blue) 58%, white);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.product-badge__icon {
+  font-size: 0.9em;
+  line-height: 1;
+}
+
+.product-card__badges {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.1rem;
+}
+
+.product-card__footer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin-top: auto;
+  padding-top: 0.65rem;
+  border-top: 1px solid color-mix(in srgb, var(--prussian-blue) 10%, transparent);
+}
+
+.product-card__location {
+  min-width: 0;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.83rem;
+  font-weight: 550;
+  color: color-mix(in srgb, var(--prussian-blue) 64%, white);
+}
+
+.product-card__location-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.product-card__location-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: color-mix(in srgb, var(--rich-cerulean) 86%, white);
+}
+
+.product-card__footer .price {
+  align-self: flex-end;
+  text-align: right;
+}
+
+/* ============================================================
+   CARDS — DARK MODE / THEMING LAYER
+   ============================================================ */
+
+.location-card {
+  /* background-color: var(--color-surface) already set in the base rule (FX-24) */
+  border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
+  box-shadow: var(--shadow-card);
+}
+
+.location-card__image-wrapper {
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+}
+
+.location-card__title {
+  color: var(--color-text);
+}
+
+.location-card__subtitle {
+  color: var(--color-text-muted);
+}
+
+.location-card__cta {
+  background-color: var(--color-text);
+  color: var(--color-bg);
+}
+
+.location-card__cta:hover {
+  background-color: color-mix(in srgb, var(--color-text) 86%, black);
+  color: var(--color-bg);
+}
+
+.location-card__cta:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
+}
+
+.product-card {
+  /* background-color: var(--color-surface) already set in the base rule (FX-24) */
+  border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
+  box-shadow: var(--shadow-card);
+}
+
+.product-card:hover {
+  border-color: color-mix(in srgb, var(--color-accent) 34%, transparent);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.product-card__image-wrapper {
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+}
+
+.product-card__arrow {
+  background: var(--color-glass);
+  color: var(--color-text);
+}
+
+.product-card__arrow:hover {
+  background: var(--color-glass-opaque);
+}
+
+/* base compartido para condition e status (dark mode) */
+.product-card__condition,
+.product-card__status {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.63rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.25);
+}
+
+.product-card__condition {
+  top: 0.75rem;
+  right: 0.75rem;
+  color: var(--color-text-muted);
+  background: var(--color-glass-opaque);
+  border-color: color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+
+.product-card__condition--new {
+  background: linear-gradient(135deg, var(--color-accent-soft) 0%, #daf4fb 100%);
+  color: var(--color-accent);
+  border-color: var(--color-accent-border);
+  box-shadow: 0 1px 3px rgba(66,122,161,0.12), inset 0 1px 0 rgba(255,255,255,0.4);
+}
+
+.product-card__condition--like-new {
+  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+  color: var(--color-success);
+  border-color: color-mix(in srgb, var(--color-success) 30%, transparent);
+  box-shadow: 0 1px 3px rgba(17,97,73,0.1), inset 0 1px 0 rgba(255,255,255,0.4);
+}
+
+.product-card__condition--good {
+  background: linear-gradient(135deg, #fefce8 0%, #fef3c7 100%);
+  color: var(--color-warning);
+  border-color: #fcd34d;
+  box-shadow: 0 1px 3px rgba(120,85,18,0.12), inset 0 1px 0 rgba(255,255,255,0.4);
+}
+
+.product-card__condition--fair {
+  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+  color: #8c5b28;
+  border-color: #fdba74;
+  box-shadow: 0 1px 3px rgba(140,91,40,0.12), inset 0 1px 0 rgba(255,255,255,0.4);
+}
+
+.product-card__condition--poor {
+  background: linear-gradient(135deg, #fff1f2 0%, var(--color-danger-soft) 100%);
+  color: var(--color-danger-text);
+  border-color: var(--color-danger-border);
+  box-shadow: 0 1px 3px rgba(185,28,28,0.1), inset 0 1px 0 rgba(255,255,255,0.35);
+}
+
+.product-card__status {
+  top: 0.75rem;
+  left: 0.75rem;
+}
+
+.product-card__status--active {
+  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+  color: var(--color-success);
+  border-color: color-mix(in srgb, var(--color-success) 30%, transparent);
+  box-shadow: 0 1px 3px rgba(17,97,73,0.1), inset 0 1px 0 rgba(255,255,255,0.4);
+}
+
+.product-card__status--paused {
+  background: linear-gradient(135deg, #fefce8 0%, #fef3c7 100%);
+  color: var(--color-warning);
+  border-color: #fcd34d;
+  box-shadow: 0 1px 3px rgba(120,85,18,0.12), inset 0 1px 0 rgba(255,255,255,0.4);
+}
+
+/* dark mode cards */
+:root[data-theme="dark"] .product-card__condition,
+:root[data-theme="dark"] .product-card__status {
+  box-shadow: 0 1px 4px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+}
+
+:root[data-theme="dark"] .product-card__condition {
+  background: var(--color-glass);
+  border-color: var(--color-border);
+}
+
+:root[data-theme="dark"] .product-card__condition--new {
+  background: linear-gradient(135deg, var(--color-accent-soft) 0%, #1e3347 100%);
+  border-color: var(--color-accent-border);
+}
+
+:root[data-theme="dark"] .product-card__condition--like-new,
+:root[data-theme="dark"] .product-card__status--active {
+  background: linear-gradient(135deg, #0a1f12 0%, var(--color-success-soft) 100%);
+}
+
+:root[data-theme="dark"] .product-card__condition--good,
+:root[data-theme="dark"] .product-card__status--paused {
+  background: linear-gradient(135deg, #2a1d04 0%, #3b2605 100%);
+  border-color: #78450a;
+}
+
+:root[data-theme="dark"] .product-card__condition--fair {
+  background: linear-gradient(135deg, #2a1500 0%, #3b2000 100%);
+  border-color: #92400e;
+}
+
+:root[data-theme="dark"] .product-card__condition--poor {
+  background: linear-gradient(135deg, #2a0a0a 0%, var(--color-danger-soft) 100%);
+}
+
+.product-card__edit-btn {
+  color: var(--color-text);
+  background-color: var(--color-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--color-text) 15%, transparent);
+}
+
+.product-card__edit-btn:hover {
+  background-color: color-mix(in srgb, var(--color-text) 10%, var(--color-surface));
+  border-color: color-mix(in srgb, var(--color-text) 30%, transparent);
+  color: var(--color-text);
+}
+
+.product-card__title {
+  color: var(--color-text);
+}
+
+.product-card__subtitle {
+  color: var(--color-text-muted);
+}
+
+.product-card__footer {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+}
+
+.product-card__location {
+  color: var(--color-text-muted);
+}
+
+.product-card__location-icon {
+  color: color-mix(in srgb, var(--color-accent) 86%, transparent);
+}
+
+.product-card__footer .price {
+  align-self: flex-end;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+:root[data-theme="dark"] .product-card__favorite-badge {
+  background-color: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  color: var(--btn-cyan-400);
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 1px color-mix(in srgb, var(--color-text) 18%, transparent),
+    0 0 0 1px rgba(34, 211, 238, 0.2);
+}
+
+/* ---------------- STATUS CARD (approved / rejected banner) ----------------
+   Plays a one-shot entrance animation when the page loads in the matching
+   state, so a successful action lands with weight (subtle stamp) and a
+   rejected one is acknowledged with a controlled shake. */
+
+.status-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  width: 100%;
+  max-width: 100%;
+  border: 1px solid transparent;
+  animation: status-card-in 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.status-card--approved {
+  background-color: var(--color-accent-soft);
+  border-color: var(--color-accent-border);
+  animation: status-card-stamp 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.status-card--rejected {
+  background-color: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
+  animation: status-card-shake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes status-card-in {
+  0%   { opacity: 0; transform: translateY(8px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes status-card-stamp {
+  0%   { opacity: 0; transform: scale(0.7) rotate(-1.5deg); }
+  55%  { opacity: 1; transform: scale(1.04) rotate(0.6deg); }
+  80%  { transform: scale(0.99) rotate(-0.2deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+@keyframes status-card-shake {
+  0%   { opacity: 0; transform: translateX(0) scale(0.96); }
+  20%  { opacity: 1; transform: translateX(-6px) scale(1); }
+  40%  { transform: translateX(5px); }
+  60%  { transform: translateX(-3px); }
+  80%  { transform: translateX(2px); }
+  100% { transform: translateX(0); }
+}
+
+.status-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 1.2rem;
+  /* Icon enters slightly delayed so the card "lands" before the icon
+     punches in — a small choreography that reads as deliberate. */
+  animation: status-card-icon-in 0.5s cubic-bezier(0.34, 1.8, 0.64, 1) 0.18s both;
+}
+
+.status-card--approved .status-card__icon {
+  /* Approved icon settles with a satisfying pop. */
+  animation-name: status-card-icon-pop;
+}
+
+.status-card--rejected .status-card__icon {
+  /* Rejected icon comes in with a small wobble. */
+  animation-name: status-card-icon-tilt;
+}
+
+@keyframes status-card-icon-in {
+  0%   { opacity: 0; transform: scale(0); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes status-card-icon-pop {
+  0%   { opacity: 0; transform: scale(0)    rotate(-25deg); }
+  55%  { opacity: 1; transform: scale(1.18) rotate(8deg); }
+  80%  { transform: scale(0.95) rotate(-3deg); }
+  100% { transform: scale(1)    rotate(0); }
+}
+
+@keyframes status-card-icon-tilt {
+  0%   { opacity: 0; transform: scale(0.4) rotate(-30deg); }
+  60%  { opacity: 1; transform: scale(1.1) rotate(15deg); }
+  80%  { transform: scale(1) rotate(-6deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+/* Honour reduced-motion users: keep the layout but skip the choreography. */
+@media (prefers-reduced-motion: reduce) {
+  .status-card,
+  .status-card--approved,
+  .status-card--rejected,
+  .status-card__icon {
+    animation: none;
+  }
+}
+
+.status-card--approved .status-card__icon {
+  background-color: color-mix(in srgb, var(--color-accent) 18%, var(--color-accent-soft));
+  color: var(--color-accent-hover);
+}
+
+.status-card--rejected .status-card__icon {
+  background-color: color-mix(in srgb, var(--color-danger) 18%, var(--color-danger-soft));
+  color: var(--color-danger-hover);
+}
+
+.status-card__title {
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin: 0 0 0.25rem;
+}
+
+.status-card--approved .status-card__title {
+  color: var(--color-accent-hover);
+}
+
+.status-card--rejected .status-card__title {
+  color: var(--color-danger-hover);
+}
+
+.status-card__body {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  margin: 0 0 0.5rem;
+}
+
+/* ---------------- PRODUCT CARD DROPDOWN (pc-dropdown-menu) ---------------- */
+
+.pc-dropdown-menu {
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card);
+  background: var(--color-surface);
+  padding: 0.4rem;
+  min-width: 160px;
+}
+
+.pc-dropdown-menu .dropdown-item {
+  color: var(--color-text);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 0.45rem 0.75rem;
+}
+
+.pc-dropdown-menu .dropdown-item:hover,
+.pc-dropdown-menu .dropdown-item:focus {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.pc-dropdown-menu .dropdown-item--danger {
+  color: var(--color-danger-text, #dc2626);
+}
+
+.pc-dropdown-menu .dropdown-item--danger:hover {
+  background: var(--color-danger-soft, #fee2e2);
+}

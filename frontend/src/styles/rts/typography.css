@@ -1,0 +1,186 @@
+/* ============================================================
+   TYPOGRAPHY — text utilities, headings, color helpers
+   ============================================================ */
+
+/* ---------------- TYPOGRAPHY EXTENSIONS ---------------- */
+
+/* FX-27: .text-h1--hero removed — unused (no JSP referenced it) and broken by
+   cascade (a later .text-h1 rule always won when both classes were applied). */
+
+.text-subtitle {
+  font-size: 1.125rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.text-meta {
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.text-h3--truncate {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.text-color-slate-900 {
+  color: var(--slate-900);
+}
+
+.text-color-slate-600 {
+  color: var(--slate-600);
+}
+
+.text-color-slate-500 {
+  color: var(--slate-500);
+}
+
+/* ---------------- TYPOGRAPHY ---------------- */
+
+.text {
+  font-family: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
+  letter-spacing: 0.01em;
+  margin: 0;
+  /* Long unbroken user text (titles, descriptions) breaks instead of overflowing. */
+  overflow-wrap: anywhere;
+}
+
+.text-h1 {
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1.15;
+  margin-bottom: 1rem;
+}
+
+.text-h2 {
+  font-size: 2rem;
+  font-weight: 750;
+  line-height: 1.2;
+  margin-bottom: 0.9rem;
+}
+
+.text-h3 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-bottom: 0.75rem;
+}
+
+.text-h4 {
+  font-size: 1.2rem;
+  font-weight: 650;
+  line-height: 1.3;
+  margin-bottom: 0.6rem;
+}
+
+.text-body {
+  font-size: 1rem;
+  font-weight: 450;
+  line-height: 1.7;
+  margin-bottom: 0.85rem;
+}
+
+.text-inline {
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.3;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--rich-cerulean);
+  border-radius: 999px;
+}
+
+.text-color-prussian-blue {
+  color: var(--prussian-blue);
+}
+
+.text-color-rich-cerulean {
+  color: var(--rich-cerulean);
+}
+
+.text-color-faded-copper {
+  color: var(--faded-copper);
+}
+
+.text-color-alice-blue {
+  color: var(--alice-blue);
+}
+
+.text-color-deep-crimson {
+  color: var(--deep-crimson);
+}
+
+/* ============================================================
+   TYPOGRAPHY — DARK MODE / THEMING LAYER
+   ============================================================ */
+
+.text-color-slate-900 {
+  color: var(--color-text);
+}
+
+.text-color-slate-600 {
+  color: var(--color-text-muted);
+}
+
+.text-color-slate-500 {
+  color: var(--color-text-subtle);
+}
+
+.text-inline {
+  border: 1px solid var(--color-accent);
+}
+
+.text-color-prussian-blue {
+  color: var(--color-text);
+}
+
+.text-color-rich-cerulean {
+  color: var(--color-accent);
+}
+
+.text-color-alice-blue {
+  color: var(--color-accent-soft);
+}
+
+.text-color-deep-crimson {
+  color: var(--color-danger);
+}
+
+/* ---- Page header (canonical header block used by views via <paw:page-header>) ---- */
+.page-header {
+  margin-bottom: 2rem;
+}
+
+.page-header__title-row {
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.page-header__subtitle {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--color-text-muted);
+}
+
+.page-header__count {
+  margin: 0.15rem 0 0;
+  font-size: 1rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 991.98px) {
+  .page-header {
+    margin-bottom: 1.5rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .page-header {
+    margin-bottom: 1rem;
+  }
+}

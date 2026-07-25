@@ -1,0 +1,194 @@
+/* ============================================================
+   CATALOG — catalog page specific styles
+   ============================================================ */
+
+/* Sticky layout heights. The search-bar-row pins at `top: var(--navbar-h)` but
+   carries `--search-bar-row-pad-y` of top padding, so its inner search input
+   actually starts at `navbar-h + pad`. The filter panel pins at that same sum
+   (see .filter-panel--sticky) so both align to the visual top of the search bar,
+   and stops `--filter-panel-bottom-gap` short of the viewport bottom. */
+:root {
+  --navbar-h: 65px;
+  --page-header-h: 84px;
+  /* Shared height for the two controls in the catalog strip (search bar + sort
+     dropdown) so they line up exactly. Both reference this single token. */
+  --catalog-control-h: 3.75rem;
+  --search-bar-row-pad-y: 12px;
+  --filter-panel-bottom-gap: 24px;
+}
+
+@media (max-width: 991.98px) {
+  :root {
+    --navbar-h: 58px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  :root {
+    --navbar-h: 54px;
+    --catalog-control-h: 3.5rem;
+  }
+}
+
+/* Search bar + sort dropdown: sticky strip below the navbar.
+   z-index order: navbar (Bootstrap 1030) > search-bar-row (20) > filter-panel (10).
+
+   Frosted treatment: the blur lives on a `::before` layer that fades out toward
+   the bottom via a `mask-image` gradient, so there is no hard edge or border —
+   the strip dissolves into the page instead of reading as a container. The
+   search input and sort <select> keep their own crisp surfaces because the
+   frosted layer sits behind them (z-index -1 within the row). The native
+   <select> menu renders at the OS level, so the stacking context created by
+   `backdrop-filter` does not trap it. */
+.search-bar-row {
+  position: sticky;
+  top: var(--navbar-h, 65px);
+  z-index: var(--z-sticky);
+  padding: var(--search-bar-row-pad-y, 12px) 0;
+}
+
+.search-bar-row::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0 -24px 0;
+  z-index: -1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--color-bg) 18%, transparent);
+  backdrop-filter: blur(40px) saturate(120%);
+  -webkit-backdrop-filter: blur(40px) saturate(120%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 12%, transparent 95%);
+  mask-image: linear-gradient(to bottom, #000 12%, transparent 95%);
+}
+
+/* ---------------- CATALOG HEADER — sort dropdown styled like the search bar ---------------- */
+
+/* Hide the dropdown's visual label (kept in the a11y tree via clip) so the
+   <select> rectangle aligns vertically with the search-bar input next to it. */
+.catalog-sort .publish-field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.catalog-sort {
+  flex: 0 0 18rem;
+  width: 18rem;
+  margin-bottom: 0;
+}
+
+/* Match the search-bar's pill surface exactly: same outer height,
+   same border-radius, same background, same drop shadow, no border. */
+.catalog-sort .publish-select {
+  height: var(--catalog-control-h);
+}
+
+.catalog-sort .publish-field__control,
+.catalog-sort .publish-field__control.form-select {
+  box-sizing: border-box;
+  min-height: var(--catalog-control-h);
+  height: var(--catalog-control-h);
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 9999px;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.2;
+  box-shadow: var(--shadow-card);
+  transition: box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.catalog-sort .publish-field__control:hover,
+.catalog-sort .publish-field__control.form-select:hover {
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.catalog-sort .publish-field__control:focus,
+.catalog-sort .publish-field__control:focus-visible,
+.catalog-sort .publish-field__control.form-select:focus,
+.catalog-sort .publish-field__control.form-select:focus-visible {
+  border: 0;
+  outline: none;
+  background-color: var(--color-surface);
+  box-shadow:
+    var(--shadow-card),
+    0 0 0 0.18rem color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+
+/* The catalog sort control hides its dropdown chevron — the pill is compact
+   enough that the indicator reads as clutter. Scoped to .catalog-sort so every
+   other dropdown that uses dropdown.tag keeps its chevron. */
+.catalog-sort .publish-select__icon {
+  display: none;
+}
+
+@media (max-width: 575.98px) {
+  .catalog-sort {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+}
+
+
+/* Half-star minimum-rating filter widget */
+.rating-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.rating-filter__stars {
+  display: inline-flex;
+  gap: 0.1rem;
+}
+
+.rating-filter__star {
+  position: relative;
+  display: inline-block;
+  width: 1.5rem;
+  height: 1.5rem;
+  line-height: 1.5rem;
+  text-align: center;
+}
+
+.rating-filter__icon {
+  font-size: 1.25rem;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.rating-filter__icon.bi-star-fill,
+.rating-filter__icon.bi-star-half {
+  color: var(--color-star);
+}
+
+.rating-filter__hit {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 50%;
+  cursor: pointer;
+}
+
+.rating-filter__hit--left {
+  left: 0;
+}
+
+.rating-filter__hit--right {
+  right: 0;
+}
+
+.rating-filter__text {
+  font-size: 0.9rem;
+  color: var(--color-text);
+}

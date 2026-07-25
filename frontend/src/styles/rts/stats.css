@@ -1,0 +1,536 @@
+/* ============================================================
+   Per-product statistics (GET /products/{id}/stats)
+   All colors via tokens from colors.css. No HEX literals.
+   ============================================================ */
+
+/* ---------- Stat cards (extend .surface-card) ---------- */
+.stat-card {
+    position: relative;
+    background-color: var(--color-surface);
+    border: 1px solid color-mix(in srgb, var(--color-accent) 22%, transparent);
+    border-radius: 1.1rem;
+    box-shadow: var(--shadow-card);
+    padding: 1.1rem 1.25rem 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+    height: 100%;
+    transition: transform 220ms cubic-bezier(.2,.7,.2,1),
+                box-shadow 220ms ease,
+                border-color 220ms ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+    box-shadow:
+        var(--shadow-card-hover),
+        0 0 0 4px color-mix(in srgb, var(--color-accent) 10%, transparent);
+}
+
+.stat-card__icon {
+    color: var(--color-accent);
+    font-size: 1.15rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 999px;
+    background-color: color-mix(in srgb, var(--color-accent) 12%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 18%, transparent);
+    margin-bottom: 0.35rem;
+    transition: background-color 220ms ease,
+                box-shadow 220ms ease,
+                transform 220ms cubic-bezier(.2,.7,.2,1);
+}
+
+.stat-card:hover .stat-card__icon {
+    background-color: color-mix(in srgb, var(--color-accent) 18%, transparent);
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 40%, transparent),
+        0 0 0 4px color-mix(in srgb, var(--color-accent) 12%, transparent);
+    transform: scale(1.04);
+}
+
+/* ---------- Stat cards grid stagger entry ---------- */
+@keyframes stat-card-enter {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.stats-cards-grid > [class*="col-"] {
+    animation: stat-card-enter 360ms ease both;
+}
+
+.stats-cards-grid > [class*="col-"]:nth-child(1) { animation-delay: 0ms; }
+.stats-cards-grid > [class*="col-"]:nth-child(2) { animation-delay: 60ms; }
+.stats-cards-grid > [class*="col-"]:nth-child(3) { animation-delay: 120ms; }
+.stats-cards-grid > [class*="col-"]:nth-child(4) { animation-delay: 180ms; }
+.stats-cards-grid > [class*="col-"]:nth-child(5) { animation-delay: 240ms; }
+.stats-cards-grid > [class*="col-"]:nth-child(6) { animation-delay: 300ms; }
+.stats-cards-grid > [class*="col-"]:nth-child(7) { animation-delay: 360ms; }
+.stats-cards-grid > [class*="col-"]:nth-child(8) { animation-delay: 420ms; }
+
+@media (prefers-reduced-motion: reduce) {
+    .stats-cards-grid > [class*="col-"] { animation: none; }
+}
+
+.stat-card__value {
+    color: var(--color-text);
+    line-height: 1.2;
+}
+
+.stat-card__label {
+    color: var(--color-text-muted);
+}
+
+.stat-card__hint {
+    color: var(--color-text-subtle);
+}
+
+.stat-card[data-bs-toggle="tooltip"] {
+    cursor: help;
+}
+
+/* focus-visible outline for .stat-card[data-bs-toggle="tooltip"] comes from
+   the global *:focus-visible rule in base.css (FX-17) */
+
+/* ---------- SVG bar chart ---------- */
+.stats-chart {
+    display: block;
+    width: 100%;
+    max-width: 480px;
+    height: auto;
+}
+
+.stats-chart text {
+    /* Responsive so 4-char month abbreviations (FR: Févr, Sept, Juil…) scale down
+       with the chart on narrow screens instead of crowding the 30px bars. */
+    font-size: clamp(0.55rem, 2.4vw, 0.75rem);
+    fill: var(--color-text-muted);
+}
+
+.stats-chart__baseline {
+    stroke: var(--color-border);
+    stroke-width: 1;
+}
+
+.stats-bar {
+    fill: url(#stats-bar-gradient), var(--color-accent);
+    fill: var(--color-accent);
+    transition: fill 200ms ease, opacity 200ms ease, transform 200ms ease;
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    rx: 4;
+    cursor: help;
+}
+
+.stats-chart:hover .stats-bar {
+    opacity: 0.55;
+}
+
+.stats-chart .stats-bar:hover {
+    fill: var(--color-accent-hover);
+    opacity: 1;
+    transform: scaleY(1.04);
+}
+
+/* focus-visible outline for .stats-bar comes from the global *:focus-visible
+   rule in base.css (FX-17) */
+
+/* ---------- Doughnut card ---------- */
+.doughnut-card {
+    display: grid;
+    grid-template-columns: minmax(180px, 240px) 1fr;
+    gap: 1.5rem;
+    align-items: center;
+}
+
+.doughnut-card__chart {
+    max-width: 240px;
+}
+
+.doughnut-svg {
+    width: 100%;
+    height: auto;
+}
+
+.doughnut-svg circle {
+    stroke-width: 16;
+    stroke-linecap: butt;
+    transform-origin: 50% 50%;
+    transition: stroke-width 240ms cubic-bezier(.2,.7,.2,1),
+                opacity 240ms ease,
+                filter 240ms ease;
+}
+
+.doughnut-svg__track {
+    stroke: color-mix(in srgb, var(--color-border) 70%, transparent);
+    stroke-width: 16;
+}
+
+.doughnut-svg__total-value {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    fill: var(--color-text);
+    pointer-events: none;
+}
+
+.doughnut-svg .doughnut-slice {
+    cursor: pointer;
+    transition: opacity 200ms ease, stroke-width 200ms ease;
+}
+
+/* Bidirectional spotlight: hover on a slice OR its legend item highlights both,
+   and dims the other slices + legend items. Uses :has() so a single hover state
+   on either side propagates to its pair. Stroke grows to 20 (safe inside the
+   expanded viewBox -10 -10 120 120, where outer edge clearance allows up to 36). */
+.doughnut-card:has(.doughnut-slice:hover, .doughnut-legend__item:hover) .doughnut-slice {
+    opacity: 0.4;
+}
+
+.doughnut-card:has(.doughnut-slice:hover, .doughnut-legend__item:hover) .doughnut-legend__item {
+    opacity: 0.55;
+}
+
+/* The track stays subtle in all states */
+.doughnut-card:has(.doughnut-slice:hover, .doughnut-legend__item:hover) .doughnut-svg__track {
+    opacity: 0.55;
+}
+
+/* Active highlight: slice gets thicker stroke + accent glow, paired legend lifts */
+.doughnut-card:has(.doughnut-slice[data-status="active"]:hover, .doughnut-legend__item[data-status="active"]:hover) .doughnut-slice[data-status="active"],
+.doughnut-card:has(.doughnut-slice[data-status="active"]:hover, .doughnut-legend__item[data-status="active"]:hover) .doughnut-legend__item[data-status="active"] {
+    opacity: 1;
+}
+.doughnut-card:has(.doughnut-slice[data-status="active"]:hover, .doughnut-legend__item[data-status="active"]:hover) .doughnut-slice[data-status="active"] {
+    stroke-width: 20;
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--color-accent) 50%, transparent));
+}
+
+.doughnut-card:has(.doughnut-slice[data-status="finished"]:hover, .doughnut-legend__item[data-status="finished"]:hover) .doughnut-slice[data-status="finished"],
+.doughnut-card:has(.doughnut-slice[data-status="finished"]:hover, .doughnut-legend__item[data-status="finished"]:hover) .doughnut-legend__item[data-status="finished"] {
+    opacity: 1;
+}
+.doughnut-card:has(.doughnut-slice[data-status="finished"]:hover, .doughnut-legend__item[data-status="finished"]:hover) .doughnut-slice[data-status="finished"] {
+    stroke-width: 20;
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--color-success) 50%, transparent));
+}
+
+.doughnut-card:has(.doughnut-slice[data-status="expired"]:hover, .doughnut-legend__item[data-status="expired"]:hover) .doughnut-slice[data-status="expired"],
+.doughnut-card:has(.doughnut-slice[data-status="expired"]:hover, .doughnut-legend__item[data-status="expired"]:hover) .doughnut-legend__item[data-status="expired"] {
+    opacity: 1;
+}
+.doughnut-card:has(.doughnut-slice[data-status="expired"]:hover, .doughnut-legend__item[data-status="expired"]:hover) .doughnut-slice[data-status="expired"] {
+    stroke-width: 20;
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--color-text-subtle) 50%, transparent));
+}
+
+.doughnut-card:has(.doughnut-slice[data-status="rejected"]:hover, .doughnut-legend__item[data-status="rejected"]:hover) .doughnut-slice[data-status="rejected"],
+.doughnut-card:has(.doughnut-slice[data-status="rejected"]:hover, .doughnut-legend__item[data-status="rejected"]:hover) .doughnut-legend__item[data-status="rejected"] {
+    opacity: 1;
+}
+.doughnut-card:has(.doughnut-slice[data-status="rejected"]:hover, .doughnut-legend__item[data-status="rejected"]:hover) .doughnut-slice[data-status="rejected"] {
+    stroke-width: 20;
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--color-danger) 50%, transparent));
+}
+
+@media (max-width: 575.98px) {
+    .doughnut-card { grid-template-columns: 1fr; }
+    .doughnut-card__chart { margin: 0 auto; }
+}
+
+.doughnut-slice--active   { stroke: var(--color-accent); }
+.doughnut-slice--finished { stroke: var(--color-success); }
+.doughnut-slice--expired  { stroke: var(--color-text-subtle); }
+.doughnut-slice--rejected { stroke: var(--color-danger); }
+
+.doughnut-legend {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.doughnut-legend__item {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    background-color: var(--color-surface-muted);
+    border: 1px solid transparent;
+    transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+.doughnut-legend__item:hover {
+    transform: translateX(2px);
+    border-color: color-mix(in srgb, var(--color-accent) 25%, transparent);
+    background-color: color-mix(in srgb, var(--color-accent) 6%, var(--color-surface-muted));
+}
+
+.doughnut-legend__label {
+    color: var(--color-text);
+}
+
+.doughnut-legend__count {
+    color: var(--color-text-muted);
+}
+
+.doughnut-legend__swatch {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 999px;
+    display: inline-block;
+}
+
+.doughnut-legend__swatch--active   { background-color: var(--color-accent); }
+.doughnut-legend__swatch--finished { background-color: var(--color-success); }
+.doughnut-legend__swatch--expired  { background-color: var(--color-text-subtle); }
+.doughnut-legend__swatch--rejected { background-color: var(--color-danger); }
+
+/* ---------- Calendar heatmap ---------- */
+.calendar-heatmap {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 0.5rem;
+}
+
+@media (max-width: 575.98px) {
+    .calendar-heatmap { grid-template-columns: repeat(6, 1fr); }
+}
+
+.calendar-cell {
+    position: relative;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 0.55rem 0.35rem;
+    text-align: center;
+    color: var(--color-text-muted);
+    background-color: var(--color-surface-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    min-height: 3rem;
+    cursor: default;
+    transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.calendar-cell__label {
+    line-height: 1;
+}
+
+.calendar-cell__check {
+    font-size: 0.85rem;
+    opacity: 0.9;
+}
+
+.calendar-cell:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card);
+    border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+
+.calendar-cell--active {
+    background-color: color-mix(in srgb, var(--color-success) 88%, transparent);
+    color: var(--color-text-on-accent);
+    border-color: var(--color-success);
+    font-weight: 600;
+}
+
+.calendar-cell--active:hover {
+    background-color: var(--color-success);
+    border-color: var(--color-success);
+}
+
+/* ---------- Stats page layout helpers ---------- */
+.stats-section {
+    margin-bottom: 2.5rem;
+}
+
+.stats-section__empty {
+    color: var(--color-text-muted);
+}
+
+.surface-card--empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--color-text-muted);
+}
+
+.stats-empty__icon {
+    font-size: 1.75rem;
+    color: var(--color-text-subtle);
+}
+
+/* ---------- Hero band ---------- */
+.stats-hero {
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.stats-hero__back {
+    color: var(--color-accent);
+    text-decoration: none;
+}
+
+.stats-hero__back:hover {
+    color: var(--color-accent-hover);
+    text-decoration: underline;
+}
+
+/* ============================================================
+   Page animations — staged entrance for hero, sections, charts.
+   All purely CSS, respects prefers-reduced-motion.
+   ============================================================ */
+
+@keyframes stats-fade-up {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes stats-fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes stats-pop-in {
+    from { opacity: 0; transform: scale(0.82) rotate(-6deg); }
+    to   { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes stats-bar-rise {
+    from { transform: scaleY(0); }
+    to   { transform: scaleY(1); }
+}
+
+@keyframes stats-heatmap-in {
+    from { opacity: 0; transform: translateY(6px) scale(0.96); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes stats-legend-in {
+    from { opacity: 0; transform: translateX(-8px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+
+/* Hero band: title slides up, crumbs slide right */
+.stats-hero--animate {
+    animation: stats-fade-up 480ms cubic-bezier(.2,.7,.2,1) both;
+}
+
+.stats-hero--animate .stats-hero__crumbs {
+    animation: stats-fade-in 600ms ease 220ms both;
+}
+
+/* Generic section reveal — staggered via sibling combinator */
+.stats-reveal {
+    animation: stats-fade-up 520ms cubic-bezier(.2,.7,.2,1) both;
+    animation-delay: 140ms;
+}
+
+.stats-reveal ~ .stats-reveal              { animation-delay: 220ms; }
+.stats-reveal ~ .stats-reveal ~ .stats-reveal { animation-delay: 300ms; }
+.stats-reveal ~ .stats-reveal ~ .stats-reveal ~ .stats-reveal { animation-delay: 380ms; }
+.stats-reveal ~ .stats-reveal ~ .stats-reveal ~ .stats-reveal ~ .stats-reveal { animation-delay: 460ms; }
+
+/* Doughnut chart entrance */
+.doughnut-card .doughnut-svg {
+    animation: stats-pop-in 620ms cubic-bezier(.2,.7,.2,1) both;
+    animation-delay: 300ms;
+    transform-origin: 50% 50%;
+}
+
+.doughnut-svg__total-value {
+    animation: stats-fade-in 480ms ease 720ms both;
+}
+
+.doughnut-legend__item {
+    animation: stats-legend-in 380ms ease both;
+}
+
+.doughnut-legend__item:nth-child(1) { animation-delay: 500ms; }
+.doughnut-legend__item:nth-child(2) { animation-delay: 580ms; }
+.doughnut-legend__item:nth-child(3) { animation-delay: 660ms; }
+.doughnut-legend__item:nth-child(4) { animation-delay: 740ms; }
+
+/* Bar chart: each bar rises from baseline */
+.stats-chart .stats-bar {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: stats-bar-rise 600ms cubic-bezier(.2,.7,.2,1) both;
+}
+
+.stats-chart .stats-bar:nth-of-type(1)  { animation-delay: 280ms; }
+.stats-chart .stats-bar:nth-of-type(2)  { animation-delay: 320ms; }
+.stats-chart .stats-bar:nth-of-type(3)  { animation-delay: 360ms; }
+.stats-chart .stats-bar:nth-of-type(4)  { animation-delay: 400ms; }
+.stats-chart .stats-bar:nth-of-type(5)  { animation-delay: 440ms; }
+.stats-chart .stats-bar:nth-of-type(6)  { animation-delay: 480ms; }
+.stats-chart .stats-bar:nth-of-type(7)  { animation-delay: 520ms; }
+.stats-chart .stats-bar:nth-of-type(8)  { animation-delay: 560ms; }
+.stats-chart .stats-bar:nth-of-type(9)  { animation-delay: 600ms; }
+.stats-chart .stats-bar:nth-of-type(10) { animation-delay: 640ms; }
+.stats-chart .stats-bar:nth-of-type(11) { animation-delay: 680ms; }
+.stats-chart .stats-bar:nth-of-type(12) { animation-delay: 720ms; }
+
+/* Bar chart labels fade in after bars */
+.stats-chart text {
+    animation: stats-fade-in 480ms ease 700ms both;
+}
+
+/* Calendar heatmap stagger */
+.calendar-heatmap .calendar-cell {
+    animation: stats-heatmap-in 420ms cubic-bezier(.2,.7,.2,1) both;
+}
+
+.calendar-heatmap .calendar-cell:nth-child(1)  { animation-delay: 60ms; }
+.calendar-heatmap .calendar-cell:nth-child(2)  { animation-delay: 100ms; }
+.calendar-heatmap .calendar-cell:nth-child(3)  { animation-delay: 140ms; }
+.calendar-heatmap .calendar-cell:nth-child(4)  { animation-delay: 180ms; }
+.calendar-heatmap .calendar-cell:nth-child(5)  { animation-delay: 220ms; }
+.calendar-heatmap .calendar-cell:nth-child(6)  { animation-delay: 260ms; }
+.calendar-heatmap .calendar-cell:nth-child(7)  { animation-delay: 300ms; }
+.calendar-heatmap .calendar-cell:nth-child(8)  { animation-delay: 340ms; }
+.calendar-heatmap .calendar-cell:nth-child(9)  { animation-delay: 380ms; }
+.calendar-heatmap .calendar-cell:nth-child(10) { animation-delay: 420ms; }
+.calendar-heatmap .calendar-cell:nth-child(11) { animation-delay: 460ms; }
+.calendar-heatmap .calendar-cell:nth-child(12) { animation-delay: 500ms; }
+
+/* Subtle pulse on active heatmap cells once they settle */
+@keyframes stats-cell-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-success) 35%, transparent); }
+    50%      { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-success) 0%, transparent); }
+}
+
+.calendar-cell--active {
+    animation: stats-heatmap-in 420ms cubic-bezier(.2,.7,.2,1) both,
+               stats-cell-pulse 2400ms ease-in-out 1200ms infinite;
+}
+
+/* Respect user preference */
+@media (prefers-reduced-motion: reduce) {
+    .stats-hero--animate,
+    .stats-hero--animate .stats-hero__crumbs,
+    .stats-reveal,
+    .doughnut-card .doughnut-svg,
+    .doughnut-svg__total-value,
+    .doughnut-legend__item,
+    .stats-chart .stats-bar,
+    .stats-chart text,
+    .calendar-heatmap .calendar-cell,
+    .calendar-cell--active {
+        animation: none;
+    }
+}

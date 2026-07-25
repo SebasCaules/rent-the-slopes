@@ -1,0 +1,1610 @@
+/* ============================================================
+   NAVBAR — main navbar, auth navbar, profile menu, theme/lang toggles
+   ============================================================ */
+
+/* ---------------- NAVBAR (legacy) ---------------- */
+
+.navbar-container {
+  padding-left: 7rem;
+  padding-right: 7rem;
+}
+
+.navbar .navbar-brand {
+  display: inline-flex;
+  align-items: center;
+  padding-top: 0;
+  padding-bottom: 0;
+  gap: 8px;
+}
+
+.navbar .navbar-brand .navbar-logo {
+  height: 44px;
+  width: auto;
+  max-height: 44px;
+  max-width: 160px;
+  display: block;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* FX-04 — explicit 44x44 touch target for the mobile navbar toggler (WCAG 2.5.5 / a11y §7.5) */
+.navbar .navbar-toggler {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.navbar .navbar-brand .navbar-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.navbar .navbar-brand .navbar-title {
+  font-size: 1.2rem;
+  font-weight: 300;
+  letter-spacing: 0.1rem;
+  color: var(--slate-900);
+  line-height: 1;
+}
+
+.navbar .navbar-brand .navbar-subtitle {
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  color: var(--cyan-600);
+  text-transform: uppercase;
+  margin-top: 2px;
+  line-height: 1;
+}
+
+.navbar .nav-link.active {
+  color: var(--cyan-600);
+  font-weight: 600;
+}
+
+.navbar .dropdown-menu {
+  border-radius: 0.75rem;
+  border: 1px solid var(--slate-200);
+  padding: 0.5rem;
+}
+
+.navbar .dropdown-item {
+  color: var(--slate-900);
+  font-weight: 400;
+}
+
+.navbar .dropdown-item:hover{
+  background-color: transparent;
+}
+.navbar .dropdown-item:focus {
+  color: var(--cyan-600);
+  background-color: transparent;
+}
+
+.navbar .dropdown-item.active,
+.navbar .dropdown-item:active {
+  color: var(--cyan-600);
+  background-color: transparent;
+  font-weight: 600;
+}
+
+/* ---------------- AUTH NAVBAR ---------------- */
+
+/* Link "Volver al inicio" usado en la navbar acotada de login/register. */
+.auth-navbar__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--slate-600);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.auth-navbar__back:hover,
+.auth-navbar__back:focus {
+  color: var(--cyan-600);
+}
+
+.auth-navbar__back i {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+/* ---------------- NAVBAR PROFILE (legacy) ---------------- */
+
+.navbar .navbar-profile {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.32rem 0.85rem 0.32rem 0.36rem;
+  border-radius: 9999px;
+  border: 1px solid var(--btn-cyan-200);
+  background-color: var(--color-surface);
+  color: var(--slate-900);
+  box-shadow: 0 2px 6px rgba(8, 145, 178, 0.08);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.25s ease;
+}
+
+.navbar .navbar-profile:hover,
+.navbar .navbar-profile:focus-visible,
+.navbar .navbar-profile[aria-expanded="true"] {
+  background-color: var(--btn-cyan-50);
+  border-color: var(--btn-cyan-200, var(--slate-200));
+  color: var(--cyan-600);
+  transform: translateY(-1px);
+  box-shadow:
+    0 6px 16px rgba(8, 145, 178, 0.18),
+    0 1px 2px rgba(11, 19, 43, 0.06);
+}
+
+.navbar .navbar-profile:active {
+  transform: translateY(0) scale(0.98);
+  transition-duration: 0.1s;
+}
+
+.navbar .navbar-profile.active {
+  border-color: var(--cyan-600);
+  color: var(--cyan-600);
+}
+
+.navbar .navbar-profile__avatar {
+  position: relative;
+  width: 1.85rem;
+  height: 1.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--btn-cyan-400) 0%, var(--btn-cyan-600) 100%);
+  color: var(--color-text-on-accent);
+  font-size: 1rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.45),
+    0 0 0 0 rgba(8, 145, 178, 0);
+  transition: box-shadow 0.3s ease;
+}
+
+/* Animated cyan halo around the avatar — pulses on hover/active and is
+   permanently visible (calmer) on profile-context pages. */
+.navbar .navbar-profile__avatar::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  pointer-events: none;
+  transition: border-color 0.25s ease, transform 0.4s ease;
+}
+
+.navbar .navbar-profile:hover .navbar-profile__avatar,
+.navbar .navbar-profile:focus-visible .navbar-profile__avatar,
+.navbar .navbar-profile[aria-expanded="true"] .navbar-profile__avatar {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    0 0 0 3px rgba(8, 145, 178, 0.18);
+  animation: avatarPulse 2.4s ease-in-out infinite;
+}
+
+.navbar .navbar-profile.active .navbar-profile__avatar::after {
+  border-color: rgba(8, 145, 178, 0.45);
+}
+
+@keyframes avatarPulse {
+  0%, 100% {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+      0 0 0 3px rgba(8, 145, 178, 0.18);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+      0 0 0 5px rgba(8, 145, 178, 0.28);
+  }
+}
+
+.navbar .navbar-profile__avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.navbar .navbar-profile:hover .navbar-profile__avatar-img,
+.navbar .navbar-profile:focus-visible .navbar-profile__avatar-img {
+  transform: scale(1.08);
+}
+
+.navbar .navbar-profile__avatar i {
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.navbar .navbar-profile:hover .navbar-profile__avatar i,
+.navbar .navbar-profile:focus-visible .navbar-profile__avatar i {
+  transform: scale(1.12) rotate(-6deg);
+}
+
+.navbar .navbar-profile__name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: letter-spacing 0.25s ease;
+}
+
+.navbar .navbar-profile:hover .navbar-profile__name,
+.navbar .navbar-profile:focus-visible .navbar-profile__name {
+  letter-spacing: 0.012em;
+}
+
+.navbar .navbar-profile-menu,
+.navbar .navbar-menu {
+  min-width: 16rem;
+  padding: 0.45rem;
+  margin-top: 0.55rem;
+  border-radius: 14px;
+  border: 1px solid var(--slate-300);
+  background-color: var(--color-surface);
+  box-shadow:
+    0 16px 36px rgba(11, 19, 43, 0.12),
+    0 2px 6px rgba(11, 19, 43, 0.06),
+    inset 0 0 0 1px rgba(8, 145, 178, 0.05);
+  overflow: hidden;
+  /* Bootstrap toggles `.show` to display the menu — hijack the open state to
+     run a spring scale-in instead of the default opacity flip. */
+  opacity: 0;
+  transform: translateY(-6px) scale(0.97);
+  transform-origin: top right;
+  transition:
+    opacity 0.22s ease,
+    transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.navbar .navbar-profile-menu.show,
+.navbar .navbar-menu.show {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.navbar .navbar-menu {
+  min-width: 14rem;
+}
+
+/* Non-interactive label area with name + email. Kept visually flat — no
+   background, no accent bar — so users don't mistake it for a clickable item. */
+.navbar-profile-menu__header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  padding: 0.7rem 0.9rem 0.6rem 1rem;
+  background: transparent;
+}
+
+.navbar-profile-menu__fullname {
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: var(--prussian-blue);
+  line-height: 1.2;
+}
+
+.navbar-profile-menu__email {
+  font-size: 0.78rem;
+  color: var(--slate-500);
+  margin-top: 0.05rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navbar .navbar-profile-menu .dropdown-divider {
+  margin: 0.35rem 0.25rem;
+  border-top-color: var(--slate-200);
+  opacity: 0.7;
+}
+
+.navbar-profile-menu__item,
+.navbar-menu__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0.85rem 0.55rem 0.95rem;
+  border-radius: 0.55rem;
+  font-size: 0.9rem;
+  color: var(--slate-900);
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    padding-left 0.25s ease;
+}
+
+/* Sliding cyan accent bar on the left of each item. */
+.navbar-profile-menu__item::before,
+.navbar-menu__item::before {
+  content: '';
+  position: absolute;
+  top: 22%;
+  bottom: 22%;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, var(--cyan-400), var(--cyan-600));
+  transform: scaleY(0);
+  transform-origin: center;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.navbar-profile-menu__item i,
+.navbar-menu__item i {
+  font-size: 1rem;
+  color: var(--slate-500);
+  width: 1.25rem;
+  text-align: center;
+  transition:
+    color 0.18s ease,
+    transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.navbar-profile-menu__item:hover,
+.navbar-profile-menu__item:focus,
+.navbar-menu__item:hover,
+.navbar-menu__item:focus {
+  background-color: var(--btn-cyan-50);
+  color: var(--cyan-600);
+  padding-left: 1.15rem;
+}
+
+.navbar-profile-menu__item:hover::before,
+.navbar-profile-menu__item:focus::before,
+.navbar-menu__item:hover::before,
+.navbar-menu__item:focus::before {
+  transform: scaleY(1);
+}
+
+.navbar-profile-menu__item:hover i,
+.navbar-profile-menu__item:focus i,
+.navbar-menu__item:hover i,
+.navbar-menu__item:focus i {
+  color: var(--cyan-600);
+  transform: scale(1.12) rotate(-4deg);
+}
+
+.navbar-menu__item.active,
+.navbar-menu__item.active i {
+  color: var(--cyan-600);
+  font-weight: 600;
+}
+
+.navbar-menu__item.active::before {
+  transform: scaleY(1);
+}
+
+/* Stagger items as the menu opens (Bootstrap adds `.show` to the menu). */
+.navbar .navbar-profile-menu li,
+.navbar .navbar-menu li {
+  opacity: 0;
+  transform: translateY(-3px);
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+
+.navbar .navbar-profile-menu.show li,
+.navbar .navbar-menu.show li {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.navbar .navbar-profile-menu.show li:nth-child(1) { transition-delay: 0.05s; }
+.navbar .navbar-profile-menu.show li:nth-child(2) { transition-delay: 0.09s; }
+.navbar .navbar-profile-menu.show li:nth-child(3) { transition-delay: 0.13s; }
+.navbar .navbar-profile-menu.show li:nth-child(4) { transition-delay: 0.17s; }
+.navbar .navbar-profile-menu.show li:nth-child(5) { transition-delay: 0.21s; }
+.navbar .navbar-profile-menu.show li:nth-child(6) { transition-delay: 0.25s; }
+.navbar .navbar-profile-menu.show li:nth-child(7) { transition-delay: 0.29s; }
+.navbar .navbar-profile-menu.show li:nth-child(8) { transition-delay: 0.33s; }
+.navbar .navbar-profile-menu.show li:nth-child(9) { transition-delay: 0.37s; }
+
+/* Danger row — logout. Subtle shake on hover with red glow. */
+.navbar-profile-menu__item--danger,
+.navbar-profile-menu__item--danger span,
+.navbar-profile-menu__item--danger i {
+  color: #b3261e;
+}
+
+.navbar-profile-menu__item--danger::before {
+  background: linear-gradient(180deg, #f87171, #b3261e);
+}
+
+.navbar-profile-menu__item--danger:hover,
+.navbar-profile-menu__item--danger:focus {
+  background-color: #fdecea;
+  color: #b3261e;
+}
+
+.navbar-profile-menu__item--danger:hover i,
+.navbar-profile-menu__item--danger:focus i {
+  color: #b3261e;
+  transform: none;
+  animation: dangerShake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) 1;
+}
+
+@keyframes dangerShake {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  20%      { transform: translateX(-1px) rotate(-6deg); }
+  40%      { transform: translateX(1px)  rotate(6deg); }
+  60%      { transform: translateX(-1px) rotate(-4deg); }
+  80%      { transform: translateX(1px)  rotate(4deg); }
+}
+
+.navbar-profile-menu__logout-form {
+  margin: 0;
+}
+
+/* ============================================================
+   NAVBAR — DARK MODE / THEMING LAYER
+   ============================================================ */
+
+.navbar {
+  background-color: var(--color-surface);
+  /* Override Bootstrap's hardcoded nav-link color tokens */
+  --bs-navbar-color: var(--color-text);
+  --bs-navbar-hover-color: var(--color-accent-hover);
+  --bs-navbar-active-color: var(--color-accent-hover);
+  --bs-navbar-disabled-color: var(--color-text-subtle);
+  --bs-navbar-brand-color: var(--color-text);
+  --bs-navbar-brand-hover-color: var(--color-text);
+  --bs-nav-link-color: var(--color-text);
+  --bs-nav-link-hover-color: var(--color-accent-hover);
+}
+
+.navbar .nav-link {
+  color: var(--color-text);
+  transition: color 0.15s ease;
+}
+
+.navbar .nav-link:hover,
+.navbar .nav-link:focus {
+  color: var(--color-accent-hover);
+}
+
+.navbar .navbar-brand .navbar-title {
+  color: var(--color-text);
+}
+
+.navbar .navbar-brand .navbar-subtitle {
+  color: var(--color-accent-hover);
+}
+
+.navbar .nav-link.active {
+  color: var(--color-accent-hover);
+}
+
+.navbar .dropdown-menu {
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+}
+
+.navbar .dropdown-item {
+  color: var(--color-text);
+}
+
+.navbar .dropdown-item:focus {
+  color: var(--color-accent-hover);
+}
+
+.navbar .dropdown-item.active,
+.navbar .dropdown-item:active {
+  color: var(--color-accent-hover);
+}
+
+.auth-navbar__back {
+  color: var(--color-text-muted);
+}
+
+.auth-navbar__back:hover,
+.auth-navbar__back:focus {
+  color: var(--color-accent-hover);
+}
+
+.navbar .navbar-profile {
+  /* Idle state shows the cyan contour permanently — same family of accent as
+     the hover treatment, just calmer (no lift, lighter glow, text in default
+     color). Hover/expanded escalates with the lift + stronger glow below. */
+  border: 1px solid var(--btn-cyan-200);
+  background-color: transparent;
+  color: var(--color-text);
+  box-shadow: 0 2px 6px rgba(106, 169, 214, 0.16);
+}
+
+.navbar .navbar-profile:hover,
+.navbar .navbar-profile:focus-visible,
+.navbar .navbar-profile[aria-expanded="true"] {
+  background-color: var(--btn-cyan-50);
+  border-color: var(--btn-cyan-200);
+  color: var(--color-accent-hover);
+  box-shadow:
+    0 6px 16px rgba(8, 145, 178, 0.22),
+    0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.navbar .navbar-profile.active {
+  border-color: var(--color-accent-hover);
+  color: var(--color-accent-hover);
+}
+
+.navbar .navbar-profile__avatar {
+  color: var(--color-text-on-accent);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+    0 0 0 0 rgba(106, 169, 214, 0);
+}
+
+.navbar .navbar-profile:hover .navbar-profile__avatar,
+.navbar .navbar-profile:focus-visible .navbar-profile__avatar,
+.navbar .navbar-profile[aria-expanded="true"] .navbar-profile__avatar {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+    0 0 0 3px rgba(106, 169, 214, 0.28);
+  animation: avatarPulseDark 2.4s ease-in-out infinite;
+}
+
+@keyframes avatarPulseDark {
+  0%, 100% {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+      0 0 0 3px rgba(106, 169, 214, 0.28);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+      0 0 0 5px rgba(106, 169, 214, 0.4);
+  }
+}
+
+.navbar .navbar-profile-menu,
+.navbar .navbar-menu {
+  background-color: var(--color-surface);
+  border: 1px solid var(--slate-300);
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.5),
+    0 2px 6px rgba(0, 0, 0, 0.3),
+    inset 0 0 0 1px rgba(106, 169, 214, 0.06);
+}
+
+.navbar-profile-menu__fullname {
+  color: var(--color-text);
+}
+
+.navbar-profile-menu__email {
+  color: var(--color-text-subtle);
+}
+
+.navbar .navbar-profile-menu .dropdown-divider {
+  border-top-color: var(--color-border);
+}
+
+.navbar-profile-menu__item,
+.navbar-menu__item {
+  color: var(--color-text);
+}
+
+.navbar-profile-menu__item i,
+.navbar-menu__item i {
+  color: var(--color-text-subtle);
+}
+
+.navbar-profile-menu__item:hover,
+.navbar-profile-menu__item:focus,
+.navbar-menu__item:hover,
+.navbar-menu__item:focus {
+  background-color: var(--btn-cyan-50);
+  color: var(--color-accent-hover);
+}
+
+.navbar-profile-menu__item:hover i,
+.navbar-profile-menu__item:focus i,
+.navbar-menu__item:hover i,
+.navbar-menu__item:focus i {
+  color: var(--color-accent-hover);
+}
+
+.navbar-menu__item.active,
+.navbar-menu__item.active i {
+  color: var(--color-accent-hover);
+}
+
+.navbar-profile-menu__item--danger,
+.navbar-profile-menu__item--danger span,
+.navbar-profile-menu__item--danger i {
+  color: var(--color-danger);
+}
+
+.navbar-profile-menu__item--danger:hover,
+.navbar-profile-menu__item--danger:focus {
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.navbar-profile-menu__item--danger:hover i,
+.navbar-profile-menu__item--danger:focus i {
+  color: var(--color-danger);
+}
+
+:root[data-theme="dark"] .navbar-toggler-icon {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+/* ---------------- THEME TOGGLE — FLIP SWITCH ---------------- */
+
+.theme-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  margin: 0 1rem 0 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Tooltip — floats below the toggle on hover */
+.theme-toggle::after {
+  content: attr(data-tip-light);
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px);
+  background-color: var(--color-text);
+  color: var(--color-surface);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  padding: 0.28rem 0.55rem;
+  border-radius: 0.4rem;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  z-index: var(--z-navbar-menu);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+/* Tooltip arrow */
+.theme-toggle::before {
+  content: '';
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px);
+  border: 4px solid transparent;
+  border-bottom-color: var(--color-text);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  z-index: var(--z-navbar-menu);
+}
+
+.theme-toggle:hover::after,
+.theme-toggle:hover::before {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+:root[data-theme="dark"] .theme-toggle::after {
+  content: attr(data-tip-dark);
+}
+
+.theme-toggle:focus-visible .theme-toggle__track {
+  box-shadow: 0 0 0 3px var(--color-accent-border);
+}
+
+/* Pill matching the profile pill aesthetic — smaller to convey lower importance. */
+.theme-toggle__track {
+  position: relative;
+  width: 3.25rem;
+  height: 1.65rem;
+  border-radius: 9999px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--slate-200);
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+  overflow: hidden;
+}
+
+.theme-toggle:hover .theme-toggle__track,
+.theme-toggle:focus .theme-toggle__track {
+  background-color: var(--btn-cyan-50);
+  border-color: var(--btn-cyan-200);
+}
+
+/* Stars — visible only in dark mode, fade in */
+.theme-toggle__stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease 0.1s;
+}
+
+.theme-toggle__star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #fff;
+  animation: starTwinkle 2s ease-in-out infinite;
+}
+
+.theme-toggle__star:nth-child(1) {
+  top: 4px;
+  left: 5px;
+  animation-delay: 0s;
+}
+
+.theme-toggle__star:nth-child(2) {
+  top: 9px;
+  left: 9px;
+  animation-delay: 0.7s;
+  width: 1.5px;
+  height: 1.5px;
+}
+
+.theme-toggle__star:nth-child(3) {
+  top: 5px;
+  left: 12px;
+  animation-delay: 1.3s;
+  width: 1.5px;
+  height: 1.5px;
+}
+
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50%       { opacity: 1;   transform: scale(1.4); }
+}
+
+/* Snow particles — light mode counterpart to stars, on the RIGHT side of the track */
+.theme-toggle__snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.35s ease 0.1s;
+}
+
+.theme-toggle__flake {
+  position: absolute;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--slate-400) 75%, transparent);
+  animation: snowDrift 2.4s ease-in-out infinite;
+}
+
+.theme-toggle__flake:nth-child(1) {
+  width: 2.5px;
+  height: 2.5px;
+  top: 4px;
+  right: 6px;
+  animation-delay: 0s;
+  animation-duration: 2.2s;
+}
+
+.theme-toggle__flake:nth-child(2) {
+  width: 1.5px;
+  height: 1.5px;
+  top: 10px;
+  right: 9px;
+  animation-delay: 0.8s;
+  animation-duration: 2.6s;
+}
+
+.theme-toggle__flake:nth-child(3) {
+  width: 2px;
+  height: 2px;
+  top: 5px;
+  right: 13px;
+  animation-delay: 1.5s;
+  animation-duration: 2s;
+}
+
+@keyframes snowDrift {
+  0%   { transform: translateY(0)      translateX(0);      opacity: 0.5; }
+  25%  { transform: translateY(-1.5px) translateX(0.8px);  opacity: 0.9; }
+  50%  { transform: translateY(-0.5px) translateX(-0.5px); opacity: 0.7; }
+  75%  { transform: translateY(1px)    translateX(0.3px);  opacity: 0.85; }
+  100% { transform: translateY(0)      translateX(0);      opacity: 0.5; }
+}
+
+/* Hide snow in dark mode, show stars; reverse in light mode */
+:root[data-theme="dark"] .theme-toggle__snow {
+  opacity: 0;
+}
+
+/* The sliding thumb — sunny sphere in light, lunar sphere in dark.
+   Springy slide, ambient glow halo, breathing pulse, press feedback. */
+.theme-toggle__thumb {
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  transform: translateY(-50%) scale(1);
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(circle at 30% 30%, #fff7d6 0%, #fcd34d 55%, #f59e0b 100%);
+  box-shadow:
+    0 0 0 1px rgba(148, 163, 184, 0.28),
+    0 1px 3px rgba(11, 19, 43, 0.18),
+    0 0 0 0.18rem rgba(245, 158, 11, 0.2),
+    0 0 10px rgba(245, 158, 11, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: thumbBreathe 3.8s ease-in-out infinite;
+  transition:
+    transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 0.55s ease,
+    box-shadow 0.4s ease;
+  will-change: transform, box-shadow;
+}
+
+@keyframes thumbBreathe {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px rgba(148, 163, 184, 0.28),
+      0 1px 3px rgba(11, 19, 43, 0.18),
+      0 0 0 0.18rem rgba(245, 158, 11, 0.18),
+      0 0 8px rgba(245, 158, 11, 0.4);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(148, 163, 184, 0.28),
+      0 1px 3px rgba(11, 19, 43, 0.18),
+      0 0 0 0.28rem rgba(245, 158, 11, 0.28),
+      0 0 14px rgba(245, 158, 11, 0.6);
+  }
+}
+
+/* Press feedback: thumb compresses briefly when activated. */
+.theme-toggle:active .theme-toggle__thumb {
+  transform: translateY(-50%) scale(0.88);
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+.theme-toggle__icon {
+  font-size: 0.65rem;
+  line-height: 1;
+  position: absolute;
+  transition:
+    opacity 0.35s ease,
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Icons rise into the thumb (celestial body crossing the horizon) instead of
+   fading with rotation — more deliberate motion. */
+.theme-toggle__icon--light {
+  color: #b45309;
+  text-shadow: 0 0 4px rgba(245, 158, 11, 0.7);
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.theme-toggle__icon--dark {
+  color: #6aa9d6;
+  opacity: 0;
+  transform: translateY(120%) scale(0.6);
+}
+
+/* ---- DARK STATE ---- */
+:root[data-theme="dark"] .theme-toggle__track {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+:root[data-theme="dark"] .theme-toggle:hover .theme-toggle__track,
+:root[data-theme="dark"] .theme-toggle:focus .theme-toggle__track {
+  background-color: var(--btn-cyan-50);
+  border-color: var(--btn-cyan-200);
+}
+
+:root[data-theme="dark"] .theme-toggle__stars {
+  opacity: 1;
+}
+
+:root[data-theme="dark"] .theme-toggle__thumb {
+  transform: translateX(1.85rem) translateY(-50%) scale(1);
+  background: radial-gradient(circle at 30% 30%, #f8fafc 0%, #cbd5e1 55%, #94a3b8 100%);
+  animation: thumbBreatheDark 3.8s ease-in-out infinite;
+}
+
+@keyframes thumbBreatheDark {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px rgba(139, 201, 232, 0.3),
+      0 1px 4px rgba(0, 0, 0, 0.5),
+      0 0 0 0.18rem rgba(139, 201, 232, 0.2),
+      0 0 8px rgba(139, 201, 232, 0.45);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(139, 201, 232, 0.3),
+      0 1px 4px rgba(0, 0, 0, 0.5),
+      0 0 0 0.28rem rgba(139, 201, 232, 0.32),
+      0 0 14px rgba(139, 201, 232, 0.65);
+  }
+}
+
+:root[data-theme="dark"] .theme-toggle:active .theme-toggle__thumb {
+  transform: translateX(1.85rem) translateY(-50%) scale(0.88);
+}
+
+:root[data-theme="dark"] .theme-toggle__icon--light {
+  opacity: 0;
+  transform: translateY(-120%) scale(0.6);
+}
+
+:root[data-theme="dark"] .theme-toggle__icon--dark {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  color: #1e3a5f;
+  text-shadow: 0 0 4px rgba(199, 210, 254, 0.6);
+}
+
+/* ---------------- LANG TOGGLE ---------------- */
+
+/* Wrapper positions the dropdown relative to the trigger */
+.lang-toggle {
+  position: relative;
+  display: inline-block;
+  margin: 0 0.5rem 0 0;
+}
+
+/* Trigger button — the pill */
+.lang-toggle__trigger {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  display: inline-flex;
+  align-items: center;
+}
+
+.lang-toggle__trigger:focus-visible .lang-toggle__track {
+  box-shadow: 0 0 0 3px var(--color-accent-border);
+}
+
+/* Pill matching the profile pill aesthetic — smaller to convey lower importance.
+   Subtle ambient halo that pulses while idle, mirroring the theme toggle. */
+.lang-toggle__track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0 0.65rem;
+  height: 1.65rem;
+  border-radius: 9999px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--slate-200);
+  color: var(--slate-900);
+  animation: langPillBreathe 4.2s ease-in-out infinite;
+  transition:
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes langPillBreathe {
+  0%, 100% {
+    box-shadow:
+      0 0 0 0.16rem rgba(8, 145, 178, 0.07),
+      0 0 6px rgba(8, 145, 178, 0.12);
+  }
+  50% {
+    box-shadow:
+      0 0 0 0.24rem rgba(8, 145, 178, 0.13),
+      0 0 12px rgba(8, 145, 178, 0.22);
+  }
+}
+
+.lang-toggle__trigger:hover .lang-toggle__track,
+.lang-toggle__trigger:focus .lang-toggle__track {
+  background-color: var(--btn-cyan-50);
+  border-color: var(--btn-cyan-200);
+  color: var(--cyan-600);
+}
+
+/* Lift slightly on hover, press down on click. */
+.lang-toggle__trigger:hover .lang-toggle__track,
+.lang-toggle__trigger:focus-visible .lang-toggle__track {
+  transform: translateY(-1px);
+}
+
+.lang-toggle__trigger:active .lang-toggle__track {
+  transform: translateY(0) scale(0.96);
+  transition-duration: 0.1s;
+}
+
+/* Pause the idle pulse while open / hovered so the focus ring isn't competing
+   with the halo animation. */
+.lang-toggle--open .lang-toggle__track,
+.lang-toggle__trigger:hover .lang-toggle__track,
+.lang-toggle__trigger:focus-visible .lang-toggle__track {
+  animation-play-state: paused;
+}
+
+.lang-toggle__globe {
+  position: relative;
+  font-size: 0.8rem;
+  color: var(--color-accent);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  transform-origin: center;
+  transition: color 0.18s ease, transform 0.45s ease;
+}
+
+/* Orbital satellite — a tiny dot that rings the globe like a moon. */
+.lang-toggle__globe::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  border-radius: 50%;
+  background: var(--cyan-600);
+  box-shadow: 0 0 6px rgba(8, 145, 178, 0.6);
+  opacity: 0;
+  transform-origin: -8px 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+.lang-toggle__trigger:hover .lang-toggle__globe::after,
+.lang-toggle--open .lang-toggle__globe::after {
+  opacity: 1;
+  animation: globeOrbit 2.6s linear infinite;
+}
+
+@keyframes globeOrbit {
+  from { transform: rotate(0deg) translateX(8px); }
+  to   { transform: rotate(360deg) translateX(8px); }
+}
+
+/* On hover, the globe spins slowly — like a rotating planet. */
+.lang-toggle__trigger:hover .lang-toggle__globe,
+.lang-toggle__trigger:focus .lang-toggle__globe {
+  color: var(--cyan-600);
+  animation: globeSpin 5.5s linear infinite;
+}
+
+/* When the menu opens, the globe wobbles to catch the eye. */
+.lang-toggle--open .lang-toggle__globe {
+  animation: globeWobble 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
+}
+
+@keyframes globeSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes globeWobble {
+  0%   { transform: rotate(0deg)   scale(1); }
+  35%  { transform: rotate(-14deg) scale(1.12); }
+  70%  { transform: rotate(10deg)  scale(1.06); }
+  100% { transform: rotate(0deg)   scale(1); }
+}
+
+.lang-toggle__label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: inherit;
+  line-height: 1;
+  transition: letter-spacing 0.25s ease, transform 0.25s ease;
+}
+
+/* Tiny letter-spacing nudge on hover gives the label a "breathing" feel. */
+.lang-toggle__trigger:hover .lang-toggle__label,
+.lang-toggle__trigger:focus .lang-toggle__label {
+  letter-spacing: 0.09em;
+}
+
+/* Flag flutter — used by the menu items only. The trigger keeps the ES/EN/FR
+   text label; flags live exclusively inside the dropdown rows. */
+@keyframes flagFlutter {
+  0%, 100% { transform: rotate(0deg)  skewX(0deg)  scaleX(1); }
+  20%      { transform: rotate(-2deg) skewX(-7deg) scaleX(0.94); }
+  50%      { transform: rotate(0deg)  skewX(0deg)  scaleX(1); }
+  80%      { transform: rotate(2deg)  skewX(7deg)  scaleX(0.94); }
+}
+
+.lang-toggle__chevron {
+  font-size: 0.62rem;
+  color: inherit;
+  opacity: 0.6;
+  transition:
+    transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.18s ease;
+}
+
+.lang-toggle__trigger:hover .lang-toggle__chevron,
+.lang-toggle__trigger:focus .lang-toggle__chevron {
+  opacity: 1;
+}
+
+.lang-toggle--open .lang-toggle__chevron {
+  transform: rotate(180deg);
+}
+
+/* Dropdown menu */
+.lang-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 10rem;
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.12),
+    0 0 0 1px rgba(8, 145, 178, 0.04) inset;
+  z-index: var(--z-navbar-menu);
+  opacity: 0;
+  transform: translateY(-6px) scale(0.96);
+  transform-origin: top right;
+  transition:
+    opacity 0.2s ease,
+    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Subtle one-shot shimmer that sweeps across the menu the moment it opens. */
+.lang-menu::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    rgba(8, 145, 178, 0.08) 45%,
+    rgba(34, 211, 238, 0.18) 50%,
+    rgba(8, 145, 178, 0.08) 55%,
+    transparent 100%
+  );
+  transform: translateX(0);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.lang-toggle--open .lang-menu::before {
+  animation: menuShimmer 1.1s ease-out 0.18s 1;
+}
+
+@keyframes menuShimmer {
+  0%   { transform: translateX(0);     opacity: 0; }
+  20%  { opacity: 1; }
+  100% { transform: translateX(420%);  opacity: 0; }
+}
+
+.lang-menu[hidden] {
+  display: none;
+}
+
+.lang-toggle--open .lang-menu {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+/* Stagger the items as the menu opens so they cascade in instead of all
+   appearing at once. */
+.lang-menu li {
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.lang-toggle--open .lang-menu li {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.lang-toggle--open .lang-menu li:nth-child(1) { transition-delay: 0.08s; }
+.lang-toggle--open .lang-menu li:nth-child(2) { transition-delay: 0.14s; }
+.lang-toggle--open .lang-menu li:nth-child(3) { transition-delay: 0.20s; }
+.lang-toggle--open .lang-menu li:nth-child(4) { transition-delay: 0.26s; }
+.lang-toggle--open .lang-menu li:nth-child(5) { transition-delay: 0.32s; }
+
+.lang-menu__item {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.65rem 0.5rem 0.75rem;
+  border: none;
+  background: none;
+  border-radius: 7px;
+  font-size: 0.82rem;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    padding-left 0.22s ease;
+}
+
+/* Sliding cyan accent bar on the left edge of each item. */
+.lang-menu__item::before {
+  content: '';
+  position: absolute;
+  top: 18%;
+  bottom: 18%;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, var(--cyan-400), var(--cyan-600));
+  transform: scaleY(0);
+  transform-origin: center;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.lang-menu__item:hover,
+.lang-menu__item:focus-visible {
+  background: var(--color-surface-muted);
+  color: var(--cyan-600);
+  padding-left: 0.95rem;
+  outline: none;
+}
+
+.lang-menu__item:hover::before,
+.lang-menu__item:focus-visible::before,
+.lang-menu__item--active::before {
+  transform: scaleY(1);
+}
+
+.lang-menu__item--active {
+  color: var(--cyan-600);
+}
+
+/* Flag emoji in each menu row — flutters subtly on the active row, breaks
+   into a vigorous flutter on hover, and bursts when picked. */
+.lang-menu__flag {
+  display: inline-block;
+  font-size: 1.05rem;
+  line-height: 1;
+  font-family:
+    "Apple Color Emoji",
+    "Segoe UI Emoji",
+    "Noto Color Emoji",
+    "Twemoji Mozilla",
+    sans-serif;
+  flex-shrink: 0;
+  transform-origin: left center;
+  filter: drop-shadow(0 1px 1.5px rgba(11, 19, 43, 0.16));
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.lang-menu__item:hover .lang-menu__flag,
+.lang-menu__item:focus-visible .lang-menu__flag {
+  animation: flagFlutter 1.2s ease-in-out infinite;
+}
+
+.lang-menu__item--active .lang-menu__flag {
+  animation: flagFlutter 4.5s ease-in-out infinite;
+}
+
+/* Selection burst — fired when the user picks a language; the flag pops up
+   and out before the page navigates. */
+.lang-menu__item--picked .lang-menu__flag {
+  animation: flagPick 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 1;
+}
+
+@keyframes flagPick {
+  0%   { transform: scale(1) rotate(0deg); }
+  35%  { transform: scale(1.65) rotate(-18deg); }
+  65%  { transform: scale(1.45) rotate(12deg); }
+  100% { transform: scale(1.3) rotate(0deg); }
+}
+
+.lang-menu__code {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--color-accent);
+  width: 1.8rem;
+  flex-shrink: 0;
+  transition: color 0.18s ease;
+}
+
+.lang-menu__item:hover .lang-menu__code,
+.lang-menu__item:focus-visible .lang-menu__code {
+  color: var(--cyan-600);
+}
+
+.lang-menu__native {
+  flex: 1;
+  font-weight: 500;
+}
+
+.lang-menu__check {
+  font-size: 0.9rem;
+  color: var(--color-accent);
+  opacity: 0;
+  transform: scale(0.6) rotate(-90deg);
+  flex-shrink: 0;
+  transition:
+    opacity 0.25s ease,
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.lang-menu__item--active .lang-menu__check {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+/* Dark mode */
+:root[data-theme="dark"] .lang-toggle__track {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+:root[data-theme="dark"] .lang-toggle__trigger:hover .lang-toggle__track,
+:root[data-theme="dark"] .lang-toggle__trigger:focus .lang-toggle__track {
+  background-color: var(--btn-cyan-50);
+  border-color: var(--btn-cyan-200);
+  color: var(--color-accent-hover);
+}
+
+:root[data-theme="dark"] .lang-toggle__trigger:hover .lang-toggle__globe,
+:root[data-theme="dark"] .lang-toggle__trigger:focus .lang-toggle__globe {
+  color: var(--color-accent-hover);
+}
+
+:root[data-theme="dark"] .lang-menu {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+
+/* ============================================================
+   NAVBAR — RESPONSIVE BREAKPOINTS
+   ============================================================ */
+
+/* Tablet / small desktop: tame the huge 7rem horizontal padding so the navbar
+   stops squeezing its contents between 992px and ~1280px. */
+@media (max-width: 1280px) {
+  .navbar-container {
+    padding-left: 2.5rem;
+    padding-right: 2.5rem;
+  }
+}
+
+/* Below the lg breakpoint Bootstrap collapses the menu — switch to the mobile
+   layout for the brand and the collapsed menu. */
+@media (max-width: 991.98px) {
+  .navbar-container {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+
+  .navbar .navbar-brand .navbar-title {
+    font-size: 1.05rem;
+    letter-spacing: 0.08rem;
+  }
+
+  .navbar .navbar-brand .navbar-subtitle {
+    font-size: 0.6rem;
+    letter-spacing: 0.16em;
+  }
+
+  /* The main nav (home / catalog / publish) keeps vertical stacking —
+     classic mobile menu pattern. */
+
+  /* The secondary nav (lang + theme toggles + profile) collapses to a single
+     horizontal "settings row" instead of stacking vertically. */
+  .navbar-collapse .navbar-nav.align-items-center {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-border);
+  }
+
+  /* Each list item inside the settings row sits inline, not full-width. */
+  .navbar-collapse .navbar-nav.align-items-center > .nav-item {
+    width: auto;
+  }
+
+  /* Theme toggle defaults to a 1rem right margin — kill it inside the
+     collapsed row, the gap handles spacing. */
+  .navbar-collapse .theme-toggle,
+  .navbar-collapse .lang-toggle {
+    margin: 0;
+  }
+
+  /* Profile dropdown opens absolute by default; constrain it inside the
+     collapsed panel so it doesn't escape off-screen on the right. */
+  .navbar-collapse .navbar-profile-menu {
+    right: auto;
+    left: 0;
+  }
+
+  /* Profile pill: keep it inline with the toggles instead of full-width. */
+  .navbar .navbar-profile {
+    align-self: flex-start;
+  }
+
+  /* Inside the collapsed menu the profile dropdown anchors to the bottom-right
+     of the pill; force it back inline so it doesn't escape the collapsed panel. */
+  .navbar-collapse .navbar-profile-menu {
+    position: static;
+    width: 100%;
+    margin-top: 0.4rem;
+  }
+}
+
+/* Phones: tighten further, drop the tag-line, shorten the profile name. */
+@media (max-width: 575.98px) {
+  .navbar-container {
+    padding-left: 0.85rem;
+    padding-right: 0.85rem;
+  }
+
+  .navbar .navbar-brand {
+    gap: 6px;
+  }
+
+  .navbar .navbar-brand .navbar-logo {
+    height: 32px;
+    max-height: 32px;
+  }
+
+  .navbar .navbar-brand .navbar-title {
+    font-size: 0.95rem;
+    letter-spacing: 0.06rem;
+  }
+
+  /* The "PAW Spring 2026" type tag-line is decorative — drop it on phones to
+     give the brand row real estate. */
+  .navbar .navbar-brand .navbar-subtitle {
+    display: none;
+  }
+
+  .navbar .navbar-profile {
+    padding: 0.28rem 0.55rem 0.28rem 0.32rem;
+    gap: 0.45rem;
+  }
+
+  .navbar .navbar-profile__avatar {
+    width: 1.6rem;
+    height: 1.6rem;
+    font-size: 0.85rem;
+  }
+
+  /* Keep the avatar wrap in lockstep with the avatar so the notification dot
+     stays anchored to the actual avatar corner on phones. */
+  .navbar-profile__avatar-wrap {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+
+  /* On very narrow phones the user's name eats too much width; clip it harder. */
+  .navbar .navbar-profile__name {
+    max-width: 6rem;
+    font-size: 0.82rem;
+  }
+}
+
+/* Ultra-narrow (<360px): drop the profile name entirely, leave only the avatar. */
+@media (max-width: 360px) {
+  .navbar .navbar-profile__name {
+    display: none;
+  }
+}
+
+/* ---------------- Notification dots ----------------
+   Two variants:
+   - corner: small dot positioned over the upper-right of a parent (e.g. the
+     navbar avatar), used when the dropdown is closed.
+   - inline: dot appended at the end of a dropdown item, used when the menu
+     is open and we want the dot next to the specific row that's pending.
+*/
+
+/* Avatar wrap: explicit positioning context for the corner notification dot.
+   The wrap must hug the avatar exactly (no extra width/height) so the dot's
+   `top/right` translate into the avatar's true top-right corner instead of
+   floating against the flex container's stretched cross-axis. */
+.navbar-profile__avatar-wrap {
+  position: relative;
+  display: inline-block;
+  width: 1.85rem;
+  height: 1.85rem;
+  flex-shrink: 0;
+  line-height: 0;
+}
+
+.notification-dot {
+  position: absolute;
+  background-color: var(--color-danger);
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
+
+/* Standard badge pattern: anchor the dot's center to the icon's upper-right
+   corner so half of it floats outside the bounding box. This keeps the glyph
+   visible regardless of icon shape. Size and translate are shared with
+   --inline and --tab for a consistent halo distance across all icons. */
+.notification-dot--corner {
+  top: 0;
+  right: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  transform: translate(55%, -55%);
+}
+
+/* Inline icon wrapper — establishes a positioning context so the notification
+   dot can sit on top of the icon itself (not floating on the row's right edge).
+   Used in dropdown menu items and tab nav. */
+.icon-with-dot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  flex-shrink: 0;
+}
+
+/* Dropdown menu item — same badge pattern as --corner: center anchored to the
+   icon's upper-right corner with 55% translated outside the bounding box.
+   Stays clear of the glyph while reading as attached to the icon. */
+.notification-dot--inline {
+  top: 0;
+  right: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  transform: translate(55%, -55%);
+}
+
+/* Keep the dot's ring visible while the dropdown item is hovered (the row
+   background flips to btn-cyan-50). */
+.navbar-profile-menu__item:hover .notification-dot--inline,
+.navbar-profile-menu__item:focus .notification-dot--inline {
+  box-shadow: 0 0 0 2px var(--btn-cyan-50);
+}

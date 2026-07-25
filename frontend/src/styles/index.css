@@ -1,0 +1,42 @@
+/*
+ * Design system completo de Rent The Slopes para la SPA.
+ * Fuente: webapp/src/main/webapp/css/ (copiado — si el CSS del webapp cambia, re-copiar).
+ * Orden: bootstrap (mismas versiones que cargaba head.jsp por CDN) → globales en el
+ * orden EXACTO de head.jsp → hojas por página (clases disjuntas, orden alfabético).
+ * Manrope llega por <link> de Google Fonts en index.html (D-26).
+ */
+@import 'bootstrap/dist/css/bootstrap.min.css';
+@import 'bootstrap-icons/font/bootstrap-icons.css';
+
+/* globales — orden de head.jsp */
+@import './rts/colors.css';
+@import './rts/base.css';
+@import './rts/typography.css';
+@import './rts/buttons.css';
+@import './rts/forms.css';
+@import './rts/calendar.css';
+@import './rts/filters.css';
+@import './rts/navbar.css';
+@import './rts/cards.css';
+@import './rts/modals.css';
+@import './rts/badges.css';
+@import './rts/pagination.css';
+@import './rts/footer.css';
+@import './rts/inline-replacements.css';
+@import './rts/toast.css';
+@import './rts/time-wheel.css';
+@import './rts/expandable-text.css';
+
+/* por página */
+@import './rts/admin.css';
+@import './rts/carousel.css';
+@import './rts/catalog.css';
+@import './rts/dashboard.css';
+@import './rts/landing.css';
+@import './rts/onboarding.css';
+@import './rts/profile.css';
+@import './rts/publish.css';
+@import './rts/reviews.css';
+@import './rts/search-bar.css';
+@import './rts/stats.css';
+@import './rts/tabs.css';

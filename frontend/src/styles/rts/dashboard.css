@@ -1,0 +1,1424 @@
+/* ============================================================
+   DASHBOARD — rent management, rent progress bar, renter email chip,
+               date range connector, toast notifications,
+               bootstrap utility overrides, dropdown overrides
+   ============================================================ */
+
+/* ============================================================
+   RENT PROGRESS BAR
+   ============================================================ */
+
+.rent-progress {
+  display: flex;
+  flex-direction: column; /* G2 fix #5: step 1 arriba, step 5 abajo (orden natural) */
+  align-items: stretch;
+  width: 100%;
+  /* La altura se ajusta al stretch de .rent-manage__aside-row: el stepper iguala el
+     alto del product card y los connectors (flex: 1 1 auto, abajo) reparten los pasos. */
+  padding: 0.75rem 0.25rem;
+  isolation: isolate; /* keep cloud filter/blur contained */
+}
+
+/* Sticky aside — el product card y el stepper viven en UN solo contenedor sticky
+   (.rent-manage__sticky-aside) que acompaña el scroll vertical sin tapar el navbar.
+   Al estar ambos en el mismo wrapper, se anclan y se sueltan al unísono: no hay
+   "dos sticky de distinto alto" que se despegaban en puntos de scroll distintos.
+   El alto lo define el wrapper (align-self: flex-start = alto del contenido, no de
+   la columna de paneles), y la fila interna (.rent-manage__aside-row, stretch)
+   iguala el alto de las dos columnas auxiliares.
+   Aplica solo en >=lg para no romper el layout mobile (donde se apila). */
+@media (min-width: 992px) {
+  .rent-manage__sticky-aside {
+    position: sticky;
+    top: 5.5rem; /* navbar + breathing room */
+    align-self: flex-start;
+    z-index: 10;
+  }
+}
+
+.rent-progress__step {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+  padding: 0.55rem 0.65rem;
+  border-radius: 999px;
+  background: transparent;
+  border: none;
+  text-align: left;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  overflow: visible;
+}
+
+button.rent-progress__step {
+  -webkit-appearance: none;
+          appearance: none;
+}
+
+.rent-progress__step--selectable {
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.rent-progress__step--selectable:hover .rent-progress__node {
+  transform: scale(1.05);
+}
+
+.rent-progress__step--selectable:focus-visible {
+  outline: 2px dashed var(--color-accent, #0891b2);
+  outline-offset: 3px;
+}
+
+/* ---- CLOUD EFFECT: appears around the selected step ---- */
+.rent-progress__step.is-selected {
+  z-index: 5;
+}
+
+/* outer cottony halo — soft blurred radial gradient */
+.rent-progress__step.is-selected::before {
+  content: "";
+  position: absolute;
+  inset: -1.25rem -1rem;
+  background:
+    radial-gradient(ellipse 75% 70% at 20% 50%, rgba(8, 145, 178, 0.22) 0%, transparent 65%),
+    radial-gradient(ellipse 70% 60% at 85% 50%, rgba(125, 211, 252, 0.20) 0%, transparent 70%),
+    radial-gradient(ellipse 80% 75% at 50% 50%, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0.35) 50%, transparent 80%);
+  border-radius: 50%;
+  filter: blur(10px);
+  z-index: -2;
+  pointer-events: none;
+  animation: cloud-puff 0.42s cubic-bezier(0.16, 1, 0.3, 1) both,
+             cloud-drift 6s ease-in-out 0.5s infinite;
+  transform-origin: 50% 60%;
+}
+
+/* inner crisp halo — gives the cloud a solid “core” */
+.rent-progress__step.is-selected::after {
+  content: "";
+  position: absolute;
+  inset: -0.35rem -0.5rem;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(207, 250, 254, 0.85));
+  border-radius: 999px;
+  z-index: -1;
+  pointer-events: none;
+  box-shadow:
+    0 6px 22px -6px rgba(8, 145, 178, 0.35),
+    0 2px 8px -2px rgba(8, 145, 178, 0.20),
+    inset 0 0 0 1px rgba(8, 145, 178, 0.18);
+  animation: cloud-puff 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes cloud-puff {
+  0%   { opacity: 0; transform: scale(0.6); }
+  55%  { opacity: 1; transform: scale(1.06); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes cloud-drift {
+  0%, 100% { transform: scale(1)      translateY(0); }
+  50%      { transform: scale(1.025) translateY(-1px); }
+}
+
+.rent-progress__node {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 2px solid transparent;
+  flex-shrink: 0;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.rent-progress__step--done .rent-progress__node {
+  background: var(--color-accent, #0891b2);
+  border-color: var(--color-accent, #0891b2);
+  color: var(--color-text-on-accent);
+}
+
+.rent-progress__step--active .rent-progress__node {
+  background: var(--color-accent-soft, #cffafe);
+  border-color: var(--color-accent, #0891b2);
+  color: var(--color-accent, #0891b2);
+  box-shadow: 0 0 0 4px var(--color-accent-soft, #cffafe);
+}
+
+.rent-progress__step--error .rent-progress__node {
+  background: #fee2e2;
+  border-color: #dc2626;
+  color: #dc2626;
+}
+
+.rent-progress__step--future .rent-progress__node {
+  background: var(--color-surface-muted, #f1f5f9);
+  border-color: var(--color-border, #e2e8f0);
+  color: var(--color-text-subtle, #94a3b8);
+}
+
+.rent-progress__label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-align: left;
+  color: var(--color-text-muted, #64748b);
+  line-height: 1.2;
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+}
+
+.rent-progress__step--active .rent-progress__label,
+.rent-progress__step.is-selected .rent-progress__label {
+  color: var(--color-accent, #0891b2);
+  font-weight: 700;
+}
+
+.rent-progress__step--error .rent-progress__label {
+  color: #dc2626;
+}
+
+.rent-progress__connector {
+  flex: 1 1 auto;
+  min-height: 2.25rem;
+  width: 3px;
+  margin-left: calc(0.65rem + 1rem - 1.5px); /* centro del nodo: padding(0.65) + node/2(1rem) - half-width */
+  background:
+    linear-gradient(180deg,
+      var(--color-border, #e2e8f0) 0%,
+      var(--color-border, #e2e8f0) 100%);
+  border-radius: 2px;
+  position: relative;
+  transition: background 0.2s;
+}
+
+.rent-progress__connector--done {
+  background:
+    linear-gradient(180deg,
+      var(--color-accent, #0891b2) 0%,
+      rgba(8, 145, 178, 0.75) 100%);
+  box-shadow: 0 0 0 1px rgba(8, 145, 178, 0.10);
+}
+
+/* delicate dotted "vapor trail" along the connector */
+.rent-progress__connector::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle 1px, rgba(255, 255, 255, 0.6) 1px, transparent 1.5px);
+  background-size: 3px 6px;
+  background-repeat: repeat-y;
+  background-position: center top;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.rent-progress__node[data-bs-toggle="tooltip"] {
+  cursor: help;
+}
+
+/* ---- Progress bar entrance animation ---- */
+@keyframes rp-node-in {
+  from { opacity: 0; transform: scale(.45); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes rp-line-in {
+  from { transform: scaleY(0); }
+  to   { transform: scaleY(1); }
+}
+
+.rent-progress__step {
+  animation: rp-node-in .3s ease-out both;
+}
+
+.rent-progress__connector {
+  transform-origin: top center;
+  animation: rp-line-in .25s ease-out both;
+}
+
+.rent-progress__step:nth-child(1)      { animation-delay:    0ms; }
+.rent-progress__connector:nth-child(2) { animation-delay:  120ms; }
+.rent-progress__step:nth-child(3)      { animation-delay:  240ms; }
+.rent-progress__connector:nth-child(4) { animation-delay:  360ms; }
+.rent-progress__step:nth-child(5)      { animation-delay:  480ms; }
+.rent-progress__connector:nth-child(6) { animation-delay:  600ms; }
+.rent-progress__step:nth-child(7)      { animation-delay:  720ms; }
+.rent-progress__connector:nth-child(8) { animation-delay:  840ms; }
+.rent-progress__step:nth-child(9)      { animation-delay:  960ms; }
+.rent-progress__connector:nth-child(10) { animation-delay: 1080ms; }
+.rent-progress__step:nth-child(11)      { animation-delay: 1200ms; }
+
+/* ---- Last-step celebration: pulsing ring on done/active ---- */
+@keyframes rp-final-ring {
+  0%   { box-shadow:
+           0 0 0  0px rgba(8, 145, 178, 0.60),
+           0 0 0  0px rgba(8, 145, 178, 0.25); }
+  55%  { box-shadow:
+           0 0 0  8px rgba(8, 145, 178, 0),
+           0 0 0 16px rgba(8, 145, 178, 0); }
+  100% { box-shadow:
+           0 0 0  0px rgba(8, 145, 178, 0),
+           0 0 0  0px rgba(8, 145, 178, 0); }
+}
+
+/* triggers on the last step regardless of how many steps are rendered */
+.rent-progress__step:last-child.rent-progress__step--done   .rent-progress__node,
+.rent-progress__step:last-child.rent-progress__step--active .rent-progress__node {
+  animation: rp-final-ring 2.2s ease-out 1.1s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rent-progress__step,
+  .rent-progress__connector { animation: none; }
+  .rent-progress__step:last-child.rent-progress__step--done   .rent-progress__node,
+  .rent-progress__step:last-child.rent-progress__step--active .rent-progress__node {
+    animation: none;
+  }
+}
+
+/* dark mode: rework the cloud effect for dark backgrounds */
+:root[data-theme="dark"] .rent-progress__step.is-selected::before {
+  background:
+    radial-gradient(ellipse 75% 70% at 20% 50%, rgba(34, 211, 238, 0.30) 0%, transparent 65%),
+    radial-gradient(ellipse 70% 60% at 85% 50%, rgba(56, 189, 248, 0.22) 0%, transparent 70%),
+    radial-gradient(ellipse 80% 75% at 50% 50%, rgba(15, 42, 56, 0.95) 0%, rgba(15, 42, 56, 0.55) 50%, transparent 80%);
+  filter: blur(11px);
+}
+
+:root[data-theme="dark"] .rent-progress__step.is-selected::after {
+  background: linear-gradient(135deg, rgba(8, 47, 73, 0.95), rgba(15, 76, 117, 0.85));
+  box-shadow:
+    0 6px 22px -6px rgba(34, 211, 238, 0.45),
+    0 2px 8px -2px rgba(34, 211, 238, 0.25),
+    inset 0 0 0 1px rgba(34, 211, 238, 0.28);
+}
+
+:root[data-theme="dark"] .rent-progress__connector::before {
+  background-image: radial-gradient(circle 1px, rgba(15, 23, 42, 0.55) 1px, transparent 1.5px);
+  opacity: 0.55;
+}
+
+:root[data-theme="dark"] .rent-progress__step--active .rent-progress__node {
+  background: #083344;
+  border-color: #0891b2;
+  color: #a5f3fc;
+  box-shadow: 0 0 0 4px #083344;
+}
+
+:root[data-theme="dark"] .rent-progress__step--error .rent-progress__node {
+  background: #450a0a;
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+:root[data-theme="dark"] .rent-progress__step--future .rent-progress__node {
+  background: #1e293b;
+  border-color: #334155;
+  color: #64748b;
+}
+
+@keyframes rp-final-ring-dark {
+  0%   { box-shadow:
+           0 0 0  0px rgba(34, 211, 238, 0.65),
+           0 0 0  0px rgba(34, 211, 238, 0.28); }
+  55%  { box-shadow:
+           0 0 0  8px rgba(34, 211, 238, 0),
+           0 0 0 16px rgba(34, 211, 238, 0); }
+  100% { box-shadow:
+           0 0 0  0px rgba(34, 211, 238, 0),
+           0 0 0  0px rgba(34, 211, 238, 0); }
+}
+
+:root[data-theme="dark"] .rent-progress__step:last-child.rent-progress__step--done   .rent-progress__node,
+:root[data-theme="dark"] .rent-progress__step:last-child.rent-progress__step--active .rent-progress__node {
+  animation: rp-final-ring-dark 2.2s ease-out 1.1s infinite;
+}
+
+@media (max-width: 991.98px) {
+  /* on stacked layout the stepper no longer needs full row height */
+  .rent-progress {
+    min-height: 0;
+    height: auto;
+    padding: 0.75rem 0;
+  }
+  .rent-progress__connector {
+    min-height: 2rem;
+    flex: 0 0 2rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .rent-progress__node {
+    width: 1.6rem;
+    height: 1.6rem;
+    font-size: 0.7rem;
+  }
+  .rent-progress__label {
+    font-size: 0.72rem;
+  }
+  .rent-progress__connector {
+    margin-left: calc(0.65rem + 0.8rem - 1.5px);
+  }
+}
+
+/* ============================================================
+   RENT DETAIL CARD (multi-panel — un panel visible a la vez)
+   ============================================================ */
+
+.rent-detail {
+  position: relative;
+}
+
+.rent-detail__panel {
+  /* opacity-only animation — see comment on .rent-detail re: containing block */
+  animation: rd-panel-fade 0.18s ease-out;
+}
+
+.rent-detail__panel.is-hidden {
+  display: none;
+}
+
+@keyframes rd-panel-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.rent-detail__divider {
+  border-top: 1px dashed var(--color-border, #e2e8f0);
+  opacity: 0.7;
+}
+
+.rent-detail__snapshot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1.5rem 1rem;
+  gap: 0.5rem;
+}
+
+.rent-detail__snapshot--stack {
+  padding-top: 1rem;
+}
+
+.rent-detail__snapshot-icon {
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.rent-detail__snapshot-icon--success {
+  background: var(--color-accent-soft, #cffafe);
+  color: var(--color-accent, #0891b2);
+}
+
+.rent-detail__snapshot-icon--danger {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.rent-detail__snapshot-icon--muted {
+  background: var(--color-surface-muted, #f1f5f9);
+  color: var(--color-text-subtle, #94a3b8);
+}
+
+.rent-detail__snapshot-text {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--color-text, #0f172a);
+  margin: 0;
+}
+
+.rent-detail__snapshot-sub {
+  font-size: 0.88rem;
+  color: var(--color-text-muted, #64748b);
+  margin: 0;
+}
+
+:root[data-theme="dark"] .rent-detail__snapshot-sub {
+  color: #cbd5e1;
+}
+
+.rent-detail__snapshot-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-text-muted, #64748b);
+}
+
+.rent-detail__snapshot-image {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  border-radius: 0.6rem;
+  border: 1px solid var(--color-border, #e2e8f0);
+  cursor: zoom-in;
+  margin-top: 0.4rem;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="dark"] .rent-detail__divider {
+  border-color: #334155;
+}
+
+:root[data-theme="dark"] .rent-detail__snapshot-icon--success {
+  background: #083344;
+  color: #a5f3fc;
+}
+
+:root[data-theme="dark"] .rent-detail__snapshot-icon--danger {
+  background: #450a0a;
+  color: #fca5a5;
+}
+
+:root[data-theme="dark"] .rent-detail__snapshot-icon--muted {
+  background: #1e293b;
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .rent-detail__snapshot-text {
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .rent-detail__snapshot-image {
+  border-color: #334155;
+}
+
+/* Review footer reskin lives in reviews.css under `.rent-postcard*`. */
+
+/* ---------------- RENTER EMAIL CHIP (mailto pill with copy button) ---------------- */
+
+.renter-email-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.75rem;
+  background-color: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
+  border: 1px solid var(--color-accent-border);
+  max-width: 100%;
+  width: fit-content;
+}
+
+.renter-email-chip__link {
+  color: var(--color-accent-hover);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.renter-email-chip__link--sm {
+  font-size: 0.85rem;
+}
+
+.renter-email-chip__link:hover {
+  text-decoration: underline;
+}
+
+.renter-email-chip__copy {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--color-text-subtle);
+  flex-shrink: 0;
+  line-height: 1;
+  font-size: 0.9rem;
+  transition: color 0.15s ease;
+}
+
+.renter-email-chip__copy:hover {
+  color: var(--color-text);
+}
+
+/* ---------------- DATE RANGE CONNECTOR ---------------- */
+
+.date-range-connector__line {
+  flex: 1;
+  height: 1px;
+  background-color: var(--color-border);
+}
+
+.date-range-connector__badge {
+  font-size: 0.78rem;
+  border: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+/* Toast notifications (rts-flash) moved to css/toast.css (global, linked in
+   head.jsp) — the component is app-wide so its styles must not live in a
+   page-scoped stylesheet. */
+
+/* ============================================================
+   BOOTSTRAP COMPONENT OVERRIDES
+   Theme Bootstrap's structural components (dropdowns, cards, tables, etc.)
+   through our design tokens. Color utilities are handled in colors.css via
+   Bootstrap's own CSS variable overrides.
+   ============================================================ */
+
+/* Bootstrap dropdowns (generic — navbar already has its own treatment) */
+.dropdown-menu {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card);
+}
+
+.dropdown-item {
+  color: var(--color-text);
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.dropdown-item.active,
+.dropdown-item:active {
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+}
+
+.dropdown-divider {
+  border-color: var(--color-border);
+}
+
+.dropdown-header {
+  color: var(--color-text-subtle);
+}
+
+/* Bootstrap cards & list groups */
+.card {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+.card-header,
+.card-footer {
+  background-color: var(--color-surface-muted);
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.list-group-item {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+/* Bootstrap tables */
+.table {
+  --bs-table-bg: var(--color-surface);
+  --bs-table-color: var(--color-text);
+  --bs-table-border-color: var(--color-border);
+  --bs-table-striped-bg: var(--color-surface-muted);
+  --bs-table-striped-color: var(--color-text);
+  --bs-table-hover-bg: var(--color-accent-soft);
+  --bs-table-hover-color: var(--color-text);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+/* Bootstrap popovers & tooltips */
+.popover {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+}
+.popover-header {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+.popover-body {
+  color: var(--color-text);
+}
+
+/* ============================================================
+   CLICK-ANYWHERE-TO-COPY (.is-copyable wrappers)
+   El wrapper entero es clickeable; el botón interno queda como
+   indicador visual + handler real (delegado vía JS).
+   ============================================================ */
+
+.is-copyable {
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.is-copyable:hover {
+  background-color: color-mix(in srgb, var(--color-accent) 8%, white);
+  border-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+}
+
+.is-copyable:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.is-copyable:active {
+  transform: translateY(0.5px);
+}
+
+/* dim the icon inside until hover to keep the row visually calm */
+.is-copyable .product-attribute__copy-btn,
+.is-copyable .renter-email-chip__copy {
+  opacity: 0.55;
+  transition: opacity 0.15s ease, color 0.15s ease;
+  pointer-events: none; /* row click is the gesture; button is decorative */
+}
+
+.is-copyable:hover .product-attribute__copy-btn,
+.is-copyable:hover .renter-email-chip__copy {
+  opacity: 1;
+  color: var(--color-accent);
+}
+
+:root[data-theme="dark"] .is-copyable:hover {
+  background-color: rgba(34, 211, 238, 0.10);
+  border-color: rgba(34, 211, 238, 0.35);
+}
+
+/* ============================================================
+   ALPINE GLASS — Polish del rent manager
+   Atmosfera cyan + superficies de vidrio + tipografia editorial
+   ============================================================ */
+
+.rent-manage {
+  position: relative;
+  /* IMPORTANT: no `overflow: hidden`, no `transform`, no `filter`, no
+     `backdrop-filter` on this element OR any ancestor of the rent-action-panel
+     modals/lightbox — otherwise position:fixed inside them gets reparented to
+     this element instead of the viewport, breaking modals visually. */
+  background:
+    radial-gradient(ellipse 65% 55% at 12% 8%,  rgba(165, 243, 252, 0.55) 0%, transparent 62%),
+    radial-gradient(ellipse 55% 45% at 92% 18%, rgba(125, 211, 252, 0.32) 0%, transparent 65%),
+    radial-gradient(ellipse 70% 50% at 50% 95%, rgba(66, 122, 161, 0.18) 0%, transparent 70%),
+    linear-gradient(180deg, #f4faff 0%, #fbfdff 55%, #f1f5f9 100%);
+}
+
+@keyframes rm-aurora-drift {
+  0%   { transform: translate(0,   0)   scale(1); }
+  100% { transform: translate(2%, -1.5%) scale(1.05); }
+}
+
+/* ---- FINALIZED BANNER (renter + canReview state) ---- */
+
+.rent-finalized {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.5rem 1.75rem;
+  margin-bottom: 1.5rem;
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(ellipse 60% 80% at 0% 50%, rgba(255, 255, 255, 0.55) 0%, transparent 70%),
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--color-accent-hover, #0891b2) 92%, white) 0%,
+      color-mix(in srgb, var(--color-accent, #427aa1) 88%, white) 100%);
+  color: var(--color-text-on-accent);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.45) inset,
+    0 30px 60px -22px color-mix(in srgb, var(--color-accent-hover, #0891b2) 65%, transparent),
+    0 12px 24px -10px rgba(15, 42, 76, 0.20);
+  overflow: hidden;
+  animation: rf-enter 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* sweeping highlight that drifts across the banner */
+.rent-finalized::before {
+  content: "";
+  position: absolute;
+  inset: -50% -30%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.18) 0%, transparent 35%);
+  pointer-events: none;
+  animation: rf-sweep 9s linear infinite;
+}
+
+@keyframes rf-enter {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes rf-sweep {
+  from { transform: translate(-30%, -30%); }
+  to   { transform: translate(30%, 30%); }
+}
+
+.rent-finalized__seal {
+  position: relative;
+  width: 4.25rem;
+  height: 4.25rem;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.4rem;
+  color: var(--color-text-on-accent);
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.05));
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.45) inset,
+    0 6px 16px -4px rgba(15, 42, 76, 0.32);
+  animation: rf-seal-pulse 2.4s ease-in-out infinite;
+}
+
+.rent-finalized__seal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55);
+  animation: rf-seal-ripple 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes rf-seal-pulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.04); }
+}
+
+@keyframes rf-seal-ripple {
+  0%   { box-shadow: 0 0 0 0    rgba(255, 255, 255, 0.55); }
+  70%  { box-shadow: 0 0 0 18px rgba(255, 255, 255, 0);    }
+  100% { box-shadow: 0 0 0 18px rgba(255, 255, 255, 0);    }
+}
+
+.rent-finalized__content {
+  flex: 1 1 auto;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.rent-finalized__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.88);
+  margin-bottom: 0.4rem;
+}
+
+.rent-finalized__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.30);
+  animation: rf-dot 1.8s ease-in-out infinite;
+}
+
+@keyframes rf-dot {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.30); }
+  50%      { box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.08); }
+}
+
+.rent-finalized__title {
+  font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  margin: 0 0 0.25rem 0;
+  color: var(--color-text-on-accent);
+}
+
+.rent-finalized__body {
+  font-size: 0.92rem;
+  line-height: 1.45;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.85);
+  max-width: 56ch;
+}
+
+.rent-finalized__cta {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.75rem 1.4rem;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--color-accent-hover, #0891b2);
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.95) inset,
+    0 6px 18px -4px rgba(15, 42, 76, 0.32);
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, color 0.18s ease;
+}
+
+.rent-finalized__cta:hover,
+.rent-finalized__cta:focus-visible {
+  transform: translateY(-1px);
+  color: var(--color-accent, #427aa1);
+  text-decoration: none;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.95) inset,
+    0 10px 22px -6px rgba(15, 42, 76, 0.40);
+  outline: none;
+}
+
+.rent-finalized__cta-arrow {
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.rent-finalized__cta:hover .rent-finalized__cta-arrow,
+.rent-finalized__cta:focus-visible .rent-finalized__cta-arrow {
+  transform: translateX(4px);
+}
+
+/* dark mode: muted depth — sits on the page bg instead of glowing off it */
+:root[data-theme="dark"] .rent-finalized {
+  background:
+    radial-gradient(ellipse 60% 80% at 0% 50%, rgba(34, 211, 238, 0.10) 0%, transparent 70%),
+    linear-gradient(135deg, #0e2a3d 0%, #103149 55%, #0c2032 100%);
+  border-color: rgba(34, 211, 238, 0.25);
+  color: #e0f7fa;
+  box-shadow:
+    0 1px 0 rgba(34, 211, 238, 0.10) inset,
+    0 24px 48px -22px rgba(0, 0, 0, 0.55),
+    0 12px 24px -10px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="dark"] .rent-finalized::before {
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.10) 0%, transparent 35%);
+}
+
+:root[data-theme="dark"] .rent-finalized__seal {
+  color: #a5f3fc;
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.20), rgba(34, 211, 238, 0.04));
+  box-shadow:
+    0 0 0 1px rgba(34, 211, 238, 0.35) inset,
+    0 6px 16px -4px rgba(0, 0, 0, 0.55);
+}
+
+:root[data-theme="dark"] .rent-finalized__seal::after {
+  box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.45);
+}
+
+:root[data-theme="dark"] .rent-finalized__eyebrow {
+  color: rgba(165, 243, 252, 0.85);
+}
+
+:root[data-theme="dark"] .rent-finalized__dot {
+  background: #67e8f9;
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.20);
+}
+
+:root[data-theme="dark"] .rent-finalized__title {
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .rent-finalized__body {
+  color: rgba(226, 232, 240, 0.78);
+}
+
+:root[data-theme="dark"] .rent-finalized__cta {
+  background: #67e8f9;
+  color: #0c2032;
+  border-color: rgba(255, 255, 255, 0.10);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.20) inset,
+    0 6px 18px -4px rgba(0, 0, 0, 0.55);
+}
+
+:root[data-theme="dark"] .rent-finalized__cta:hover,
+:root[data-theme="dark"] .rent-finalized__cta:focus-visible {
+  color: #082035;
+  background: #a5f3fc;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.30) inset,
+    0 10px 22px -6px rgba(0, 0, 0, 0.65);
+}
+
+@media (max-width: 767.98px) {
+  .rent-finalized {
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    gap: 1rem;
+    padding: 1.25rem;
+  }
+  .rent-finalized__cta {
+    align-self: stretch;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rent-finalized,
+  .rent-finalized::before,
+  .rent-finalized__seal,
+  .rent-finalized__seal::after,
+  .rent-finalized__dot {
+    animation: none;
+  }
+}
+
+/* ---- HERO HEADER ---- */
+
+.rent-manage__hero {
+  animation: rm-fade-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.rent-manage__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0.85rem 0.3rem 0.35rem;
+  background: var(--color-glass, rgba(255, 255, 255, 0.72));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 999px;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.95) inset,
+    0 2px 10px -2px rgba(15, 23, 42, 0.08);
+  margin-bottom: 0.85rem;
+}
+
+.rent-manage__eyebrow-mark {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--color-accent-hover, #0891b2);
+  box-shadow: 0 0 0 4px rgba(8, 145, 178, 0.18);
+  animation: rm-pulse 2.4s ease-in-out infinite;
+  margin-left: 0.25rem;
+}
+
+.rent-manage__eyebrow-text {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-muted, #475569);
+}
+
+.rent-manage__eyebrow-text span {
+  color: var(--color-accent-hover, #0891b2);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes rm-pulse {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(8, 145, 178, 0.18); }
+  50%      { box-shadow: 0 0 0 7px rgba(8, 145, 178, 0.04); }
+}
+
+.rent-manage__title {
+  font-size: clamp(1.85rem, 3.6vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  color: var(--color-text, #0b132b);
+  text-wrap: balance;
+  overflow-wrap: normal;
+  hyphens: none;
+}
+
+.rent-manage__subtitle {
+  font-size: 1.02rem;
+  max-width: 60ch;
+  line-height: 1.5;
+}
+
+@keyframes rm-fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- GLASS SURFACE on the detail card ---- */
+
+.surface-card.rent-detail {
+  /* IMPORTANT: no `backdrop-filter`, `transform`, `filter`, `perspective` or
+     `contain` on this element — all of those create a containing block for
+     position:fixed descendants. The rent-action-panel tag renders its modals
+     (confirm, result, lightbox) inside this card, so any of those properties
+     would re-anchor the modals to the card instead of the viewport.
+     Therefore the entrance animation uses ONLY opacity (no transform). */
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.95) inset,
+    0 30px 60px -22px rgba(15, 42, 76, 0.18),
+    0 12px 24px -10px rgba(15, 42, 76, 0.10);
+  animation: rm-card-fade 0.6s ease-out 0.12s both;
+}
+
+@keyframes rm-card-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* same glass treatment for the product card column wrapper (if it uses surface-card) */
+.rent-manage__product-col .surface-card,
+.rent-manage__product-col .product-card,
+.rent-manage__product-col article {
+  animation: rm-card-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both;
+}
+
+/* ---- STEPPER COLUMN entrance ---- */
+.rent-manage__stepper-col .rent-progress {
+  animation: rm-fade-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both;
+}
+
+/* ---- SNAPSHOT — editorial enhancements ---- */
+
+.rent-detail__snapshot-eyebrow {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-accent, #427aa1);
+  margin-bottom: 0.4rem;
+  padding: 0.15rem 0.55rem;
+  background: var(--color-accent-soft, #ecfeff);
+  border-radius: 999px;
+  border: 1px solid var(--color-accent-border, #a5f3fc);
+}
+
+.rent-detail__snapshot-eyebrow--danger {
+  color: var(--color-danger-text, #b91c1c);
+  background: var(--color-danger-soft, #fee2e2);
+  border-color: var(--color-danger-border, #fca5a5);
+}
+
+.rent-detail__snapshot-text {
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  margin: 0.1rem 0 0 0;
+}
+
+.rent-detail__snapshot-sub {
+  font-size: 0.92rem;
+  color: var(--color-text-muted, #475569);
+  margin-top: 0.5rem;
+}
+
+/* halo around the snapshot icon — concentric rings, gentle pulse */
+.rent-detail__snapshot-halo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 6.5rem;
+  height: 6.5rem;
+  margin-bottom: 1rem;
+}
+
+.rent-detail__snapshot-halo::before,
+.rent-detail__snapshot-halo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid var(--color-accent-border, #a5f3fc);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.rent-detail__snapshot-halo::after {
+  inset: 0.6rem;
+  opacity: 0.85;
+  border-width: 1px;
+  border-style: dashed;
+  animation: rm-halo-rotate 18s linear infinite;
+}
+
+.rent-detail__snapshot-halo--danger::before,
+.rent-detail__snapshot-halo--danger::after {
+  border-color: var(--color-danger-border, #fca5a5);
+}
+
+.rent-detail__snapshot-halo--muted::before,
+.rent-detail__snapshot-halo--muted::after {
+  border-color: var(--color-border, #e2e8f0);
+}
+
+/* override snapshot-icon size when inside a halo (more presence) */
+.rent-detail__snapshot-halo .rent-detail__snapshot-icon {
+  width: 4.5rem;
+  height: 4.5rem;
+  margin-bottom: 0;
+  position: relative; /* anchor for ::after ripple ring */
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.9) inset,
+    0 10px 24px -8px rgba(8, 145, 178, 0.35);
+  animation: rd-icon-beat 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  transform-origin: 50% 55%;
+}
+
+/* outgoing ripple ring that pulses out from the icon edge */
+.rent-detail__snapshot-halo .rent-detail__snapshot-icon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: 0 0 0 0 rgba(8, 145, 178, 0.55);
+  animation: rd-icon-ripple 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* heartbeat rhythm: lub-DUB then a pause */
+@keyframes rd-icon-beat {
+  0%   { transform: scale(1); }
+  10%  { transform: scale(1.07); }
+  22%  { transform: scale(1.005); }
+  32%  { transform: scale(1.045); }
+  46%  { transform: scale(1); }
+  100% { transform: scale(1); }
+}
+
+@keyframes rd-icon-ripple {
+  0%   { box-shadow: 0 0 0 0    rgba(8, 145, 178, 0.45); }
+  70%  { box-shadow: 0 0 0 18px rgba(8, 145, 178, 0);    }
+  100% { box-shadow: 0 0 0 18px rgba(8, 145, 178, 0);    }
+}
+
+/* danger variant: slower, dimmer — warning tempo, not energetic */
+.rent-detail__snapshot-halo--danger .rent-detail__snapshot-icon {
+  animation-duration: 2.6s;
+}
+.rent-detail__snapshot-halo--danger .rent-detail__snapshot-icon::after {
+  animation-name: rd-icon-ripple-danger;
+  animation-duration: 2.6s;
+}
+@keyframes rd-icon-ripple-danger {
+  0%   { box-shadow: 0 0 0 0    rgba(220, 38, 38, 0.40); }
+  70%  { box-shadow: 0 0 0 14px rgba(220, 38, 38, 0);    }
+  100% { box-shadow: 0 0 0 14px rgba(220, 38, 38, 0);    }
+}
+
+/* muted (placeholder) variant: no pulse — the state is "nothing happened" */
+.rent-detail__snapshot-halo--muted .rent-detail__snapshot-icon {
+  animation: none;
+}
+.rent-detail__snapshot-halo--muted .rent-detail__snapshot-icon::after {
+  display: none;
+}
+
+/* dark mode ripple tints */
+:root[data-theme="dark"] .rent-detail__snapshot-halo .rent-detail__snapshot-icon::after {
+  box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.45);
+}
+:root[data-theme="dark"] .rent-detail__snapshot-halo--danger .rent-detail__snapshot-icon::after {
+  box-shadow: 0 0 0 0 rgba(252, 165, 165, 0.4);
+}
+
+@keyframes rm-halo-rotate {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* ---- SNAPSHOT IMAGE FRAME (comprobante) ---- */
+
+.rent-detail__snapshot-image-frame {
+  position: relative;
+  display: inline-block;
+  margin-top: 0.6rem;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.95) inset,
+    0 18px 36px -14px rgba(15, 42, 76, 0.32),
+    0 6px 16px -6px rgba(15, 42, 76, 0.16);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+  cursor: zoom-in;
+}
+
+.rent-detail__snapshot-image-frame:hover {
+  transform: translateY(-2px) scale(1.01);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.95) inset,
+    0 24px 48px -16px rgba(8, 145, 178, 0.45),
+    0 8px 18px -6px rgba(15, 42, 76, 0.18);
+}
+
+.rent-detail__snapshot-image-frame .rent-detail__snapshot-image {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  border: none;
+  border-radius: 0;
+  margin: 0;
+  box-shadow: none;
+}
+
+.rent-detail__snapshot-zoom {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: rgba(15, 42, 76, 0.72);
+  color: var(--color-text-on-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
+}
+
+.rent-detail__snapshot-image-frame:hover .rent-detail__snapshot-zoom {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* CBU card inside step 3 snapshot */
+.rent-detail__snapshot-cbu {
+  margin-top: 1.25rem;
+  padding: 0.85rem 1rem;
+  background: var(--color-glass, rgba(255, 255, 255, 0.72));
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 0.75rem;
+  text-align: center;
+  width: 100%;
+  box-shadow: 0 4px 16px -6px rgba(15, 42, 76, 0.12);
+}
+
+.rent-detail__snapshot-cbu .renter-email-chip {
+  margin-top: 0.45rem;
+}
+
+/* ---- DARK MODE ---- */
+
+:root[data-theme="dark"] .rent-manage {
+  background:
+    radial-gradient(ellipse 65% 55% at 12% 8%,  rgba(34, 211, 238, 0.18) 0%, transparent 62%),
+    radial-gradient(ellipse 55% 45% at 92% 18%, rgba(56, 189, 248, 0.10) 0%, transparent 65%),
+    radial-gradient(ellipse 70% 50% at 50% 95%, rgba(8, 145, 178, 0.12) 0%, transparent 70%),
+    linear-gradient(180deg, #0b1320 0%, #0f1a2e 55%, #0a111e 100%);
+}
+
+:root[data-theme="dark"] .rent-manage::before {
+  background:
+    radial-gradient(ellipse 40% 30% at 30% 40%, rgba(15, 42, 56, 0.95) 0%, transparent 60%),
+    radial-gradient(ellipse 30% 20% at 75% 60%, rgba(8, 47, 73, 0.7) 0%, transparent 60%);
+}
+
+:root[data-theme="dark"] .rent-manage::after {
+  opacity: 0.07;
+}
+
+:root[data-theme="dark"] .rent-manage__eyebrow {
+  background: rgba(15, 42, 76, 0.6);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.08) inset,
+    0 2px 10px -2px rgba(0, 0, 0, 0.4);
+}
+
+:root[data-theme="dark"] .rent-manage__eyebrow-text {
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .rent-manage__eyebrow-text span {
+  color: #67e8f9;
+}
+
+:root[data-theme="dark"] .rent-manage__title {
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .surface-card.rent-detail {
+  background: linear-gradient(180deg, #142036 0%, #0f192a 100%);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.06) inset,
+    0 30px 60px -22px rgba(0, 0, 0, 0.55),
+    0 12px 24px -10px rgba(0, 0, 0, 0.40);
+}
+
+:root[data-theme="dark"] .rent-detail__snapshot-eyebrow {
+  color: #67e8f9;
+  background: rgba(34, 211, 238, 0.12);
+  border-color: rgba(34, 211, 238, 0.3);
+}
+
+:root[data-theme="dark"] .rent-detail__snapshot-eyebrow--danger {
+  color: #fca5a5;
+  background: rgba(220, 38, 38, 0.12);
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+:root[data-theme="dark"] .rent-detail__snapshot-text {
+  color: #f1f5f9;
+}
+
+:root[data-theme="dark"] .rent-detail__snapshot-halo::before,
+:root[data-theme="dark"] .rent-detail__snapshot-halo::after {
+  border-color: rgba(34, 211, 238, 0.3);
+}
+
+:root[data-theme="dark"] .rent-detail__snapshot-halo--danger::before,
+:root[data-theme="dark"] .rent-detail__snapshot-halo--danger::after {
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+:root[data-theme="dark"] .rent-detail__snapshot-halo--muted::before,
+:root[data-theme="dark"] .rent-detail__snapshot-halo--muted::after {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="dark"] .rent-detail__snapshot-cbu {
+  background: rgba(15, 42, 76, 0.55);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Review footer polish moved to reviews.css (.rent-postcard). */
+
+/* ---- REDUCED MOTION ---- */
+@media (prefers-reduced-motion: reduce) {
+  .rent-detail__snapshot-halo::after,
+  .rent-detail__snapshot-halo .rent-detail__snapshot-icon,
+  .rent-detail__snapshot-halo .rent-detail__snapshot-icon::after,
+  .rent-manage__eyebrow-mark,
+  .surface-card.rent-detail,
+  .rent-manage__hero,
+  .rent-manage__product-col .surface-card,
+  .rent-manage__product-col .product-card,
+  .rent-manage__product-col article,
+  .rent-manage__stepper-col .rent-progress {
+    animation: none;
+  }
+}

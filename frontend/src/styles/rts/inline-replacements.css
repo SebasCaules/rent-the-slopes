@@ -1,0 +1,586 @@
+/* === HIDDEN INITIAL STATE (no !important so JS toggles via style.display work) === */
+.is-hidden { display: none; }
+
+/* === MODAL CLOSE BUTTON CORNER (used by login, register, detail, confirm-modal) === */
+.modal-close-corner {
+  top: 1rem;
+  right: 1rem;
+  z-index: 1;
+}
+
+/* === AUTH PAGES (login, register, reset-password, verify-email) === */
+.auth-shell {
+  min-height: calc(100vh - 65px);
+}
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+}
+.auth-card--wide {
+  max-width: 480px;
+}
+.auth-icon-header {
+  font-size: 2.5rem;
+  color: var(--btn-cyan-500);
+  margin-bottom: 0.5rem;
+}
+.auth-icon-header--lg {
+  font-size: 3rem;
+  margin-bottom: 0.75rem;
+}
+.auth-icon-header--neutral {
+  color: var(--slate-400);
+}
+.auth-link-bare {
+  color: var(--btn-cyan-600);
+  font-weight: 600;
+  text-decoration: none;
+}
+.auth-link-bare--sm {
+  font-size: 0.875rem;
+}
+.auth-meta-text {
+  font-size: 0.875rem;
+}
+.auth-meta-text__muted {
+  color: var(--slate-500);
+}
+.auth-secondary-text {
+  font-size: 0.875rem;
+  color: var(--slate-600);
+}
+.auth-info-text {
+  color: var(--slate-600);
+  font-size: 0.9rem;
+  margin-bottom: 0;
+}
+.auth-info-text--lg {
+  color: var(--slate-600);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin-bottom: 1.5rem;
+}
+.auth-info-text--inline {
+  color: var(--slate-600);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.auth-cta-secondary {
+  background: none;
+  border: 1px solid var(--btn-cyan-600);
+  color: var(--btn-cyan-600);
+  font-weight: 600;
+  font-size: 0.875rem;
+  padding: 0.6rem 1rem;
+  border-radius: 0.75rem;
+}
+
+/* === AUTH ALERTS (inline feedback banners on login / register / reset) === */
+.auth-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  border-radius: 1rem;
+  padding: 0.85rem 1rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  border: 1px solid transparent;
+}
+.auth-alert__icon {
+  flex: 0 0 auto;
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+.auth-alert__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.auth-alert__title {
+  display: block;
+  font-weight: 650;
+  margin-bottom: 0.1rem;
+}
+.auth-alert__message {
+  display: block;
+}
+.auth-alert__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+  padding: 0.45rem 0.95rem;
+  font-weight: 650;
+  font-size: 0.85rem;
+  text-decoration: none;
+  border-radius: 999px;
+  background-color: var(--color-accent);
+  color: var(--color-text-on-accent);
+  border: 1px solid transparent;
+  transition: background-color 190ms ease, transform 190ms ease, box-shadow 190ms ease;
+}
+.auth-alert__cta:hover {
+  background-color: var(--color-accent-hover);
+  color: var(--color-text-on-accent);
+  text-decoration: none;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--color-accent) 32%, transparent);
+}
+.auth-alert__cta:active {
+  transform: scale(0.98);
+}
+.auth-alert__cta-icon {
+  font-size: 0.85rem;
+  transition: transform 190ms ease;
+}
+.auth-alert__cta:hover .auth-alert__cta-icon {
+  transform: translateX(2px);
+}
+
+.auth-alert--danger {
+  background-color: color-mix(in srgb, var(--color-danger) 9%, var(--color-surface));
+  border-color: color-mix(in srgb, var(--color-danger) 34%, var(--color-surface));
+  color: var(--color-danger-text);
+}
+.auth-alert--danger .auth-alert__icon {
+  color: var(--color-danger);
+}
+
+.auth-alert--warning {
+  background-color: color-mix(in srgb, var(--color-warning) 12%, var(--color-surface));
+  border-color: color-mix(in srgb, var(--color-warning) 38%, var(--color-surface));
+  color: var(--color-warning-text);
+}
+.auth-alert--warning .auth-alert__icon {
+  color: var(--color-warning);
+}
+
+.auth-alert--info {
+  background-color: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface));
+  border-color: color-mix(in srgb, var(--color-accent) 32%, var(--color-surface));
+  color: var(--color-accent);
+}
+.auth-alert--info .auth-alert__icon {
+  color: var(--color-accent);
+}
+
+/* === REGISTER IDENTITY-CONFLICT MODAL === */
+.identity-conflict__title {
+  color: var(--prussian-blue);
+}
+.identity-conflict__group-label {
+  font-size: 0.75rem;
+  color: var(--slate-500);
+  letter-spacing: 0.05em;
+}
+.identity-conflict__field-label {
+  font-size: 0.8rem;
+  color: var(--slate-500);
+}
+.identity-conflict__field-value {
+  color: var(--prussian-blue);
+}
+
+/* === ERROR PAGES (400, 403, 404, 413, 500) === */
+.error-page-shell {
+  min-height: 70vh;
+  text-align: center;
+}
+.error-page-icon {
+  font-size: 6rem;
+  margin-bottom: 15px;
+  color: var(--slate-500);
+}
+.error-page-icon--danger {
+  color: var(--color-danger);
+}
+
+/* === EMPTY STATE (canonical — paw:empty-state tag) === */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  margin: 0 auto;
+  padding-top: 80px;
+  padding-bottom: 3rem;
+  gap: 12px;
+}
+.empty-state__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  font-size: 2rem;
+  line-height: 1;
+  background-color: color-mix(in srgb, var(--color-accent-soft) 70%, var(--color-surface));
+  color: var(--color-accent-hover);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+.empty-state__title { font-weight: 700; text-align: center; }
+.empty-state__desc  { max-width: 38ch; color: var(--color-text-muted); text-align: center; }
+
+/* Compact variant — smaller icon + contained typography + tighter vertical
+   padding, designed to live inside a card or column without dominating. */
+.empty-state--compact {
+  padding-top: 2.5rem;
+  padding-bottom: 2.5rem;
+}
+.empty-state--compact .empty-state__icon {
+  width: 48px;
+  height: 48px;
+  font-size: 1.35rem;
+}
+.empty-state--compact .empty-state__title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin: 0;
+}
+.empty-state--compact .empty-state__desc {
+  font-size: 0.72rem;
+  max-width: 28ch;
+}
+
+
+/* === LANDING STEPS === */
+.landing-step-icon {
+  width: 80px;
+  height: 80px;
+  font-size: 2.2rem;
+  background: linear-gradient(135deg, var(--btn-cyan-600) 0%, var(--cyan-700) 100%);
+  color: var(--color-text-on-accent);
+}
+.landing-step-arrow {
+  opacity: 0.3;
+}
+
+/* === RENT CARD === */
+.rent-card__media-link {
+  display: block;
+  position: relative;
+}
+.rent-card__title-link {
+  text-decoration: none;
+  color: inherit;
+}
+.rent-card__total-link {
+  text-decoration: none;
+  display: block;
+}
+.rent-card__total-row {
+  margin-top: auto;
+}
+/* Whole-card click: a stretched link on the title. Its ::after anchors to
+   .product-card (position:relative + overflow:hidden), so it covers the entire
+   card but is clipped before the kebab, which is a sibling outside .product-card.
+   The title link itself stays static so the ::after resolves to .product-card. */
+.rent-card__stretched-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.rent-card-host .product-card {
+  cursor: pointer;
+}
+/* Keep interactive controls clickable above the stretched-link overlay:
+   the image link + carousel arrows, and the action area (forms, CTAs, info). */
+.rent-card-host .product-card__image-wrapper,
+.rent-card__action {
+  position: relative;
+  z-index: 2;
+}
+/* Hover affordance for the whole-card click (the global lift is disabled here).
+   Token-based tint adapts to light/dark. */
+.rent-card-host .product-card:hover {
+  border-color: color-mix(in srgb, var(--color-text) 28%, transparent);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+
+/* === RENT STATUS BADGE === */
+.rent-status-badge-anchor {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
+}
+
+/* === FOOTER === */
+.footer-divider-row {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.footer-logo-circle {
+  width: 56px;
+  height: 56px;
+  background: white;
+  box-shadow: 0 4px 15px rgba(14, 165, 233, 0.3);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.footer-logo-img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+.footer-tagline {
+  font-size: 0.85rem;
+  line-height: 1.6;
+  max-width: 420px;
+}
+.footer-section-heading {
+  font-size: 0.75rem;
+  letter-spacing: 1px;
+}
+.footer-link-item {
+  font-size: 0.8rem;
+  margin-bottom: 4px;
+}
+.footer-link-item--last {
+  font-size: 0.8rem;
+}
+.footer-copy {
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+/* === RENT ACTION PANEL === */
+.payment-image-preview {
+  max-height: 320px;
+  object-fit: contain;
+  cursor: pointer;
+}
+
+/* === Inline PDF viewer for payment proof === */
+.payment-proof-frame {
+  /* contenedor del comprobante (img o PDF). Garantiza ancho del visor. */
+  max-width: 100%;
+}
+/* La <img> arranca display:none y rent-manage.js le pone .is-loaded cuando
+   carga bien. Importante: usar display:none (no opacity:0) para que el
+   elemento no quede invisible-pero-clickeable arriba del visor de PDF —
+   el onclick del lightbox seguía disparando y abría el lightbox con el
+   PDF como src (placeholder roto que se podía "agrandar"). El browser
+   sigue ejecutando la fetch y dispara load/error con display:none. */
+[data-payment-proof-img]:not(.is-loaded) {
+  display: none;
+}
+.payment-proof-pdf-embed {
+  position: relative;
+  width: 100%;
+  height: 28rem;
+  overflow: hidden;
+  background: var(--color-surface-muted);
+  flex-direction: column;
+}
+.payment-proof-pdf-embed__viewer {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+.payment-proof-pdf-embed__fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  gap: 0.5rem;
+  color: var(--bs-secondary-color);
+  font-size: 3rem;
+  text-decoration: none;
+}
+.payment-proof-pdf-embed__fallback:hover {
+  color: var(--color-accent);
+}
+/* Chip "Abrir en nueva pestaña". Vive en una barra arriba del iframe (no
+   sobre él) porque Chrome ubica su toolbar de PDF — con los controles de
+   zoom — exactamente en la esquina superior derecha y un overlay ahí los
+   tapaba. La barra es flex para alinear el chip a la derecha.
+   :not(.is-hidden) garantiza que la regla .is-hidden { display:none } gane
+   sin recurrir a !important — comparten especificidad y la otra rule define
+   `display: flex`, lo cual antes pintaba el wrapper aún con is-hidden. */
+.payment-proof-pdf-embed:not(.is-hidden) {
+  display: flex;
+}
+.payment-proof-pdf-embed__bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.5rem;
+  background: var(--color-surface-muted);
+  border-bottom: 1px solid var(--color-border, rgba(15, 42, 76, 0.08));
+  flex: 0 0 auto;
+}
+.payment-proof-pdf-embed__zoom {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+.payment-proof-pdf-embed__zoom-btn {
+  width: 1.85rem;
+  height: 1.85rem;
+  padding: 0;
+  border-radius: 0.4rem;
+  background: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, rgba(15, 42, 76, 0.18));
+  color: var(--color-text, #0f172a);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.12s ease, transform 0.12s ease, opacity 0.12s ease;
+}
+.payment-proof-pdf-embed__zoom-btn:hover:not(:disabled) {
+  background: var(--color-surface-hover, rgba(15, 42, 76, 0.06));
+  transform: translateY(-1px);
+}
+.payment-proof-pdf-embed__zoom-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.payment-proof-pdf-embed__zoom-btn i {
+  font-size: 0.85rem;
+  line-height: 1;
+}
+.payment-proof-pdf-embed__open-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-text-on-accent);
+  background: var(--color-accent, #0891b2);
+  border: 1px solid transparent;
+  text-decoration: none;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+.payment-proof-pdf-embed__open-tab:hover,
+.payment-proof-pdf-embed__open-tab:focus-visible {
+  background: var(--color-accent-strong, #0e7490);
+  color: var(--color-text-on-accent);
+  transform: translateY(-1px);
+  text-decoration: none;
+}
+.payment-proof-pdf-embed__open-tab i {
+  font-size: 0.85rem;
+}
+/* El iframe inyectado por JS ocupa todo el espacio restante por debajo de la
+   barra. flex:1 hace que crezca para llenar el .payment-proof-pdf-embed. */
+.payment-proof-pdf-embed__viewer {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.rent-detail__snapshot-image-frame--pdf {
+  cursor: default;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  /* Anula el hover translateY/scale del frame de imagen — el embed de PDF
+     no se anima al pasar el mouse. */
+  transform: none;
+}
+.rent-detail__snapshot-image-frame--pdf:hover {
+  transform: none;
+}
+.status-card--stack {
+  max-width: none;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.feedback-modal__body--gap {
+  margin: 0 0 10px;
+}
+
+/* === PRODUCT CARD STATUS ROW === */
+.product-card-status-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+  width: 100%;
+  min-width: 0;
+}
+.product-card-status-row > .dropdown {
+  flex-shrink: 0;
+}
+.product-card-status-form {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding-left: 0;
+}
+.product-card-status-form .product-card-status-toggle {
+  cursor: pointer;
+  width: 2.2em;
+  height: 1.15em;
+  margin: 0;
+  float: none;
+  flex-shrink: 0;
+}
+.product-card-status-label {
+  font-size: 0.79rem;
+  line-height: 1.2;
+  cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.product-card-status-label--review {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+  color: var(--color-warning);
+  font-weight: 600;
+  cursor: default;
+}
+.product-card-status-spacer {
+  flex: 1;
+}
+.product-card-status-pill {
+  border-radius: 9999px;
+  padding: 0.28rem 0.52rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+/* === IMAGE PREVIEW GRID (publish/edit) === */
+.image-preview-grid--visible {
+  display: grid;
+}
+
+/* === MODAL ICON VARIANTS (delete/pause confirm modals) === */
+.modal-icon-bg--danger {
+  background: color-mix(in srgb, var(--color-danger) 15%, transparent);
+}
+.modal-icon--danger {
+  color: var(--color-danger);
+}
+.modal-icon-bg--warning {
+  background: color-mix(in srgb, var(--color-warning) 18%, transparent);
+}
+.modal-icon--warning {
+  color: var(--color-warning);
+  font-size: 2.5rem;
+}
+.modal-icon-bg--success {
+  background: color-mix(in srgb, var(--color-success) 15%, transparent);
+}
+.modal-icon--success {
+  color: var(--color-success);
+  font-size: 2.5rem;
+}

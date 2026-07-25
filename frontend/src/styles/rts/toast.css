@@ -1,0 +1,154 @@
+/* ============================================================
+   TOAST NOTIFICATIONS (rts-flash system)
+   ------------------------------------------------------------
+   Global, app-wide component: the container lives in footer.tag and
+   the dispatcher in head.jsp, so this stylesheet MUST be linked
+   globally (head.jsp) — not scoped to a single page. Previously it
+   lived in dashboard.css and toasts rendered unstyled everywhere
+   except the dashboard.
+   ============================================================ */
+
+#rts-toast-container {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 320px;
+  pointer-events: none;
+}
+
+.rts-toast {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-modal);
+  pointer-events: auto;
+  animation: rts-toast-in .3s cubic-bezier(.34,1.56,.64,1) both;
+}
+
+.rts-toast--out {
+  animation: rts-toast-out .25s ease forwards;
+}
+
+.rts-toast--success {
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
+  border-color: color-mix(in srgb, var(--color-success) 25%, transparent);
+}
+
+.rts-toast--info {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  border-color: var(--color-accent-border);
+}
+
+.rts-toast--error {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
+  border-color: color-mix(in srgb, var(--color-danger-text) 25%, transparent);
+}
+
+.rts-toast--warning {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+  border-color: var(--color-warning-border);
+}
+
+.rts-toast__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: 1rem;
+  /* Toast-type-specific micro-animation, fired once with the toast entrance.
+     Defaults to a soft pulse for info; overridden per type below. */
+  animation: rts-toast-icon-pulse 0.9s ease-out 0.15s 1 both;
+}
+
+.rts-toast--success .rts-toast__icon {
+  animation: rts-toast-icon-pop 0.6s cubic-bezier(0.34, 1.8, 0.64, 1) 0.15s 1 both;
+}
+
+.rts-toast--error .rts-toast__icon {
+  animation: rts-toast-icon-shake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) 0.15s 1 both;
+}
+
+.rts-toast--warning .rts-toast__icon {
+  animation: rts-toast-icon-tilt 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s 1 both;
+}
+
+@keyframes rts-toast-icon-pop {
+  0%   { transform: scale(0)   rotate(-25deg); }
+  60%  { transform: scale(1.3) rotate(10deg); }
+  85%  { transform: scale(0.92) rotate(-3deg); }
+  100% { transform: scale(1)   rotate(0); }
+}
+
+@keyframes rts-toast-icon-shake {
+  0%   { transform: translateX(0); }
+  20%  { transform: translateX(-3px); }
+  40%  { transform: translateX(3px); }
+  60%  { transform: translateX(-2px); }
+  80%  { transform: translateX(2px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes rts-toast-icon-tilt {
+  0%   { transform: rotate(-12deg) scale(0.7); }
+  60%  { transform: rotate(8deg)   scale(1.15); }
+  100% { transform: rotate(0)      scale(1); }
+}
+
+@keyframes rts-toast-icon-pulse {
+  0%   { transform: scale(0.7); opacity: 0.4; }
+  60%  { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1);   opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rts-toast__icon { animation: none; }
+}
+
+.rts-toast__msg {
+  flex: 1;
+}
+
+.rts-toast__close {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  padding: 0 0 0 0.25rem;
+  cursor: pointer;
+  color: currentColor;
+  opacity: .55;
+  font-size: 1.15rem;
+  line-height: 1;
+  transition: opacity .15s;
+}
+
+.rts-toast__close:hover { opacity: 1; }
+
+@keyframes rts-toast-in {
+  from { opacity: 0; transform: translateY(.75rem) scale(.95); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes rts-toast-out {
+  to { opacity: 0; transform: translateY(.5rem) scale(.95); }
+}
+
+@media (max-width: 480px) {
+  #rts-toast-container {
+    left: 1rem;
+    right: 1rem;
+    max-width: 100%;
+    bottom: 1rem;
+  }
+}

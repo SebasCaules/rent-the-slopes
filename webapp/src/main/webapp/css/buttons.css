@@ -2,8 +2,8 @@
    BUTTONS — .btn-custom and all variants
    ============================================================ */
 
-/* FX-22: --btn-cyan-*/--btn-blue-* tokens (incl. dark overrides) are defined
-   once in colors.css (SSOT) — no local :root redeclaration here. */
+/* FX-22: los tokens de botón cyan y blue (incl. overrides dark) se definen
+   una sola vez en colors.css (SSOT) — sin redeclaración local de :root acá. */
 
 .btn.btn-custom {
   display: inline-flex;

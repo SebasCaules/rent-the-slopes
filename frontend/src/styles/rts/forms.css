@@ -1,0 +1,420 @@
+/* ============================================================
+   FORMS — form controls, labels, textareas, dark mode overrides
+   ============================================================ */
+
+/* ---------------- VALIDATION ERRORS ---------------- */
+
+.formError {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-danger-text, #b91c1c);
+}
+
+/* The shared <paw:text-input> tag renders every Spring <form:errors> message as
+   <p class="publish-field__error">. The canonical rule MUST live here in the
+   globally-loaded forms.css (not in the page-specific publish.css) so the error
+   text is red on EVERY page that uses the component — including the auth pages
+   (login, reset-password, reactivate-account) and admin pages that load the global
+   stylesheets but NOT publish.css. Without this it falls back to the default <p>
+   color (black). Same rationale as the live password-rules checklist and the
+   char-counter chip below. Scoped overrides (.modal-content / .admin-report-section
+   / #profilePasswordModal) only tweak layout and layer on top of this base. */
+.publish-field__error {
+  margin: 0.42rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--color-danger-text, #b91c1c);
+}
+
+/* ---------------- FORM FIELDS ---------------- */
+
+.form-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--slate-600);
+  margin-bottom: 0.4rem;
+}
+
+.form-control,
+.form-select {
+  min-height: 3.1rem;
+  border: 1.5px solid color-mix(in srgb, var(--btn-cyan-200) 72%, var(--prussian-blue));
+  border-radius: 1rem;
+  background-color: rgba(255, 255, 255, 0.98);
+  color: var(--prussian-blue);
+  font-size: 1rem;
+  font-weight: 500;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-control::placeholder {
+  color: color-mix(in srgb, var(--prussian-blue) 42%, white);
+}
+
+.form-select {
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%236D84A1' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+  background-size: 0.95rem 0.95rem;
+}
+
+textarea.form-control {
+  min-height: 7.5rem;
+  resize: vertical;
+}
+
+.form-control:hover,
+.form-select:hover {
+  border-color: var(--btn-cyan-300);
+  background-color: #ffffff;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--btn-cyan-500);
+  background-color: #ffffff;
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--btn-cyan-200) 40%, transparent);
+}
+
+.form-control:disabled,
+.form-select:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+  background-color: color-mix(in srgb, var(--btn-cyan-50) 70%, #ffffff);
+}
+
+/* ============================================================
+   FORMS — DARK MODE / THEMING LAYER
+   ============================================================ */
+
+.form-label {
+  color: var(--color-text-muted);
+}
+
+.form-control,
+.form-select {
+  border: 1.5px solid color-mix(in srgb, var(--btn-cyan-200) 72%, var(--color-text));
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+.form-control::placeholder {
+  color: var(--color-text-subtle);
+}
+
+.form-control:hover,
+.form-select:hover {
+  background-color: var(--color-surface);
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: var(--color-surface);
+}
+
+.form-control:disabled,
+.form-select:disabled {
+  background-color: color-mix(in srgb, var(--btn-cyan-50) 70%, var(--color-surface));
+}
+
+/* ---------------- DARK MODE OVERRIDES — SELECT CHEVRON ---------------- */
+
+:root[data-theme="dark"] .form-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%238fa1bd' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+}
+
+/* ---------------- BOOTSTRAP FORM OVERRIDES ---------------- */
+/* Re-route Bootstrap's hardcoded color utilities through our tokens */
+
+.form-control,
+.form-select,
+textarea.form-control {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+.form-control::placeholder,
+textarea.form-control::placeholder {
+  color: var(--color-text-subtle);
+  opacity: 1;
+}
+
+.form-control:focus,
+.form-select:focus,
+textarea.form-control:focus {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-accent);
+}
+
+.form-control:disabled,
+.form-control[readonly],
+.form-select:disabled {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+
+.form-label,
+.form-check-label,
+.col-form-label {
+  color: var(--color-text);
+}
+
+.form-text {
+  color: var(--color-text-muted);
+}
+
+.form-check-input {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+.form-check-input:checked {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.input-group-text {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+.publish-field__password {
+  position: relative;
+  display: block;
+}
+
+.publish-field__control--password {
+  padding-right: 3rem;
+}
+
+.publish-field__password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.55rem;
+  transform: translateY(-50%);
+  width: 2.25rem;
+  height: 2.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: var(--color-text-subtle);
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+  padding: 0;
+}
+
+.publish-field__password-toggle:hover,
+.publish-field__password-toggle:focus-visible {
+  color: var(--btn-cyan-600);
+  background: color-mix(in srgb, var(--btn-cyan-200) 45%, transparent);
+  outline: none;
+}
+
+.publish-field__password-toggle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---- Live password-requirements checklist (shared, used by text-input.tag) ----
+   Lives here in the globally-loaded forms.css (not publish.css) so it renders on
+   every page that uses the password field, including auth pages (reset-password,
+   register) that may not load publish.css.
+
+   Guidance, not an error: each requirement is a compact pill that starts NEUTRAL
+   (muted, hollow indicator) and turns GREEN the moment it is satisfied. We never
+   paint requirements red while the user is still typing, and there is no confusing
+   strikethrough on success. Every colour comes from a design token so it themes
+   correctly in light and dark mode. The JS that toggles the --met / --visible
+   classes lives in head.jsp. */
+.publish-field__password-rules {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.publish-field__password-rules--visible {
+  display: flex;
+  margin-top: 0.55rem;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.publish-field__password-rule {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.72rem 0.28rem 0.52rem;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 550;
+  line-height: 1.25;
+  color: var(--color-text-muted);
+  background: color-mix(in srgb, var(--color-text-subtle) 12%, transparent);
+  border: 1px solid transparent;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.publish-field__password-rule i {
+  font-size: 0.9rem;
+  flex-shrink: 0;
+  color: var(--color-text-subtle);
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.publish-field__password-rule--met {
+  color: var(--color-success-text);
+  background: var(--color-success-soft);
+  border-color: color-mix(in srgb, var(--color-success) 35%, transparent);
+}
+
+.publish-field__password-rule--met i {
+  color: var(--color-success);
+  animation: pawPasswordRulePop 0.28s ease;
+}
+
+/* Satisfying little pop when a requirement flips to met. */
+@keyframes pawPasswordRulePop {
+  0%   { transform: scale(0.5); }
+  55%  { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .publish-field__password-rules { transition: none; }
+  .publish-field__password-rule,
+  .publish-field__password-rule i { transition: none; }
+  .publish-field__password-rule--met i { animation: none; }
+}
+
+/* ---- Character counter (shared, used in publish, admin, and other forms) ---- */
+
+.publish-field__char-wrap {
+  position: relative;
+}
+
+[data-char-wrap] textarea[data-char-input] {
+  padding-bottom: 2.2rem;
+}
+
+[data-char-wrap] input[data-char-input] {
+  padding-right: 5rem;
+}
+
+.publish-field__char-count {
+  position: absolute;
+  right: 0.85rem;
+  bottom: 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-text-subtle, #94a3b8);
+  letter-spacing: 0.04em;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-surface-muted, #f1f5f9);
+  transition: color 0.2s ease, background 0.2s ease;
+  pointer-events: none;
+}
+
+.publish-field__char-wrap.is-near-limit .publish-field__char-count {
+  color: #b45309;
+  background: #fef3c7;
+}
+
+.publish-field__char-wrap.is-at-limit .publish-field__char-count {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+:root[data-theme="dark"] .publish-field__char-count {
+  background: rgba(15, 42, 76, 0.6);
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .publish-field__char-wrap.is-near-limit .publish-field__char-count {
+  color: #fcd34d;
+  background: rgba(120, 53, 15, 0.35);
+}
+
+:root[data-theme="dark"] .publish-field__char-wrap.is-at-limit .publish-field__char-count {
+  color: #fca5a5;
+  background: rgba(127, 29, 29, 0.45);
+}
+
+/* ---- Char counter chip (shared by every <paw:text-input> with maxlength) ----
+   Lives here in the global forms.css so the chip is styled on EVERY page that uses
+   the component — not just the publish/edit flow. Pages that only link a page-specific
+   stylesheet (admin, auth, location, my-listings) would otherwise render the counter as
+   unstyled inline text. Colors come from semantic tokens, so the chip flips in dark mode
+   with no override. */
+.publish-field__char-wrap {
+  position: relative;
+}
+
+/* The [data-char-wrap] attribute bumps specificity to (0,3,1) so this reserved bottom
+   band beats page-level textarea padding overrides (e.g. .admin-report-section
+   textarea.publish-field__control) regardless of stylesheet load order. */
+.publish-field__char-wrap[data-char-wrap] textarea.publish-field__control {
+  padding-bottom: 2.2rem;
+}
+
+.publish-field__char-count {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.55rem;
+  display: inline-flex;
+  align-items: baseline;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  letter-spacing: 0.02em;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--color-text) 10%, transparent);
+  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+  pointer-events: none;
+}
+
+.publish-field__char-wrap.is-near-limit .publish-field__char-count {
+  color: var(--color-warning-text);
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning-border);
+}
+
+.publish-field__char-wrap.is-at-limit .publish-field__char-count {
+  color: var(--color-danger-text);
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
+}
+
+.publish-field__char-suffix {
+  margin-left: 0.35rem;
+  color: inherit;
+  opacity: 0.65;
+  font-weight: 500;
+}
+
+/* Inline variant — single-line text inputs. The chip sits bottom-right, identical to
+   the textarea variant, so the counter lands in the same corner across every text input.
+   The reserved right padding keeps typed text from sliding under the chip. */
+.publish-field__char-wrap--inline .publish-field__control {
+  padding-right: 4.5rem;
+}

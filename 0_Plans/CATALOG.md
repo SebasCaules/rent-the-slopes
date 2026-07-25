@@ -1,7 +1,7 @@
 # Catálogo de Planes — `0_Plans/`
 
 > Índice de **todos** los planes, por **tópico** → **tipo**. Auditorías: [`audits/README.md`](audits/README.md).
-> Última actualización: **2026-07-03**.
+> Última actualización: **2026-07-25**.
 
 ## Reglas para crear un plan
 
@@ -46,6 +46,7 @@
 | [03-frontend-design-system.md](rest-migration/final/03-frontend-design-system.md) | Doc (SSOT) | **Design system del front actual verificado contra el código** (hardening 2026-07-03): tokens light+dark exactos de `colors.css`, los **54** tags → componentes React con props, patrones JS/UX de paridad (clipboard HTTP-safe, estado-en-URL, theme pre-paint), i18n (1774 claves ×3 locales, split SPA/backend), a11y, y fix-list de 28 ítems del front actual (NO aplicada). Hallazgo: Manrope se declara pero nunca se carga (resuelto en `04 §2 D-26`) |
 | [04-frontend-transfer-spec.md](rest-migration/final/04-frontend-transfer-spec.md) | Doc (spec) | **Transfer spec JSP→React pantalla por pantalla** (36 pantallas en 5 verticales, spotcheckeadas contra el repo): ruta, guard, componentes de `03 §4`, endpoints de `01 §5`, estado-en-URL con reglas de reset, forms→`ErrorDto`, i18n, paridad no obvia, tests. + 12 estándares React duros + **27 decisiones D-01..D-27** que cierran toda open question |
 | [05-execution-runbook.md](rest-migration/final/05-execution-runbook.md) | Runbook | **El punto de entrada del ejecutor (Opus): 141 pasos atómicos** en 4 partes (B0-B2 infra/JWT/mappers · B3.0-B3.3 rollout por ola · S-A-S-E andamiaje SPA · S-F0-FIN pantallas+i18n+cache+tests), cada paso con toca/qué-hacer/done-test ejecutable/dependencias/rollback. Verificado paso-a-paso (no muestreo) contra código y contrato; **cero decisiones abiertas** |
+| [06-orquestacion-frontend-e2e.md](rest-migration/final/06-orquestacion-frontend-e2e.md) | Doc (orquestación) | **Cómo ejecutar el tramo frontend del runbook multi-sesión/multi-modelo** (2026-07-25, Fable 5): estado verificado (código 0%, port `rts-react` 54 .tsx en verde pero presentacional y untracked), 9 gaps de Fase 0 (G-01 reconciliar port↔runbook — ningún doc del set conoce el port; G-07 archivos fantasma referenciados por este CATALOG que no existen), jerarquía Fable(N0)/Opus(N1 orquestador por ola)/Sonnet(N2 workers + verificador adversarial), pipeline F0-F7 mock-first (MSW, gates CHECK-mock/CHECK-real) con presupuestos en tokens (~17-18M), protocolo de autofeed (`EXEC_STATE.md` + `/handoff` + prompt de reanudación) y esqueleto de Workflow por ola |
 | [_ANEXO-endpoints-inventory.md](rest-migration/final/_ANEXO-endpoints-inventory.md) | Doc (anexo) | Inventario de los **96 endpoints HTTP reales** (34 controllers + Spring Security) cruzado fila-por-fila contra la tabla de rollout de `01 §5` |
 | [_CHANGELOG-fable5.md](rest-migration/final/_CHANGELOG-fable5.md) | Doc (registro) | Registro de la sesión de hardening: 22 fixes de F1 con fuente, verdicts de los spotchecks, y las re-decisiones tardías (favoritos patrón-conexión, start-review sobre el producto, Manrope, context path dev-vs-Pampero) |
 
@@ -84,6 +85,15 @@
 | [AUDIT_friccion-sesiones-claude.md](claude-harness/AUDIT_friccion-sesiones-claude.md) | Doc (auditoría) | Meta-auditoría de ~113 sesiones de Claude Code (jun–jul 2026, 6 sub-agentes mineros): 12 clusters de fricción rankeados con evidencia + propuestas — skills nuevas (`/smoke`, `/handoff`, `/bug`, `/docs-export`), hooks (paridad i18n, gate de `git commit`, "comandos-no-ejecución", fix del auto-launch), sección "Reglas operativas de sesión" para CLAUDE.md, e higiene de skills muertas |
 | [plan_harness-friction-fixes.md](claude-harness/plan_harness-friction-fixes.md) | Feature (tooling) | Plan de implementación de TODO lo del audit: 6 fases / 15 ítems (S-01 script de checks → H-01..05 hooks → D-01 CLAUDE.md → K-01..03 skills nuevas → U-01..03 updates a skills → G-01/02 higiene + wiki), cada uno con archivos exactos, spec y done-test. **✅ Ejecutado (2026-07-04)** |
 | [../BUGS.md](../0_Plans/BUGS.md) | Doc (vivo) | Ledger de bugs reportados (mantenido por la skill `/bug`): síntoma verbatim, superficie, intentos fallidos, estado. Un bug se describe una sola vez; toda sesión de fix lo consulta primero |
+
+---
+
+## `design-sync/` — Sync del design system a claude.ai/design (meta)
+
+| Archivo | Tipo | Descripción |
+|---|---|---|
+| [plan_hallazgos-app-desde-design-sync.md](design-sync/plan_hallazgos-app-desde-design-sync.md) | Bug Fix (backlog) | **10 hallazgos sobre `webapp/` que salieron de portar los 54 tags a React y renderizar cada componente aislado.** A-01 (alta, funcional): `RETURNED`/`RETURN_LATE` no tienen rama en `rent-action-panel.tag` → una reserva devuelta muestra "Reserva cancelada" a ambas partes. A-02 (a11y): copyright del footer a ~3.5:1 de contraste. A-03: `filter-checkbox.tag` emite su documentación como comentario HTML en cada página. A-04..A-10: `char-counter.js` duplicado en `head.jsp`, colisión de flag `__pcNavInit`, Manrope nunca cargada, `.text-h1--hero` muerta+invisible, `.btn-cyan-soft-custom` muerta, tokens `--btn-*` duplicados, carrusel con ids fijos. Cada uno con evidencia `archivo:línea`, fix propuesto y orden sugerido |
+| [HANDOFF_2026-07-24_revision-fable5.md](design-sync/HANDOFF_2026-07-24_revision-fable5.md) | Doc (handoff/auditoría) | Handover para que una sesión **Fable 5** verifique lo que produjo **Opus 5** en el sync a claude.ai/design (port React de los 54 custom tags en `.design-sync/rts-react/` reusando el CSS real del repo). Corte exacto Fable/Opus, checklist A→G (scope, cobertura de previews+grades, honestidad de grades contra screenshots, fidelidad vs los `.tag`, estado del bundle, estado del proyecto subido, validación del header de convenciones), 8 adjudicaciones a no re-litigar y prompt de reanudación |
 
 ---
 

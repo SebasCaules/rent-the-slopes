@@ -1,0 +1,26 @@
+{
+  "title": "Pausas programadas",
+  "create": "Programar pausa",
+  "delete": "Eliminar",
+  "from": "Desde",
+  "to": "Hasta",
+  "empty": "No hay pausas programadas",
+  "loading": "Cargando pausas…",
+  "form": {
+    "range": "Período de pausa"
+  },
+  "errors": {
+    "rangeRequired": "Debes seleccionar un período de pausa",
+    "generic": "No pudimos guardar la pausa. Intentá nuevamente."
+  },
+  "flash": {
+    "created": "Pausa programada correctamente.",
+    "deleted": "Pausa eliminada."
+  },
+  "deleteConfirm": {
+    "title": "¿Eliminar esta pausa?",
+    "body": "El período volverá a estar disponible para reservas.",
+    "confirm": "Eliminar",
+    "cancel": "Cancelar"
+  }
+}

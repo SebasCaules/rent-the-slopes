@@ -1,0 +1,31 @@
+{
+  "edit": "Editar producto",
+  "view": "Ver producto",
+  "prev": "Foto anterior",
+  "next": "Foto siguiente",
+  "delete": "Eliminar",
+  "stats": "Estadísticas",
+  "availability": "Ver disponibilidad",
+  "moderation": "Ver moderación y reportes",
+  "replicate": "Replicar",
+  "status": {
+    "active": "Publicación activa",
+    "paused": "Publicación pausada",
+    "underReview": "Bajo revisión",
+    "noPickupSpot": "Sin punto de retiro"
+  },
+  "reviews": {
+    "none": "Sin reseñas aún",
+    "count_one": "{{count}} reseña",
+    "count_other": "{{count}} reseñas"
+  },
+  "rating": {
+    "aria": "Calificación: {{score}} de 5"
+  },
+  "imageAlt": "Imagen del producto: {{title}}",
+  "favorite": {
+    "add": "Guardar en favoritos",
+    "remove": "Quitar de favoritos",
+    "indicator": "En tus favoritos"
+  }
+}

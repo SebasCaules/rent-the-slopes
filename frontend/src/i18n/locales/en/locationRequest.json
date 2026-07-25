@@ -1,0 +1,29 @@
+{
+  "title": "Request a new location",
+  "subtitle": "Fill in the form to request a new location to be added. An administrator will review your request.",
+  "label": {
+    "city": "City / Town",
+    "region": "Province"
+  },
+  "placeholder": {
+    "city": "E.g.: Bariloche",
+    "region": "E.g.: Río Negro, Argentina"
+  },
+  "cancel": "Go back",
+  "submit": "Submit request",
+  "submitting": "Submitting…",
+  "requiredSr": "(required)",
+  "validation": {
+    "notBlank": "This field is required.",
+    "size": "This field must be at most {{max}} characters."
+  },
+  "errors": {
+    "conflict": "A location with those details already exists.",
+    "generic": "We couldn't submit your request. Please try again."
+  },
+  "success": {
+    "title": "Request submitted",
+    "desc": "Your request was submitted. An administrator will review it soon.",
+    "cta": "Got it"
+  }
+}

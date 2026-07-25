@@ -14,6 +14,16 @@
     "prev": { "aria": "Página anterior" },
     "next": { "aria": "Página siguiente" }
   },
+  "catalog": {
+    "count_one": "{{count}} producto encontrado",
+    "count_other": "{{count}} productos encontrados"
+  },
+  "products": {
+    "title": "Catálogo de productos"
+  },
+  "landing": {
+    "title": "Inicio"
+  },
   "login": {
     "title": "Iniciar Sesión"
   },
@@ -50,5 +60,35 @@
   },
   "onboarding": {
     "title": "Completá tu punto de retiro para continuar"
+  },
+  "editProduct": {
+    "title": "Editar publicación"
+  },
+  "publish": {
+    "title": "Publicar equipamiento"
+  },
+  "productStatistics": {
+    "title": "Estadísticas del producto"
+  },
+  "availability": {
+    "title": "Disponibilidad del producto"
+  },
+  "myListings": {
+    "title": "Mis publicaciones"
+  },
+  "productDetail": {
+    "title": "Detalle del producto"
+  },
+  "pauses": {
+    "title": "Pausas programadas"
+  },
+  "locationRequest": {
+    "title": "Solicitar nueva ubicación"
+  },
+  "favorites": {
+    "title": "Mis favoritos"
+  },
+  "myHistory": {
+    "title": "Mi historial"
   }
 }

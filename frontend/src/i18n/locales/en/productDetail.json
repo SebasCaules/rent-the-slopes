@@ -1,0 +1,247 @@
+{
+  "title": "Product detail",
+  "loading": "Loading…",
+  "loadError": "We couldn't load this product.",
+  "rentDates": "Rental dates",
+  "rentDatesPlaceholder": "Select dates",
+  "total": "Total",
+  "perDay": "Price per day",
+  "totalDays": "Total days",
+  "requestBooking": "Request booking",
+  "availabilityNote": "Availability subject to owner's confirmation",
+  "description": "Description",
+  "sent": {
+    "success": {
+      "title": "Request sent!",
+      "desc": "Your request was sent successfully. The owner will receive a notification and will get in touch soon."
+    },
+    "error": {
+      "title": "Something went wrong",
+      "desc": "We couldn't send the notification to the owner. Your booking was registered, but check your connection and try again if you don't receive a response."
+    },
+    "understood": "Got it"
+  },
+  "selfProvider": {
+    "disabled": "This product is yours"
+  },
+  "historical": {
+    "title": "This listing is no longer available",
+    "desc": "You are viewing a read-only snapshot; no actions can be taken on this listing"
+  },
+  "flash": {
+    "selfProviderError": "You cannot rent your own product."
+  },
+  "owner": {
+    "edit": "Edit listing",
+    "replicate": "Replicate"
+  },
+  "pauses": {
+    "manage": "Manage pauses"
+  },
+  "admin": {
+    "label": "Admin actions",
+    "action": {
+      "pause": "Pause",
+      "resume": "Resume",
+      "delete": "Delete"
+    },
+    "pause": {
+      "title": "Pause this listing?",
+      "body": "The listing will stop appearing in the catalog. The provider can re-activate it later.",
+      "confirm": "Yes, pause",
+      "cancel": "Cancel"
+    },
+    "delete": {
+      "title": "Delete this listing?",
+      "body": "The listing will be marked as deleted and stop being visible to everyone. This action cannot be undone.",
+      "confirm": "Delete",
+      "cancel": "Cancel"
+    }
+  },
+  "share": {
+    "button": "Share",
+    "modal": {
+      "title": "Share listing",
+      "subtitle": "Copy this link to share it with anyone."
+    },
+    "copyBtn": "Copy link",
+    "via": "or share on",
+    "whatsapp": { "aria": "Share on WhatsApp" },
+    "facebook": { "aria": "Share on Facebook" }
+  },
+  "report": {
+    "button": "Report product",
+    "modal": {
+      "title": "Report this product",
+      "intro": "Helps us keep the platform safe. Your identity is only visible to admins."
+    },
+    "reason": {
+      "label": "Reason",
+      "placeholder": "Choose a reason",
+      "INAPPROPRIATE_CONTENT": "Inappropriate content",
+      "FRAUDULENT_LISTING": "Fraudulent listing",
+      "MISLEADING_INFO": "Misleading information",
+      "PROHIBITED_ITEM": "Prohibited item",
+      "SPAM_DUPLICATE": "Spam or duplicate",
+      "OTHER": "Other"
+    },
+    "comments": {
+      "label": "Comments (optional)",
+      "placeholder": "Tell us what happened (max 1000 characters)"
+    },
+    "submit": "Send report",
+    "cancel": "Cancel",
+    "confirm": {
+      "title": "Send this report?",
+      "body": "You're about to report this listing to the administrators. They'll review the case and may take action on the product.",
+      "confirmBtn": "Yes, send report",
+      "cancelBtn": "Cancel"
+    },
+    "sent": {
+      "title": "Report sent"
+    },
+    "flash": {
+      "success": "Thanks. Your report has been received and will be reviewed.",
+      "error": {
+        "self": "You cannot report your own product.",
+        "invalid": "Could not send the report. Please review the data."
+      }
+    }
+  },
+  "favorite": {
+    "add": "Save to favorites",
+    "remove": "Remove from favorites",
+    "flash": {
+      "added": "Added to favorites",
+      "removed": "Removed from favorites"
+    }
+  },
+  "pickupSpots": {
+    "label": "Pickup spots",
+    "schedule": "{{from}} – {{to}}",
+    "showMore": "Show {{count}} more",
+    "showLess": "Show less"
+  },
+  "paymentMethods": {
+    "label": "Payment methods"
+  },
+  "payment": {
+    "cash": { "label": "Cash" },
+    "bankTransfer": { "label": "Bank transfer" }
+  },
+  "attr": {
+    "brand": "Brand",
+    "size": "Size",
+    "category": "Category",
+    "gender": "Gender"
+  },
+  "reviews": {
+    "sectionTitle": "Reviews",
+    "empty": {
+      "title": "No reviews yet",
+      "desc": "This product has no reviews yet."
+    },
+    "count_zero": "{{count}} reviews",
+    "count_one": "1 review",
+    "count_other": "{{count}} reviews",
+    "photoAlt": "Photo from this review",
+    "ratingAria": "{{score}} out of 5",
+    "reply": {
+      "label": "Owner reply",
+      "posted": "Replied on {{date}}"
+    }
+  },
+  "modal": {
+    "title": "Book product",
+    "subtitle": "Fill in your details to book:",
+    "rentDates": "Rental dates *",
+    "rentDatesPlaceholder": "Select dates",
+    "datesRequired": "Choose the dates for your booking.",
+    "total": "Total",
+    "perDay": "Price per day",
+    "totalDays": "Total days",
+    "btnCancel": "Cancel",
+    "btnConfirm": "Confirm request",
+    "sending": "Sending…",
+    "pickupSpotLabel": "Pickup spot *",
+    "pickupSpotRequired": "Choose a pickup spot."
+  },
+  "carousel": {
+    "close": "Close",
+    "prev": "Previous",
+    "next": "Next",
+    "mainAlt": "Main image",
+    "expandedAlt": "Expanded image"
+  },
+  "confirmClose": "Close",
+  "calendar": {
+    "ariaLabel": "Select date range",
+    "prevYear": "Previous year",
+    "nextYear": "Next year",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "clear": "Clear",
+    "cleared": "Range cleared",
+    "startSelected": "Start date selected",
+    "startUpdated": "Start date updated",
+    "rangeUnavailable": "Range unavailable. Pick a new start date",
+    "rangeSelected": "Date range selected",
+    "legendPause": "Pause",
+    "legendRented": "Booked",
+    "legendBlocked": "Blocked days"
+  },
+  "enum": {
+    "category": {
+      "jacket": "Jacket",
+      "pants": "Pants",
+      "base-layer": "Base Layer",
+      "mid-layer": "Mid Layer",
+      "snowsuit": "Snowsuit",
+      "vest": "Vest",
+      "skis": "Skis",
+      "ski-poles": "Ski Poles",
+      "snowboard": "Snowboard",
+      "ski-boots": "Ski Boots",
+      "snowboard-boots": "Snowboard Boots",
+      "gloves": "Gloves",
+      "helmet": "Helmet",
+      "goggles": "Goggles"
+    },
+    "condition": {
+      "new": "New",
+      "like-new": "Like New",
+      "good": "Good",
+      "fair": "Fair"
+    },
+    "gender": {
+      "men": "Men",
+      "women": "Women",
+      "unisex": "Unisex"
+    },
+    "size": {
+      "xxs": "XXS", "xs": "XS", "s": "S", "m": "M", "l": "L", "xl": "XL", "xxl": "XXL",
+      "eu-36": "EU 36", "eu-36-5": "EU 36.5", "eu-37": "EU 37", "eu-37-5": "EU 37.5",
+      "eu-38": "EU 38", "eu-38-5": "EU 38.5", "eu-39": "EU 39", "eu-39-5": "EU 39.5",
+      "eu-40": "EU 40", "eu-40-5": "EU 40.5", "eu-41": "EU 41", "eu-41-5": "EU 41.5",
+      "eu-42": "EU 42", "eu-42-5": "EU 42.5", "eu-43": "EU 43", "eu-43-5": "EU 43.5",
+      "eu-44": "EU 44", "eu-44-5": "EU 44.5", "eu-45": "EU 45", "eu-45-5": "EU 45.5",
+      "eu-46": "EU 46", "eu-46-5": "EU 46.5", "eu-47": "EU 47", "eu-47-5": "EU 47.5",
+      "eu-48": "EU 48"
+    },
+    "status": {
+      "active": "Active",
+      "paused": "Paused",
+      "deleted": "Deleted",
+      "pending-location": "Awaiting Location Approval",
+      "under-review": "Under Review",
+      "paused-no-pickup-spot": "Paused (no pickup spot)"
+    }
+  },
+  "currency": {
+    "symbol": {
+      "usd": "US$",
+      "ars": "AR$",
+      "eur": "EUR€"
+    }
+  }
+}

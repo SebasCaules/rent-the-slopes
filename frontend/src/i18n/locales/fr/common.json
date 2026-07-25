@@ -14,6 +14,16 @@
     "prev": { "aria": "Page précédente" },
     "next": { "aria": "Page suivante" }
   },
+  "catalog": {
+    "count_one": "{{count}} produit trouvé",
+    "count_other": "{{count}} produits trouvés"
+  },
+  "products": {
+    "title": "Catalogue de produits"
+  },
+  "landing": {
+    "title": "Accueil"
+  },
   "login": {
     "title": "Se connecter"
   },
@@ -50,5 +60,35 @@
   },
   "onboarding": {
     "title": "Configurez votre point de retrait pour continuer"
+  },
+  "editProduct": {
+    "title": "Modifier l'annonce"
+  },
+  "publish": {
+    "title": "Publier un équipement"
+  },
+  "productStatistics": {
+    "title": "Statistiques du produit"
+  },
+  "availability": {
+    "title": "Disponibilité du produit"
+  },
+  "myListings": {
+    "title": "Mes annonces"
+  },
+  "productDetail": {
+    "title": "Détail du produit"
+  },
+  "pauses": {
+    "title": "Pauses planifiées"
+  },
+  "locationRequest": {
+    "title": "Demander une nouvelle localisation"
+  },
+  "favorites": {
+    "title": "Mes favoris"
+  },
+  "myHistory": {
+    "title": "Mon historique"
   }
 }

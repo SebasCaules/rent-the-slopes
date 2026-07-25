@@ -1,0 +1,160 @@
+{
+  "heading": "Catalogue de produits",
+  "subtitle": "Parcourez tout l'équipement disponible et utilisez les filtres pour trouver ce qu'il vous faut.",
+  "empty": {
+    "title": "Pas encore de résultats.",
+    "desc": "Essayez d'autres filtres ou soyez la première personne à publier un produit.",
+    "publish": "Publier un produit"
+  },
+  "search": {
+    "placeholder": "Rechercher du matériel de ski, snowboard...",
+    "button": "Rechercher"
+  },
+  "sort": {
+    "label": "Trier par",
+    "title": {
+      "asc": "Titre (A → Z)",
+      "desc": "Titre (Z → A)"
+    },
+    "condition": {
+      "asc": "État (meilleur d'abord)",
+      "desc": "État (pire d'abord)"
+    },
+    "price": {
+      "asc": "Prix (croissant)",
+      "desc": "Prix (décroissant)"
+    },
+    "total-price": {
+      "asc": "Prix total (croissant)",
+      "desc": "Prix total (décroissant)"
+    },
+    "rating": {
+      "asc": "Note (croissante)",
+      "desc": "Note (décroissante)"
+    }
+  },
+  "filter": {
+    "panelTitle": "Filtres",
+    "clear": "Effacer les filtres",
+    "label": {
+      "location": "Localisation",
+      "category": "Catégorie",
+      "gender": "Genre",
+      "condition": "État",
+      "currency": "Devise et prix",
+      "dateRange": "Disponibilité",
+      "minRating": "Note minimale"
+    },
+    "currencyHint": "Sélectionnez une devise pour filtrer par prix",
+    "priceRange": {
+      "min": "Min",
+      "max": "Max"
+    },
+    "sizesNestedTitle": "Tailles",
+    "minRating": {
+      "any": "Toute note",
+      "suffix": "ou plus"
+    }
+  },
+  "days_one": "{{count}} jour",
+  "days_other": "{{count}} jours",
+  "dateRange": {
+    "pill": "{{from}} - {{to}} · {{days}}"
+  },
+  "rentTotal": {
+    "days_one": "total · {{count}} jour",
+    "days_other": "total · {{count}} jours"
+  },
+  "calendar": {
+    "placeholder": "Sélectionner les dates",
+    "ariaLabel": "Sélectionner une plage de dates",
+    "prevYear": "Année précédente",
+    "nextYear": "Année suivante",
+    "prevMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "clear": "Effacer",
+    "cleared": "Plage effacée",
+    "startSelected": "Date de début sélectionnée",
+    "startUpdated": "Date de début mise à jour",
+    "rangeUnavailable": "Plage indisponible. Sélectionnez une nouvelle date de début",
+    "rangeSelected": "Plage de dates sélectionnée",
+    "legendPause": "Pause",
+    "legendRented": "Réservé",
+    "legendBlocked": "Jours bloqués",
+    "months": ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"],
+    "days": ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"]
+  },
+  "enum": {
+    "category": {
+      "jacket": "Veste",
+      "pants": "Pantalon",
+      "base-layer": "Sous-vêtement",
+      "mid-layer": "Couche intermédiaire",
+      "snowsuit": "Combinaison de ski",
+      "vest": "Gilet",
+      "skis": "Skis",
+      "ski-poles": "Bâtons de ski",
+      "snowboard": "Snowboard",
+      "ski-boots": "Chaussures de ski",
+      "snowboard-boots": "Chaussures de snowboard",
+      "gloves": "Gants",
+      "helmet": "Casque",
+      "goggles": "Lunettes de ski"
+    },
+    "size": {
+      "xxs": "XXS",
+      "xs": "XS",
+      "s": "S",
+      "m": "M",
+      "l": "L",
+      "xl": "XL",
+      "xxl": "XXL",
+      "eu-36": "EU 36",
+      "eu-36-5": "EU 36.5",
+      "eu-37": "EU 37",
+      "eu-37-5": "EU 37.5",
+      "eu-38": "EU 38",
+      "eu-38-5": "EU 38.5",
+      "eu-39": "EU 39",
+      "eu-39-5": "EU 39.5",
+      "eu-40": "EU 40",
+      "eu-40-5": "EU 40.5",
+      "eu-41": "EU 41",
+      "eu-41-5": "EU 41.5",
+      "eu-42": "EU 42",
+      "eu-42-5": "EU 42.5",
+      "eu-43": "EU 43",
+      "eu-43-5": "EU 43.5",
+      "eu-44": "EU 44",
+      "eu-44-5": "EU 44.5",
+      "eu-45": "EU 45",
+      "eu-45-5": "EU 45.5",
+      "eu-46": "EU 46",
+      "eu-46-5": "EU 46.5",
+      "eu-47": "EU 47",
+      "eu-47-5": "EU 47.5",
+      "eu-48": "EU 48"
+    },
+    "gender": {
+      "men": "Hommes",
+      "women": "Femmes",
+      "unisex": "Unisexe"
+    },
+    "condition": {
+      "new": "Neuf",
+      "like-new": "Comme neuf",
+      "good": "Bon",
+      "fair": "Correct"
+    },
+    "currency": {
+      "usd": "USD $",
+      "ars": "ARS $",
+      "eur": "EUR €"
+    }
+  },
+  "currencySymbol": {
+    "usd": "US$",
+    "ars": "AR$",
+    "eur": "EUR€"
+  }
+}

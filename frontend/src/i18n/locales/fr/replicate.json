@@ -1,0 +1,188 @@
+{
+  "title": "Répliquer l'annonce",
+  "subtitle": "Une nouvelle annonce sera créée avec les données de l'originale",
+  "loading": "Chargement de l'annonce d'origine…",
+  "btn": {
+    "discard": "Annuler",
+    "submit": "Créer l'annonce",
+    "submitting": "Création…"
+  },
+  "error": {
+    "generic": "Nous n'avons pas pu créer l'annonce. Réessayez."
+  },
+  "images": {
+    "title": "Photos",
+    "description": "Réordonnez ou supprimez les photos de l'annonce originale et ajoutez de nouvelles photos pour la nouvelle annonce. Au moins une image est requise.",
+    "hint": "Vous pouvez importer jusqu'à 7 images au total.",
+    "required": "Ajoutez au moins une image.",
+    "sizeError": "Certaines images dépassent la limite de {{max}} Mo."
+  },
+  "form": {
+    "section": {
+      "details": "Détails du produit",
+      "pricing": "Tarification",
+      "images": {
+        "drag": "Glissez des images ici ou",
+        "browse": "parcourir",
+        "formats": "PNG, JPG jusqu'à 10 Mo"
+      }
+    },
+    "label": {
+      "title": "Titre du produit *",
+      "description": "Description *",
+      "currency": "Monnaie *",
+      "location": "Lieu *",
+      "locationRequestLink": "Vous ne trouvez pas votre lieu ? Demandez-en un nouveau",
+      "category": "Catégorie *",
+      "brand": "Marque",
+      "size": "Taille *",
+      "gender": "Genre *",
+      "condition": "État *",
+      "defaultPrice": "Prix par défaut par jour *",
+      "specialPrices": "Prix spéciaux",
+      "specialPrice": {
+        "from": "Du",
+        "to": "Au",
+        "amount": "Prix / jour"
+      }
+    },
+    "placeholder": {
+      "price": "Ex.: 45",
+      "brand": "Ex.: Rossignol",
+      "select": "Sélectionner..."
+    },
+    "defaultPrice": {
+      "note": "Le prix de base s'applique quand aucun prix spécial n'est actif."
+    },
+    "addSpecialPrice": "+ Ajouter un prix spécial",
+    "removeSpecialPrice": "Supprimer",
+    "specialPrice": {
+      "none": "Aucun prix spécial configuré.",
+      "note": "Les prix spéciaux ont la priorité sur le prix par défaut pour les dates indiquées."
+    }
+  },
+  "publishForm": {
+    "image": {
+      "coverBadge": "Couverture",
+      "dragToReorder": "Glisser pour réorganiser",
+      "remove": "Supprimer l'image"
+    }
+  },
+  "product": {
+    "payment": {
+      "section": "Moyens de paiement",
+      "intro": "Choisissez comment vous acceptez d'être payé pour cette annonce. Vous devez en offrir au moins un.",
+      "cash": {
+        "label": "Espèces",
+        "desc": "Vous paie en personne au retrait."
+      },
+      "bankTransfer": {
+        "label": "Virement bancaire",
+        "desc": "Vire sur votre CBU et joint le justificatif."
+      },
+      "cbuHint": "Pour accepter les virements, vous devez avoir un CBU enregistré dans",
+      "cbuLink": "votre profil"
+    },
+    "pickupSpots": {
+      "section": "Points de retrait",
+      "intro": "Choisissez où vous remettez et récupérez le matériel. Sélectionnez-en au moins un dans votre catalogue ou ajoutez-en un nouveau pour cette annonce.",
+      "catalogEyebrow": "Votre catalogue",
+      "orAddNew": "ou ajoutez-en un nouveau",
+      "newSpotTag": "Nouveau point de retrait",
+      "scheduleLabel": "Horaire de retrait",
+      "descPlaceholder": "Ex : hall de l'Hôtel Catedral, Bariloche",
+      "addNew": "Ajouter un nouveau point de retrait",
+      "catalogLink": "Gérer mon catalogue"
+    }
+  },
+  "profile": {
+    "pickupSpots": {
+      "empty": "Vous n'avez encore ajouté aucun point de retrait.",
+      "description": { "label": "Adresse" },
+      "from": { "label": "De" },
+      "to": { "label": "À" },
+      "remove": "Supprimer"
+    }
+  },
+  "conflictModal": {
+    "title": "Prix spécial en conflit",
+    "subtitle": "Ces prix spéciaux ont le même montant que le prix par défaut et ne s'appliqueraient jamais.",
+    "confirm": "Supprimer les conflits et enregistrer",
+    "cancel": "Modifier le prix par défaut",
+    "defaultLabel": "Prix par défaut",
+    "conflictsLabel": "Périodes en conflit",
+    "rangeJoin": "→",
+    "footnote": "Les prix spéciaux supprimés n'affectent pas les réservations déjà confirmées."
+  },
+  "currencySymbol": {
+    "usd": "US$",
+    "ars": "AR$",
+    "eur": "EUR€"
+  },
+  "enumCategory": {
+    "jacket": "Veste",
+    "pants": "Pantalon",
+    "base-layer": "Sous-vêtement",
+    "mid-layer": "Couche intermédiaire",
+    "snowsuit": "Combinaison de ski",
+    "vest": "Gilet",
+    "skis": "Skis",
+    "ski-poles": "Bâtons de ski",
+    "snowboard": "Snowboard",
+    "ski-boots": "Chaussures de ski",
+    "snowboard-boots": "Chaussures de snowboard",
+    "gloves": "Gants",
+    "helmet": "Casque",
+    "goggles": "Lunettes de ski"
+  },
+  "enumSize": {
+    "xxs": "XXS",
+    "xs": "XS",
+    "s": "S",
+    "m": "M",
+    "l": "L",
+    "xl": "XL",
+    "xxl": "XXL",
+    "eu-36": "EU 36",
+    "eu-36-5": "EU 36.5",
+    "eu-37": "EU 37",
+    "eu-37-5": "EU 37.5",
+    "eu-38": "EU 38",
+    "eu-38-5": "EU 38.5",
+    "eu-39": "EU 39",
+    "eu-39-5": "EU 39.5",
+    "eu-40": "EU 40",
+    "eu-40-5": "EU 40.5",
+    "eu-41": "EU 41",
+    "eu-41-5": "EU 41.5",
+    "eu-42": "EU 42",
+    "eu-42-5": "EU 42.5",
+    "eu-43": "EU 43",
+    "eu-43-5": "EU 43.5",
+    "eu-44": "EU 44",
+    "eu-44-5": "EU 44.5",
+    "eu-45": "EU 45",
+    "eu-45-5": "EU 45.5",
+    "eu-46": "EU 46",
+    "eu-46-5": "EU 46.5",
+    "eu-47": "EU 47",
+    "eu-47-5": "EU 47.5",
+    "eu-48": "EU 48"
+  },
+  "enumGender": {
+    "men": "Hommes",
+    "women": "Femmes",
+    "unisex": "Unisexe"
+  },
+  "enumCondition": {
+    "new": "Neuf",
+    "like-new": "Comme neuf",
+    "good": "Bon",
+    "fair": "Correct"
+  },
+  "enumCurrency": {
+    "usd": "USD $",
+    "ars": "ARS $",
+    "eur": "EUR €"
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "title": "Product Availability",
+  "backToListings": "Back to my listings",
+  "managePauses": "Manage pauses",
+  "pausedBanner": "This product is indefinitely paused and does not appear in the catalog. Existing reservations remain active.",
+  "loading": "Loading availability…",
+  "loadError": "We couldn't load this product's availability.",
+  "calendar": {
+    "months": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ],
+    "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "legend": {
+      "rented": "Rented",
+      "paused": "Paused by provider",
+      "available": "Available"
+    }
+  },
+  "rents": {
+    "title": "Reservations",
+    "empty": "No active reservations for this product.",
+    "emptyMonth": "No reservations for this month."
+  },
+  "currency": {
+    "symbol": {
+      "usd": "US$",
+      "ars": "AR$",
+      "eur": "EUR€"
+    }
+  },
+  "rentStatus": {
+    "pending": "Pending",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "cancelled": "Cancelled",
+    "payment-pending": "Payment Pending",
+    "payment-accepted": "Payment Confirmed",
+    "payment-cancelled": "Payment Cancelled",
+    "payment-acceptance-expired": "Not reviewed in time",
+    "expired": "Expired",
+    "return-pending": "Return pending",
+    "returned": "Returned",
+    "return-late": "Late return"
+  }
+}

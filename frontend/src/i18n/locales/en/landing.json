@@ -1,0 +1,36 @@
+{
+  "hero": {
+    "title": "Rent snow sports equipment",
+    "subtitle": "Connect with other snow enthusiasts and find the perfect gear for your next adventure",
+    "imageAlt": "Ski background"
+  },
+  "search": {
+    "placeholder": "Search ski, snowboard gear...",
+    "button": "Search"
+  },
+  "locations": {
+    "title": "Featured locations",
+    "subtitle": "Discover the most popular locations in our community",
+    "cta": "Browse catalog"
+  },
+  "howItWorks": {
+    "title": "How it works",
+    "step1": {
+      "title": "Choose your gear",
+      "desc": "Browse the catalog of your favorite ski resort and find the ideal product for your level."
+    },
+    "step2": {
+      "title": "Book your dates",
+      "desc": "Select your trip days in the calendar and send your rental request."
+    },
+    "step3": {
+      "title": "Enjoy!",
+      "desc": "Wait for the owner's confirmation, pick up the equipment, and get ready for the mountain."
+    }
+  },
+  "verifySuccess": {
+    "title": "Email verified!",
+    "desc": "Your account is active. Welcome!",
+    "cta": "Go to home"
+  }
+}

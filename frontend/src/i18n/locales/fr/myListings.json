@@ -1,0 +1,121 @@
+{
+  "title": "Mes annonces",
+  "subtitle": "Gérez vos annonces : activez ou mettez en pause, modifiez, consultez les statistiques, disponibilités, modération et signalements, dupliquez ou supprimez des produits.",
+  "reports": {
+    "entryPoint": {
+      "link": "Demandes de modération",
+      "banner": {
+        "title": "Vous avez {{count}} demande(s) d'un administrateur",
+        "text": "Un administrateur a besoin d'une clarification sur l'une de vos annonces. Votre réponse accélère la résolution du signalement.",
+        "cta": "Voir les demandes"
+      }
+    }
+  },
+  "stale": {
+    "badge": "Pas de réservations depuis 30+ jours",
+    "hint": "Essayez d'ajuster le prix ou les photos pour relancer l'intérêt.",
+    "badgeAria": "Pas de réservations depuis 30+ jours. Essayez d'ajuster le prix ou les photos pour relancer l'intérêt.",
+    "banner": {
+      "title_one": "Vous avez {{count}} produit sans réservations dans les 30 derniers jours",
+      "title_other": "Vous avez {{count}} produits sans réservations dans les 30 derniers jours",
+      "text": "Pensez à mettre à jour le prix, les photos ou la description pour réapparaître dans les recherches."
+    }
+  },
+  "empty": {
+    "title": "Vous n'avez encore publié aucun produit",
+    "desc": "Vous voulez mettre votre équipement à disposition d'autres skieurs ?",
+    "publish": "Publier un produit"
+  },
+  "delete": {
+    "title": "Supprimer l'annonce ?",
+    "body": "Êtes-vous sûr de vouloir supprimer cette annonce ? Cette action est irréversible.",
+    "confirm": "Supprimer",
+    "cancel": "Annuler"
+  },
+  "pause": {
+    "title": "Mettre en pause l’annonce ?",
+    "body": "Cette annonce ne sera plus visible dans le catalogue. Vous pouvez la réactiver quand vous voulez.",
+    "confirm": "Oui, mettre en pause",
+    "cancel": "Annuler"
+  },
+  "activate": {
+    "title": "Réactiver l’annonce ?",
+    "body": "Cette annonce sera de nouveau visible dans le catalogue et pourra recevoir des réservations.",
+    "confirm": "Oui, réactiver",
+    "cancel": "Annuler"
+  },
+  "flash": {
+    "editSaved": "Modifications enregistrées avec succès.",
+    "statusActivated": "Annonce réactivée.",
+    "statusPaused": "Annonce mise en pause.",
+    "statusDeleted": "Annonce supprimée."
+  },
+  "enum": {
+    "category": {
+      "jacket": "Veste",
+      "pants": "Pantalon",
+      "base-layer": "Sous-vêtement",
+      "mid-layer": "Couche intermédiaire",
+      "snowsuit": "Combinaison de ski",
+      "vest": "Gilet",
+      "skis": "Skis",
+      "ski-poles": "Bâtons de ski",
+      "snowboard": "Snowboard",
+      "ski-boots": "Chaussures de ski",
+      "snowboard-boots": "Chaussures de snowboard",
+      "gloves": "Gants",
+      "helmet": "Casque",
+      "goggles": "Lunettes de ski"
+    },
+    "condition": {
+      "new": "Neuf",
+      "like-new": "Comme neuf",
+      "good": "Bon",
+      "fair": "Correct"
+    },
+    "gender": {
+      "men": "Hommes",
+      "women": "Femmes",
+      "unisex": "Unisexe"
+    },
+    "size": {
+      "xxs": "XXS",
+      "xs": "XS",
+      "s": "S",
+      "m": "M",
+      "l": "L",
+      "xl": "XL",
+      "xxl": "XXL",
+      "eu-36": "EU 36",
+      "eu-36-5": "EU 36.5",
+      "eu-37": "EU 37",
+      "eu-37-5": "EU 37.5",
+      "eu-38": "EU 38",
+      "eu-38-5": "EU 38.5",
+      "eu-39": "EU 39",
+      "eu-39-5": "EU 39.5",
+      "eu-40": "EU 40",
+      "eu-40-5": "EU 40.5",
+      "eu-41": "EU 41",
+      "eu-41-5": "EU 41.5",
+      "eu-42": "EU 42",
+      "eu-42-5": "EU 42.5",
+      "eu-43": "EU 43",
+      "eu-43-5": "EU 43.5",
+      "eu-44": "EU 44",
+      "eu-44-5": "EU 44.5",
+      "eu-45": "EU 45",
+      "eu-45-5": "EU 45.5",
+      "eu-46": "EU 46",
+      "eu-46-5": "EU 46.5",
+      "eu-47": "EU 47",
+      "eu-47-5": "EU 47.5",
+      "eu-48": "EU 48"
+    }
+  },
+  "currencySymbol": {
+    "usd": "US$",
+    "ars": "AR$",
+    "eur": "EUR€"
+  }
+}

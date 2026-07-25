@@ -1,0 +1,31 @@
+{
+  "edit": "Edit product",
+  "view": "View product",
+  "prev": "Previous photo",
+  "next": "Next photo",
+  "delete": "Delete",
+  "stats": "Statistics",
+  "availability": "View availability",
+  "moderation": "View moderation & reports",
+  "replicate": "Replicate",
+  "status": {
+    "active": "Active listing",
+    "paused": "Listing paused",
+    "underReview": "Under review",
+    "noPickupSpot": "No pickup spot"
+  },
+  "reviews": {
+    "none": "No reviews yet",
+    "count_one": "{{count}} review",
+    "count_other": "{{count}} reviews"
+  },
+  "rating": {
+    "aria": "Rating: {{score}} out of 5"
+  },
+  "imageAlt": "Product image: {{title}}",
+  "favorite": {
+    "add": "Save to favorites",
+    "remove": "Remove from favorites",
+    "indicator": "In your favorites"
+  }
+}

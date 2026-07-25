@@ -1,0 +1,26 @@
+{
+  "title": "Pauses planifiées",
+  "create": "Planifier une pause",
+  "delete": "Supprimer",
+  "from": "Du",
+  "to": "Au",
+  "empty": "Aucune pause planifiée",
+  "loading": "Chargement des pauses…",
+  "form": {
+    "range": "Période de pause"
+  },
+  "errors": {
+    "rangeRequired": "Veuillez sélectionner une période de pause",
+    "generic": "Nous n'avons pas pu enregistrer la pause. Veuillez réessayer."
+  },
+  "flash": {
+    "created": "Pause planifiée avec succès.",
+    "deleted": "Pause supprimée."
+  },
+  "deleteConfirm": {
+    "title": "Supprimer cette pause ?",
+    "body": "La période redeviendra disponible pour les réservations.",
+    "confirm": "Supprimer",
+    "cancel": "Annuler"
+  }
+}

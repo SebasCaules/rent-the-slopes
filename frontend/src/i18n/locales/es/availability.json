@@ -1,0 +1,58 @@
+{
+  "title": "Disponibilidad del producto",
+  "backToListings": "Volver a mis publicaciones",
+  "managePauses": "Gestionar pausas",
+  "pausedBanner": "Este producto está pausado indefinidamente y no aparece en el catálogo. Las reservas existentes siguen activas.",
+  "loading": "Cargando disponibilidad…",
+  "loadError": "No pudimos cargar la disponibilidad de este producto.",
+  "calendar": {
+    "months": [
+      "Enero",
+      "Febrero",
+      "Marzo",
+      "Abril",
+      "Mayo",
+      "Junio",
+      "Julio",
+      "Agosto",
+      "Septiembre",
+      "Octubre",
+      "Noviembre",
+      "Diciembre"
+    ],
+    "days": ["Lun", "Mar", "Mie", "Jue", "Vie", "Sab", "Dom"],
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "legend": {
+      "rented": "Alquilado",
+      "paused": "Pausado por el proveedor",
+      "available": "Disponible"
+    }
+  },
+  "rents": {
+    "title": "Reservas",
+    "empty": "No hay reservas activas para este producto.",
+    "emptyMonth": "No hay reservas para este mes."
+  },
+  "currency": {
+    "symbol": {
+      "usd": "US$",
+      "ars": "AR$",
+      "eur": "EUR€"
+    }
+  },
+  "rentStatus": {
+    "pending": "Pendiente",
+    "approved": "Aprobada",
+    "rejected": "Rechazada",
+    "cancelled": "Cancelada",
+    "payment-pending": "Pago pendiente",
+    "payment-accepted": "Pago confirmado",
+    "payment-cancelled": "Pago cancelado",
+    "payment-acceptance-expired": "Sin revisar a tiempo",
+    "expired": "Caducada",
+    "return-pending": "Devolución pendiente",
+    "returned": "Devuelto",
+    "return-late": "Devolución tardía"
+  }
+}

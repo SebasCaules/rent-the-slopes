@@ -1,0 +1,247 @@
+{
+  "title": "Détail du produit",
+  "loading": "Chargement…",
+  "loadError": "Nous n'avons pas pu charger ce produit.",
+  "rentDates": "Dates de location",
+  "rentDatesPlaceholder": "Sélectionnez les dates",
+  "total": "Total",
+  "perDay": "Prix par jour",
+  "totalDays": "Total de jours",
+  "requestBooking": "Demander la réservation",
+  "availabilityNote": "Disponibilité sous réserve de la confirmation du propriétaire",
+  "description": "Description",
+  "sent": {
+    "success": {
+      "title": "Demande envoyée !",
+      "desc": "Votre demande a été envoyée avec succès. Le propriétaire recevra une notification et vous contactera prochainement."
+    },
+    "error": {
+      "title": "Quelque chose s'est mal passé",
+      "desc": "Nous n'avons pas pu envoyer la notification au propriétaire. Votre réservation a été enregistrée, mais vérifiez votre connexion et réessayez si vous n'obtenez pas de réponse."
+    },
+    "understood": "Compris"
+  },
+  "selfProvider": {
+    "disabled": "Ce produit vous appartient"
+  },
+  "historical": {
+    "title": "Cette annonce n'est plus disponible",
+    "desc": "Vous consultez un aperçu en lecture seule ; aucune action n'est possible sur cette annonce"
+  },
+  "flash": {
+    "selfProviderError": "Vous ne pouvez pas louer votre propre produit."
+  },
+  "owner": {
+    "edit": "Modifier l'annonce",
+    "replicate": "Répliquer"
+  },
+  "pauses": {
+    "manage": "Gérer les pauses"
+  },
+  "admin": {
+    "label": "Actions administrateur",
+    "action": {
+      "pause": "Mettre en pause",
+      "resume": "Réactiver",
+      "delete": "Supprimer"
+    },
+    "pause": {
+      "title": "Mettre l'annonce en pause ?",
+      "body": "L'annonce ne s'affichera plus dans le catalogue. Le fournisseur pourra la réactiver plus tard.",
+      "confirm": "Oui, mettre en pause",
+      "cancel": "Annuler"
+    },
+    "delete": {
+      "title": "Supprimer l'annonce ?",
+      "body": "L'annonce sera marquée comme supprimée et ne sera plus visible. Cette action est irréversible.",
+      "confirm": "Supprimer",
+      "cancel": "Annuler"
+    }
+  },
+  "share": {
+    "button": "Partager",
+    "modal": {
+      "title": "Partager l'annonce",
+      "subtitle": "Copiez ce lien pour le partager avec n'importe qui."
+    },
+    "copyBtn": "Copier le lien",
+    "via": "ou partager sur",
+    "whatsapp": { "aria": "Partager sur WhatsApp" },
+    "facebook": { "aria": "Partager sur Facebook" }
+  },
+  "report": {
+    "button": "Signaler le produit",
+    "modal": {
+      "title": "Signaler ce produit",
+      "intro": "Cela nous aide à garder la plateforme sûre. Votre identité ne sera visible que par les administrateurs."
+    },
+    "reason": {
+      "label": "Motif",
+      "placeholder": "Choisissez un motif",
+      "INAPPROPRIATE_CONTENT": "Contenu inapproprié",
+      "FRAUDULENT_LISTING": "Annonce frauduleuse",
+      "MISLEADING_INFO": "Informations trompeuses",
+      "PROHIBITED_ITEM": "Article interdit",
+      "SPAM_DUPLICATE": "Spam ou doublon",
+      "OTHER": "Autre motif"
+    },
+    "comments": {
+      "label": "Commentaires (facultatif)",
+      "placeholder": "Dites-nous ce qui s'est passé (max. 1000 caractères)"
+    },
+    "submit": "Envoyer le signalement",
+    "cancel": "Annuler",
+    "confirm": {
+      "title": "Envoyer le signalement ?",
+      "body": "Vous êtes sur le point de signaler cette annonce aux administrateurs. Ils examineront le cas et pourront prendre des mesures concernant le produit.",
+      "confirmBtn": "Oui, envoyer le signalement",
+      "cancelBtn": "Annuler"
+    },
+    "sent": {
+      "title": "Signalement envoyé"
+    },
+    "flash": {
+      "success": "Merci. Nous avons bien reçu votre signalement et nous l'examinerons.",
+      "error": {
+        "self": "Vous ne pouvez pas signaler votre propre produit.",
+        "invalid": "Le signalement n'a pas pu être envoyé. Vérifiez les informations."
+      }
+    }
+  },
+  "favorite": {
+    "add": "Sauvegarder",
+    "remove": "Retirer des favoris",
+    "flash": {
+      "added": "Ajouté aux favoris",
+      "removed": "Retiré des favoris"
+    }
+  },
+  "pickupSpots": {
+    "label": "Points de retrait",
+    "schedule": "{{from}} – {{to}}",
+    "showMore": "Voir {{count}} de plus",
+    "showLess": "Voir moins"
+  },
+  "paymentMethods": {
+    "label": "Moyens de paiement"
+  },
+  "payment": {
+    "cash": { "label": "Espèces" },
+    "bankTransfer": { "label": "Virement bancaire" }
+  },
+  "attr": {
+    "brand": "Marque",
+    "size": "Taille",
+    "category": "Catégorie",
+    "gender": "Genre"
+  },
+  "reviews": {
+    "sectionTitle": "Avis",
+    "empty": {
+      "title": "Pas encore d'avis",
+      "desc": "Ce produit n'a pas encore d'avis."
+    },
+    "count_zero": "{{count}} avis",
+    "count_one": "1 avis",
+    "count_other": "{{count}} avis",
+    "photoAlt": "Photo de l'avis",
+    "ratingAria": "{{score}} sur 5",
+    "reply": {
+      "label": "Réponse du propriétaire",
+      "posted": "Répondu le {{date}}"
+    }
+  },
+  "modal": {
+    "title": "Réserver le produit",
+    "subtitle": "Complétez vos informations pour réserver :",
+    "rentDates": "Dates de location *",
+    "rentDatesPlaceholder": "Sélectionnez les dates",
+    "datesRequired": "Choisissez les dates de votre réservation.",
+    "total": "Total",
+    "perDay": "Prix par jour",
+    "totalDays": "Total de jours",
+    "btnCancel": "Annuler",
+    "btnConfirm": "Confirmer la demande",
+    "sending": "Envoi…",
+    "pickupSpotLabel": "Point de retrait *",
+    "pickupSpotRequired": "Choisissez un point de retrait."
+  },
+  "carousel": {
+    "close": "Fermer",
+    "prev": "Précédent",
+    "next": "Suivant",
+    "mainAlt": "Image principale",
+    "expandedAlt": "Image agrandie"
+  },
+  "confirmClose": "Fermer",
+  "calendar": {
+    "ariaLabel": "Sélectionner une plage de dates",
+    "prevYear": "Année précédente",
+    "nextYear": "Année suivante",
+    "prevMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "clear": "Effacer",
+    "cleared": "Plage effacée",
+    "startSelected": "Date de début sélectionnée",
+    "startUpdated": "Date de début mise à jour",
+    "rangeUnavailable": "Plage indisponible. Choisissez une nouvelle date de début",
+    "rangeSelected": "Plage de dates sélectionnée",
+    "legendPause": "Pause",
+    "legendRented": "Réservé",
+    "legendBlocked": "Jours bloqués"
+  },
+  "enum": {
+    "category": {
+      "jacket": "Veste",
+      "pants": "Pantalon",
+      "base-layer": "Sous-vêtement",
+      "mid-layer": "Couche intermédiaire",
+      "snowsuit": "Combinaison de ski",
+      "vest": "Gilet",
+      "skis": "Skis",
+      "ski-poles": "Bâtons de ski",
+      "snowboard": "Snowboard",
+      "ski-boots": "Chaussures de ski",
+      "snowboard-boots": "Chaussures de snowboard",
+      "gloves": "Gants",
+      "helmet": "Casque",
+      "goggles": "Lunettes de ski"
+    },
+    "condition": {
+      "new": "Neuf",
+      "like-new": "Comme neuf",
+      "good": "Bon",
+      "fair": "Correct"
+    },
+    "gender": {
+      "men": "Hommes",
+      "women": "Femmes",
+      "unisex": "Unisexe"
+    },
+    "size": {
+      "xxs": "XXS", "xs": "XS", "s": "S", "m": "M", "l": "L", "xl": "XL", "xxl": "XXL",
+      "eu-36": "EU 36", "eu-36-5": "EU 36.5", "eu-37": "EU 37", "eu-37-5": "EU 37.5",
+      "eu-38": "EU 38", "eu-38-5": "EU 38.5", "eu-39": "EU 39", "eu-39-5": "EU 39.5",
+      "eu-40": "EU 40", "eu-40-5": "EU 40.5", "eu-41": "EU 41", "eu-41-5": "EU 41.5",
+      "eu-42": "EU 42", "eu-42-5": "EU 42.5", "eu-43": "EU 43", "eu-43-5": "EU 43.5",
+      "eu-44": "EU 44", "eu-44-5": "EU 44.5", "eu-45": "EU 45", "eu-45-5": "EU 45.5",
+      "eu-46": "EU 46", "eu-46-5": "EU 46.5", "eu-47": "EU 47", "eu-47-5": "EU 47.5",
+      "eu-48": "EU 48"
+    },
+    "status": {
+      "active": "Actif",
+      "paused": "En pause",
+      "deleted": "Supprimé",
+      "pending-location": "En attente d'approbation de localité",
+      "under-review": "En cours d'examen",
+      "paused-no-pickup-spot": "En pause (sans point de retrait)"
+    }
+  },
+  "currency": {
+    "symbol": {
+      "usd": "US$",
+      "ars": "AR$",
+      "eur": "EUR€"
+    }
+  }
+}

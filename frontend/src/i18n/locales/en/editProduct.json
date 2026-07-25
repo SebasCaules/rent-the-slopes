@@ -1,0 +1,132 @@
+{
+  "title": "Edit listing",
+  "subtitle": "Modify your product details",
+  "loading": "Loading your listing…",
+  "loadError": "We couldn't load this listing.",
+  "saveError": "We couldn't save your changes. Check the form.",
+  "images": {
+    "title": "Photos",
+    "description": "Drag to reorder, remove with ✕. You can add new photos; current ones are kept.",
+    "hint": "You can upload a maximum of 7 images.",
+    "atLeastOne": "You must keep or upload at least one image."
+  },
+  "actions": {
+    "discard": "Discard",
+    "save": "Save changes"
+  },
+  "priceConflict": {
+    "title": "Conflicting special price",
+    "subtitle": "These special prices match the default amount, so they would never actually apply.",
+    "defaultLabel": "Default price",
+    "conflictsLabel": "Conflicting periods",
+    "rangeJoin": "→",
+    "footnote": "Removed special prices do not affect already-confirmed bookings.",
+    "cancel": "Change default price",
+    "confirm": "Remove conflicting and save",
+    "close": "Close"
+  },
+  "fields": {
+    "sectionTitle": "Product details",
+    "labelTitle": "Product title *",
+    "labelDescription": "Description *",
+    "labelLocation": "Location *",
+    "locationRequestLink": "Can’t find your location? Request a new one",
+    "labelCategory": "Category *",
+    "labelBrand": "Brand",
+    "placeholderBrand": "E.g.: Rossignol",
+    "labelSize": "Size *",
+    "labelGender": "Gender *",
+    "labelCondition": "Condition *",
+    "placeholderSelect": "Select...",
+    "pricingSectionTitle": "Pricing",
+    "labelPrice": "Default price per day *",
+    "defaultPriceNote": "The base price applies when there is no active special price.",
+    "placeholderPrice": "E.g.: 45",
+    "labelCurrency": "Currency *",
+    "labelSpecialPrices": "Special prices",
+    "labelSpAmount": "Price / day",
+    "labelSpFrom": "From",
+    "labelSpTo": "To",
+    "addSpecial": "+ Add special price",
+    "removeSpecial": "Remove",
+    "noSpecials": "No special prices configured.",
+    "specialNote": "Special prices take priority over the default price for the specified dates.",
+    "paymentSection": "Payment methods",
+    "paymentIntro": "Choose how you accept payment for this listing. You must offer at least one.",
+    "paymentCashLabel": "Cash",
+    "paymentCashDesc": "Pays you in person at pickup.",
+    "paymentTransferLabel": "Bank transfer",
+    "paymentTransferDesc": "Transfers to your CBU and attaches the receipt.",
+    "paymentCbuHint": "To accept transfers you need a CBU saved in",
+    "paymentCbuLink": "your profile",
+    "pickupSpotsSection": "Pickup spots",
+    "pickupSpotsIntro": "Choose where you hand over and pick up the gear. Select at least one from your catalog or add a new one for this listing.",
+    "pickupSpotsCatalogEyebrow": "Your catalog",
+    "pickupSpotsOrAddNew": "or add a new one",
+    "pickupSpotsNewSpotTag": "New pickup spot",
+    "pickupSpotsScheduleLabel": "Pickup schedule",
+    "spotDescPlaceholder": "E.g. Hotel Catedral lobby, Bariloche",
+    "pickupSpotsAddNew": "Add a new pickup spot",
+    "pickupSpotsCatalogLink": "Manage my catalog",
+    "pickupSpotsEmpty": "You haven't added any pickup spot yet.",
+    "spotDescLabel": "Address",
+    "spotFromLabel": "From",
+    "spotToLabel": "To",
+    "spotRemove": "Remove"
+  },
+  "requiredSr": "(required)",
+  "dragText": "Drag images here or",
+  "browseText": "browse",
+  "formatsText": "PNG, JPG up to 10MB",
+  "dragToReorderLabel": "Drag to reorder",
+  "removeImageLabel": "Remove image",
+  "enum": {
+    "category": {
+      "jacket": "Jacket",
+      "pants": "Pants",
+      "base-layer": "Base Layer",
+      "mid-layer": "Mid Layer",
+      "snowsuit": "Snowsuit",
+      "vest": "Vest",
+      "skis": "Skis",
+      "ski-poles": "Ski Poles",
+      "snowboard": "Snowboard",
+      "ski-boots": "Ski Boots",
+      "snowboard-boots": "Snowboard Boots",
+      "gloves": "Gloves",
+      "helmet": "Helmet",
+      "goggles": "Goggles"
+    },
+    "condition": {
+      "new": "New",
+      "like-new": "Like New",
+      "good": "Good",
+      "fair": "Fair"
+    },
+    "gender": {
+      "men": "Men",
+      "women": "Women",
+      "unisex": "Unisex"
+    },
+    "currency": {
+      "usd": "USD $",
+      "ars": "ARS $",
+      "eur": "EUR €"
+    },
+    "size": {
+      "xxs": "XXS", "xs": "XS", "s": "S", "m": "M", "l": "L", "xl": "XL", "xxl": "XXL",
+      "eu-36": "EU 36", "eu-36-5": "EU 36.5", "eu-37": "EU 37", "eu-37-5": "EU 37.5",
+      "eu-38": "EU 38", "eu-38-5": "EU 38.5", "eu-39": "EU 39", "eu-39-5": "EU 39.5",
+      "eu-40": "EU 40", "eu-40-5": "EU 40.5", "eu-41": "EU 41", "eu-41-5": "EU 41.5",
+      "eu-42": "EU 42", "eu-42-5": "EU 42.5", "eu-43": "EU 43", "eu-43-5": "EU 43.5",
+      "eu-44": "EU 44", "eu-44-5": "EU 44.5", "eu-45": "EU 45", "eu-45-5": "EU 45.5",
+      "eu-46": "EU 46", "eu-46-5": "EU 46.5", "eu-47": "EU 47", "eu-47-5": "EU 47.5",
+      "eu-48": "EU 48"
+    }
+  },
+  "currencySymbol": {
+    "usd": "US$",
+    "ars": "AR$",
+    "eur": "EUR€"
+  }
+}

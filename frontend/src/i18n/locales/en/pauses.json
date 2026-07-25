@@ -1,0 +1,26 @@
+{
+  "title": "Scheduled pauses",
+  "create": "Schedule a pause",
+  "delete": "Delete",
+  "from": "From",
+  "to": "To",
+  "empty": "No scheduled pauses",
+  "loading": "Loading pauses…",
+  "form": {
+    "range": "Pause period"
+  },
+  "errors": {
+    "rangeRequired": "Please select a pause period",
+    "generic": "We couldn't save the pause. Please try again."
+  },
+  "flash": {
+    "created": "Pause scheduled successfully.",
+    "deleted": "Pause deleted."
+  },
+  "deleteConfirm": {
+    "title": "Delete this pause?",
+    "body": "The period will become available for reservations again.",
+    "confirm": "Delete",
+    "cancel": "Cancel"
+  }
+}

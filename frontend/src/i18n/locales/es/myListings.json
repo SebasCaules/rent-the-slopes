@@ -1,0 +1,121 @@
+{
+  "title": "Mis publicaciones",
+  "subtitle": "Gestioná tus publicaciones: activá o pausá, editá, revisá estadísticas, disponibilidad, moderación y reportes, replicá o eliminá productos.",
+  "reports": {
+    "entryPoint": {
+      "link": "Solicitudes de moderación",
+      "banner": {
+        "title": "Tenés {{count}} solicitud(es) del administrador",
+        "text": "Un administrador necesita que aclares algo sobre una de tus publicaciones. Tu respuesta acelera la resolución del reporte.",
+        "cta": "Ver solicitudes"
+      }
+    }
+  },
+  "stale": {
+    "badge": "Sin reservas hace 30+ días",
+    "hint": "Mejorá el precio o las fotos para volver a captar interés.",
+    "badgeAria": "Sin reservas hace 30+ días. Mejorá el precio o las fotos para volver a captar interés.",
+    "banner": {
+      "title_one": "Tenés {{count}} producto sin reservas en los últimos 30 días",
+      "title_other": "Tenés {{count}} productos sin reservas en los últimos 30 días",
+      "text": "Considerá actualizar el precio, las fotos o la descripción para volver a aparecer en las búsquedas."
+    }
+  },
+  "empty": {
+    "title": "Todavía no publicaste ningún producto",
+    "desc": "¿Querés poner tu equipo a disposición de otros esquiadores?",
+    "publish": "Publicar producto"
+  },
+  "delete": {
+    "title": "¿Eliminar publicación?",
+    "body": "¿Segurós que querés eliminar esta publicación? Esta acción no se puede deshacer.",
+    "confirm": "Eliminar",
+    "cancel": "Cancelar"
+  },
+  "pause": {
+    "title": "¿Pausar publicación?",
+    "body": "Esta publicación dejará de ser visible en el catálogo. Podés reactivarla cuando quieras.",
+    "confirm": "Sí, pausar",
+    "cancel": "Cancelar"
+  },
+  "activate": {
+    "title": "¿Reactivar publicación?",
+    "body": "Esta publicación volverá a estar visible en el catálogo y podrá recibir reservas.",
+    "confirm": "Sí, reactivar",
+    "cancel": "Cancelar"
+  },
+  "flash": {
+    "editSaved": "Cambios guardados correctamente.",
+    "statusActivated": "Publicación reactivada.",
+    "statusPaused": "Publicación pausada.",
+    "statusDeleted": "Publicación eliminada."
+  },
+  "enum": {
+    "category": {
+      "jacket": "Campera",
+      "pants": "Pantalón",
+      "base-layer": "Primera Capa",
+      "mid-layer": "Capa Intermedia",
+      "snowsuit": "Traje de Nieve",
+      "vest": "Chaleco",
+      "skis": "Esquís",
+      "ski-poles": "Bastones de Esquí",
+      "snowboard": "Snowboard",
+      "ski-boots": "Botas de Esquí",
+      "snowboard-boots": "Botas de Snowboard",
+      "gloves": "Guantes",
+      "helmet": "Casco",
+      "goggles": "Antiparras"
+    },
+    "condition": {
+      "new": "Nuevo",
+      "like-new": "Como nuevo",
+      "good": "Bueno",
+      "fair": "Regular"
+    },
+    "gender": {
+      "men": "Hombres",
+      "women": "Mujeres",
+      "unisex": "Unisex"
+    },
+    "size": {
+      "xxs": "XXS",
+      "xs": "XS",
+      "s": "S",
+      "m": "M",
+      "l": "L",
+      "xl": "XL",
+      "xxl": "XXL",
+      "eu-36": "EU 36",
+      "eu-36-5": "EU 36.5",
+      "eu-37": "EU 37",
+      "eu-37-5": "EU 37.5",
+      "eu-38": "EU 38",
+      "eu-38-5": "EU 38.5",
+      "eu-39": "EU 39",
+      "eu-39-5": "EU 39.5",
+      "eu-40": "EU 40",
+      "eu-40-5": "EU 40.5",
+      "eu-41": "EU 41",
+      "eu-41-5": "EU 41.5",
+      "eu-42": "EU 42",
+      "eu-42-5": "EU 42.5",
+      "eu-43": "EU 43",
+      "eu-43-5": "EU 43.5",
+      "eu-44": "EU 44",
+      "eu-44-5": "EU 44.5",
+      "eu-45": "EU 45",
+      "eu-45-5": "EU 45.5",
+      "eu-46": "EU 46",
+      "eu-46-5": "EU 46.5",
+      "eu-47": "EU 47",
+      "eu-47-5": "EU 47.5",
+      "eu-48": "EU 48"
+    }
+  },
+  "currencySymbol": {
+    "usd": "US$",
+    "ars": "AR$",
+    "eur": "EUR€"
+  }
+}

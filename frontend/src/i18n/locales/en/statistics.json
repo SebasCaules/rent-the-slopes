@@ -1,0 +1,96 @@
+{
+  "title": "Product statistics",
+  "subtitle": "Statistics for \"{{productTitle}}\"",
+  "noData": "No data yet",
+  "loading": "Loading statistics…",
+  "empty": {
+    "value": "—"
+  },
+  "back": {
+    "toProduct": "Back to product"
+  },
+  "section": {
+    "reviews": "Reviews and loyalty"
+  },
+  "chart": {
+    "rentStatus": "Rent status",
+    "viewsByMonth": "Views by month",
+    "revenueByMonth": "Revenue by month",
+    "tooltip": {
+      "month": "{{month}}: {{value}}"
+    }
+  },
+  "heatmap": {
+    "title": "Months with rents (this year)"
+  },
+  "card": {
+    "totalRents": {
+      "label": "Completed rents",
+      "explain": "Number of rents that reached payment-accepted status."
+    },
+    "revenue": {
+      "label": "Revenue",
+      "explain": "Sum of total prices across all accepted rents."
+    },
+    "totalViews": {
+      "label": "Total views",
+      "explain": "Total number of times the product page was viewed, all-time."
+    },
+    "identifiedViewers": {
+      "label": "Unique visitors",
+      "explain": "Distinct logged-in users who viewed the product."
+    },
+    "conversion": {
+      "label": "Conversion rate",
+      "explain": "Accepted rents divided by unique visitors."
+    },
+    "avgRating": {
+      "label": "Average rating",
+      "explain": "Average of ratings left by renters."
+    },
+    "reviewCount": {
+      "label": "Reviews",
+      "explain": "Total number of reviews written for this product."
+    },
+    "avgDuration": {
+      "label": "Average duration (days)",
+      "explain": "Average duration in days across accepted rents."
+    },
+    "repeatRenters": {
+      "label": "Repeat renters",
+      "explain": "Renters who booked this product more than once."
+    }
+  },
+  "productStats": {
+    "doughnut": {
+      "active": "Active",
+      "finished": "Completed",
+      "expired": "Expired",
+      "rejected": "Rejected"
+    }
+  },
+  "month": {
+    "abbrev": {
+      "1": "Jan",
+      "2": "Feb",
+      "3": "Mar",
+      "4": "Apr",
+      "5": "May",
+      "6": "Jun",
+      "7": "Jul",
+      "8": "Aug",
+      "9": "Sep",
+      "10": "Oct",
+      "11": "Nov",
+      "12": "Dec"
+    }
+  },
+  "currency": {
+    "symbol": {
+      "usd": "US$",
+      "ars": "AR$",
+      "eur": "EUR€"
+    }
+  },
+  "loadError": "We couldn't load the statistics."
+}

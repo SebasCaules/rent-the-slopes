@@ -1,0 +1,29 @@
+{
+  "title": "Solicitar nueva ubicación",
+  "subtitle": "Completá el formulario para solicitar que se agregue una nueva ubicación. El administrador revisará tu solicitud.",
+  "label": {
+    "city": "Ciudad / Localidad",
+    "region": "Provincia"
+  },
+  "placeholder": {
+    "city": "Ej.: Bariloche",
+    "region": "Ej.: Río Negro, Argentina"
+  },
+  "cancel": "Volver",
+  "submit": "Enviar solicitud",
+  "submitting": "Enviando…",
+  "requiredSr": "(obligatorio)",
+  "validation": {
+    "notBlank": "Este campo es obligatorio.",
+    "size": "El campo debe tener hasta {{max}} caracteres."
+  },
+  "errors": {
+    "conflict": "Ya existe una ubicación con esos datos.",
+    "generic": "No pudimos enviar tu solicitud. Intentá de nuevo."
+  },
+  "success": {
+    "title": "Solicitud enviada",
+    "desc": "Tu solicitud fue enviada. El administrador la revisará pronto.",
+    "cta": "Entendido"
+  }
+}

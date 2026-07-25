@@ -14,6 +14,16 @@
     "prev": { "aria": "Previous page" },
     "next": { "aria": "Next page" }
   },
+  "catalog": {
+    "count_one": "{{count}} product found",
+    "count_other": "{{count}} products found"
+  },
+  "products": {
+    "title": "Product catalog"
+  },
+  "landing": {
+    "title": "Home"
+  },
   "login": {
     "title": "Sign In"
   },
@@ -50,5 +60,35 @@
   },
   "onboarding": {
     "title": "Set up your pickup spot to continue"
+  },
+  "editProduct": {
+    "title": "Edit listing"
+  },
+  "publish": {
+    "title": "Publish equipment"
+  },
+  "productStatistics": {
+    "title": "Product statistics"
+  },
+  "availability": {
+    "title": "Product Availability"
+  },
+  "myListings": {
+    "title": "My listings"
+  },
+  "productDetail": {
+    "title": "Product detail"
+  },
+  "pauses": {
+    "title": "Scheduled pauses"
+  },
+  "locationRequest": {
+    "title": "Request a new location"
+  },
+  "favorites": {
+    "title": "My favorites"
+  },
+  "myHistory": {
+    "title": "My history"
   }
 }

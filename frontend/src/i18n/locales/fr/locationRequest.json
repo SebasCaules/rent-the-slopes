@@ -1,0 +1,29 @@
+{
+  "title": "Demander une nouvelle localisation",
+  "subtitle": "Remplissez le formulaire pour demander l'ajout d'une nouvelle localisation. Un administrateur examinera votre demande.",
+  "label": {
+    "city": "Ville / Localité",
+    "region": "Province"
+  },
+  "placeholder": {
+    "city": "Ex. : Bariloche",
+    "region": "Ex. : Río Negro, Argentine"
+  },
+  "cancel": "Retour",
+  "submit": "Envoyer la demande",
+  "submitting": "Envoi en cours…",
+  "requiredSr": "(obligatoire)",
+  "validation": {
+    "notBlank": "Ce champ est obligatoire.",
+    "size": "Ce champ doit contenir au maximum {{max}} caractères."
+  },
+  "errors": {
+    "conflict": "Une localisation avec ces informations existe déjà.",
+    "generic": "Nous n'avons pas pu envoyer votre demande. Veuillez réessayer."
+  },
+  "success": {
+    "title": "Demande envoyée",
+    "desc": "Votre demande a été envoyée. Un administrateur la traitera bientôt.",
+    "cta": "Compris"
+  }
+}

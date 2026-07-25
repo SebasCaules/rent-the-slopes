@@ -1,0 +1,96 @@
+{
+  "title": "Statistiques du produit",
+  "subtitle": "Statistiques pour « {{productTitle}} »",
+  "noData": "Aucune donnée pour le moment",
+  "loading": "Chargement des statistiques…",
+  "empty": {
+    "value": "—"
+  },
+  "back": {
+    "toProduct": "Retour au produit"
+  },
+  "section": {
+    "reviews": "Avis et fidélité"
+  },
+  "chart": {
+    "rentStatus": "Statut des locations",
+    "viewsByMonth": "Vues par mois",
+    "revenueByMonth": "Revenus par mois",
+    "tooltip": {
+      "month": "{{month}} : {{value}}"
+    }
+  },
+  "heatmap": {
+    "title": "Mois avec locations (année en cours)"
+  },
+  "card": {
+    "totalRents": {
+      "label": "Locations terminées",
+      "explain": "Nombre de locations ayant atteint le statut de paiement accepté."
+    },
+    "revenue": {
+      "label": "Revenus",
+      "explain": "Somme des prix totaux de toutes les locations acceptées."
+    },
+    "totalViews": {
+      "label": "Vues totales",
+      "explain": "Nombre total de consultations de la page produit, depuis toujours."
+    },
+    "identifiedViewers": {
+      "label": "Visiteurs uniques",
+      "explain": "Utilisateurs connectés distincts ayant consulté le produit."
+    },
+    "conversion": {
+      "label": "Taux de conversion",
+      "explain": "Locations acceptées divisées par visiteurs uniques."
+    },
+    "avgRating": {
+      "label": "Note moyenne",
+      "explain": "Moyenne des notes laissées par les locataires."
+    },
+    "reviewCount": {
+      "label": "Avis",
+      "explain": "Nombre total d'avis rédigés pour ce produit."
+    },
+    "avgDuration": {
+      "label": "Durée moyenne (jours)",
+      "explain": "Durée moyenne en jours des locations acceptées."
+    },
+    "repeatRenters": {
+      "label": "Locataires récurrents",
+      "explain": "Locataires ayant réservé ce produit plus d'une fois."
+    }
+  },
+  "productStats": {
+    "doughnut": {
+      "active": "Actives",
+      "finished": "Terminées",
+      "expired": "Expirées",
+      "rejected": "Rejetées"
+    }
+  },
+  "month": {
+    "abbrev": {
+      "1": "Janv",
+      "2": "Févr",
+      "3": "Mars",
+      "4": "Avr",
+      "5": "Mai",
+      "6": "Juin",
+      "7": "Juil",
+      "8": "Août",
+      "9": "Sept",
+      "10": "Oct",
+      "11": "Nov",
+      "12": "Déc"
+    }
+  },
+  "currency": {
+    "symbol": {
+      "usd": "US$",
+      "ars": "AR$",
+      "eur": "EUR€"
+    }
+  },
+  "loadError": "Nous n'avons pas pu charger les statistiques."
+}

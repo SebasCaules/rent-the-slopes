@@ -1,0 +1,36 @@
+{
+  "hero": {
+    "title": "Louez votre équipement de neige",
+    "subtitle": "Connectez-vous avec d'autres passionnés de neige et trouvez l'équipement parfait pour votre prochaine aventure",
+    "imageAlt": "Fond de ski"
+  },
+  "search": {
+    "placeholder": "Rechercher de l'équipement de ski, snowboard...",
+    "button": "Rechercher"
+  },
+  "locations": {
+    "title": "Lieux à la une",
+    "subtitle": "Découvrez les lieux les plus populaires de notre communauté",
+    "cta": "Explorer le catalogue"
+  },
+  "howItWorks": {
+    "title": "Comment ça marche",
+    "step1": {
+      "title": "Choisissez votre équipement",
+      "desc": "Parcourez le catalogue de votre station de ski préférée et trouvez le produit idéal pour votre niveau."
+    },
+    "step2": {
+      "title": "Réservez vos dates",
+      "desc": "Sélectionnez les jours de votre voyage dans le calendrier et envoyez votre demande de location."
+    },
+    "step3": {
+      "title": "Profitez !",
+      "desc": "Attendez la confirmation du propriétaire, récupérez l'équipement et préparez-vous pour la montagne."
+    }
+  },
+  "verifySuccess": {
+    "title": "Email vérifié !",
+    "desc": "Votre compte est actif. Bienvenue !",
+    "cta": "Aller à l'accueil"
+  }
+}

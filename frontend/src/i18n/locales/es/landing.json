@@ -1,0 +1,36 @@
+{
+  "hero": {
+    "title": "Alquilá equipamiento para la nieve",
+    "subtitle": "Conectá con otros fanáticos de la nieve y encontrá el equipo perfecto para tu próxima aventura",
+    "imageAlt": "Fondo de ski"
+  },
+  "search": {
+    "placeholder": "Buscar equipo de ski, snowboard...",
+    "button": "Buscar"
+  },
+  "locations": {
+    "title": "Ubicaciones destacadas",
+    "subtitle": "Descubrí las ubicaciones más populares de nuestra comunidad",
+    "cta": "Explorar catálogo"
+  },
+  "howItWorks": {
+    "title": "Cómo funciona",
+    "step1": {
+      "title": "Elegí tu equipo",
+      "desc": "Explorá el catálogo de tu centro de ski favorito y encontrá el producto ideal para tu nivel."
+    },
+    "step2": {
+      "title": "Reservá las fechas",
+      "desc": "Seleccioná los días de tu viaje en el calendario y enviá tu solicitud de alquiler."
+    },
+    "step3": {
+      "title": "¡A disfrutar!",
+      "desc": "Aguardá la confirmación del propietario/a, retirá el equipo y preparate para la montaña."
+    }
+  },
+  "verifySuccess": {
+    "title": "¡Email verificado!",
+    "desc": "Tu cuenta está activa. ¡Bienvenido/a!",
+    "cta": "Ir al inicio"
+  }
+}

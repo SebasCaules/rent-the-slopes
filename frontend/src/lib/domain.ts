@@ -530,3 +530,103 @@ export const REPORT_REASONS: readonly ReportReason[] = Object.values(ReportReaso
 export function reportReasonMessageCode(reason: ReportReason): string {
   return `report.reason.${reason}`;
 }
+
+// ---------------------------------------------------------------------------
+// Slug -> enum reverse lookups (generic helper, S-F1.2)
+// ---------------------------------------------------------------------------
+//
+// Every `*_SLUG` map above only goes enum -> slug (for building URLs/labels).
+// Parsing a query param back into its enum (e.g. the catalog filter reading
+// `?category=jacket` off `useSearchParams`) needs the reverse direction.
+// `bySlug` builds that reverse `Map` once per enum and returns a lookup
+// function that mirrors `HasSlug.tryFromSlug` (Java): `undefined` for an
+// unknown/malformed slug, never a thrown error — callers `.filter(Boolean)`
+// away anything that didn't resolve (same "invalid filter -> ignored, never
+// 500" rule as `docs/pagination-and-search.md`).
+function bySlug<E extends string>(slugMap: Record<E, string>): (slug: string) => E | undefined {
+  const reverse = new Map<string, E>();
+  (Object.keys(slugMap) as E[]).forEach((key) => reverse.set(slugMap[key], key));
+  return (slug: string) => reverse.get(slug);
+}
+
+export const categoryFromSlug = bySlug(CATEGORY_SLUG);
+export const sizeFromSlug = bySlug(SIZE_SLUG);
+export const conditionFromSlug = bySlug(CONDITION_SLUG);
+export const currencyFromSlug = bySlug(CURRENCY_SLUG);
+export const genderFromSlug = bySlug(GENDER_SLUG);
+
+// ---------------------------------------------------------------------------
+// CatalogOrderBy — ar.edu.itba.paw.models.enums.CatalogOrderBy
+// ---------------------------------------------------------------------------
+
+export const CatalogOrderBy = {
+  TITLE: 'TITLE',
+  CONDITION: 'CONDITION',
+  PRICE: 'PRICE',
+  TOTAL_PRICE: 'TOTAL_PRICE',
+  RATING: 'RATING',
+} as const;
+
+export type CatalogOrderBy = (typeof CatalogOrderBy)[keyof typeof CatalogOrderBy];
+
+export const CATALOG_ORDER_BY_SLUG: Record<CatalogOrderBy, string> = {
+  TITLE: 'title',
+  CONDITION: 'condition',
+  PRICE: 'price',
+  TOTAL_PRICE: 'total-price',
+  RATING: 'rating',
+};
+
+export const catalogOrderByFromSlug = bySlug(CATALOG_ORDER_BY_SLUG);
+
+/** Mirrors `CatalogOrderBy.isApplicableWithDateRange(boolean)`: PRICE requires no date range, TOTAL_PRICE requires one, everything else is always available. */
+export function isCatalogOrderByApplicableWithDateRange(
+  orderBy: CatalogOrderBy,
+  hasDateRange: boolean,
+): boolean {
+  if (orderBy === CatalogOrderBy.TOTAL_PRICE) {
+    return hasDateRange;
+  }
+  if (orderBy === CatalogOrderBy.PRICE) {
+    return !hasDateRange;
+  }
+  return true;
+}
+
+/**
+ * Mirrors `ProductServiceImpl.effectiveCatalogOrderBy` — swaps PRICE<->TOTAL_PRICE to stay
+ * coherent with whether a date range is active, leaving every other sort untouched (including
+ * `null`/no sort requested). The catalog `<Select>` must display this value, not the raw
+ * `orderBy` query param, since a previously-applied sort can go stale after the date filter
+ * changes (`04 V1 §2` "Paridad no obvia — Sort options condicionales").
+ */
+export function effectiveCatalogOrderBy(
+  requested: CatalogOrderBy | null,
+  hasDateRange: boolean,
+): CatalogOrderBy | null {
+  if (hasDateRange && requested === CatalogOrderBy.PRICE) {
+    return CatalogOrderBy.TOTAL_PRICE;
+  }
+  if (!hasDateRange && requested === CatalogOrderBy.TOTAL_PRICE) {
+    return CatalogOrderBy.PRICE;
+  }
+  return requested;
+}
+
+// ---------------------------------------------------------------------------
+// OrderDirection — ar.edu.itba.paw.models.enums.OrderDirection
+// ---------------------------------------------------------------------------
+
+export const OrderDirection = {
+  ASC: 'ASC',
+  DESC: 'DESC',
+} as const;
+
+export type OrderDirection = (typeof OrderDirection)[keyof typeof OrderDirection];
+
+export const ORDER_DIRECTION_SLUG: Record<OrderDirection, string> = {
+  ASC: 'asc',
+  DESC: 'desc',
+};
+
+export const orderDirectionFromSlug = bySlug(ORDER_DIRECTION_SLUG);

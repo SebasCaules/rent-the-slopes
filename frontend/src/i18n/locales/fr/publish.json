@@ -1,0 +1,172 @@
+{
+  "title": "Publier un équipement",
+  "subtitle": "Complétez les informations de votre produit pour le publier",
+  "cancel": "Annuler",
+  "submit": "Publier le produit",
+  "submitting": "Publication…",
+  "loading": "Chargement…",
+  "loadError": "Nous n'avons pas pu charger votre profil.",
+  "required": "Ce champ est obligatoire.",
+  "numberInvalid": "Saisissez un nombre valide.",
+  "genericError": "Nous n'avons pas pu publier votre produit. Réessayez.",
+  "sections": {
+    "images": {
+      "title": "Images",
+      "desc": "Ajoutez jusqu'à 7 photos de votre équipement",
+      "drag": "Glissez des images ici ou",
+      "browse": "parcourir",
+      "formats": "PNG, JPG jusqu'à 10 Mo",
+      "max": "Vous pouvez téléverser un maximum de 7 images."
+    },
+    "details": "Détails du produit",
+    "pricing": "Tarification"
+  },
+  "fields": {
+    "title": "Titre du produit *",
+    "description": "Description *",
+    "currency": "Monnaie *",
+    "location": "Lieu *",
+    "locationRequestLink": "Vous ne trouvez pas votre lieu ? Demandez-en un nouveau",
+    "category": "Catégorie *",
+    "brand": "Marque",
+    "size": "Taille *",
+    "gender": "Genre *",
+    "condition": "État *",
+    "defaultPrice": "Prix par défaut par jour *",
+    "specialPrices": "Prix spéciaux",
+    "specialPriceFrom": "Du",
+    "specialPriceTo": "Au",
+    "specialPriceAmount": "Prix / jour"
+  },
+  "placeholder": {
+    "price": "Ex.: 45",
+    "brand": "Ex.: Rossignol",
+    "select": "Sélectionner..."
+  },
+  "defaultPriceNote": "Le prix de base s’applique quand aucun prix spécial n’est actif.",
+  "addSpecialPrice": "+ Ajouter un prix spécial",
+  "removeSpecialPrice": "Supprimer",
+  "noSpecialPrices": "Aucun prix spécial configuré.",
+  "specialPriceNote": "Les prix spéciaux ont la priorité sur le prix par défaut pour les dates indiquées.",
+  "payment": {
+    "section": "Moyens de paiement",
+    "intro": "Choisissez comment vous acceptez d'être payé pour cette annonce. Vous devez en offrir au moins un.",
+    "cashLabel": "Espèces",
+    "cashDesc": "Vous paie en personne au retrait.",
+    "transferLabel": "Virement bancaire",
+    "transferDesc": "Vire sur votre CBU et joint le justificatif.",
+    "cbuHint": "Pour accepter les virements, vous devez avoir un CBU enregistré dans",
+    "cbuLink": "votre profil",
+    "required": "Choisissez au moins un moyen de paiement.",
+    "cbuRequired": "Vous devez enregistrer un CBU dans votre profil pour accepter les virements."
+  },
+  "pickupSpots": {
+    "section": "Points de retrait",
+    "intro": "Choisissez où vous remettez et récupérez le matériel. Sélectionnez-en au moins un dans votre catalogue ou ajoutez-en un nouveau pour cette annonce.",
+    "catalogEyebrow": "Votre catalogue",
+    "orAddNew": "ou ajoutez-en un nouveau",
+    "newSpotTag": "Nouveau point de retrait",
+    "scheduleLabel": "Horaire de retrait",
+    "descPlaceholder": "Ex : hall de l'Hôtel Catedral, Bariloche",
+    "addNew": "Ajouter un nouveau point de retrait",
+    "catalogLink": "Gérer mon catalogue",
+    "empty": "Vous n'avez pas encore ajouté de point de retrait.",
+    "descLabel": "Adresse",
+    "fromLabel": "Du",
+    "toLabel": "Au",
+    "remove": "Supprimer",
+    "atLeastOne": "Sélectionnez ou ajoutez au moins un point de retrait",
+    "newSpotInvalid": "Renseignez la description et une plage horaire valide (de antérieure à à) pour les nouveaux points",
+    "newSpotDuplicate": "Deux nouveaux points de retrait ne peuvent pas avoir la même description.",
+    "newSpotMax": "Vous pouvez ajouter jusqu'à {{max}} nouveaux points de retrait à la fois."
+  },
+  "validation": {
+    "sizeRequired": "La taille est obligatoire pour cette catégorie.",
+    "priceDigits": "Le prix ne peut pas dépasser 9 999 999 999,99.",
+    "imagesRequired": "Vous devez téléverser au moins une image.",
+    "imagesType": "Seules les images PNG ou JPG sont acceptées.",
+    "imagesSize": "Chaque image ne peut pas dépasser 10 Mo.",
+    "specialPriceRange": "La date de début du prix spécial doit être antérieure à la date de fin.",
+    "specialPriceOverlap": "Les prix spéciaux ne peuvent pas se chevaucher.",
+    "specialPriceMatchesDefault": "Un prix spécial ne peut pas avoir le même montant que le prix par défaut."
+  },
+  "upload": {
+    "summaryEmpty": "Vous n'avez pas encore sélectionné d'images.",
+    "summary_one": "{{count}} image sélectionnée.",
+    "summary_other": "{{count}} images sélectionnées.",
+    "sizeError": "Chaque image ne doit pas dépasser {{max}} Mo."
+  },
+  "image": {
+    "coverBadge": "Couverture",
+    "dragToReorder": "Glisser pour réorganiser",
+    "remove": "Supprimer l'image"
+  },
+  "enum": {
+    "category": {
+      "jacket": "Veste",
+      "pants": "Pantalon",
+      "base-layer": "Sous-vêtement",
+      "mid-layer": "Couche intermédiaire",
+      "snowsuit": "Combinaison de ski",
+      "vest": "Gilet",
+      "skis": "Skis",
+      "ski-poles": "Bâtons de ski",
+      "snowboard": "Snowboard",
+      "ski-boots": "Chaussures de ski",
+      "snowboard-boots": "Chaussures de snowboard",
+      "gloves": "Gants",
+      "helmet": "Casque",
+      "goggles": "Lunettes de ski"
+    },
+    "condition": {
+      "new": "Neuf",
+      "like-new": "Comme neuf",
+      "good": "Bon",
+      "fair": "Correct"
+    },
+    "gender": {
+      "men": "Hommes",
+      "women": "Femmes",
+      "unisex": "Unisexe"
+    },
+    "currency": {
+      "usd": "USD $",
+      "ars": "ARS $",
+      "eur": "EUR €"
+    },
+    "size": {
+      "xxs": "XXS",
+      "xs": "XS",
+      "s": "S",
+      "m": "M",
+      "l": "L",
+      "xl": "XL",
+      "xxl": "XXL",
+      "eu-36": "EU 36",
+      "eu-36-5": "EU 36.5",
+      "eu-37": "EU 37",
+      "eu-37-5": "EU 37.5",
+      "eu-38": "EU 38",
+      "eu-38-5": "EU 38.5",
+      "eu-39": "EU 39",
+      "eu-39-5": "EU 39.5",
+      "eu-40": "EU 40",
+      "eu-40-5": "EU 40.5",
+      "eu-41": "EU 41",
+      "eu-41-5": "EU 41.5",
+      "eu-42": "EU 42",
+      "eu-42-5": "EU 42.5",
+      "eu-43": "EU 43",
+      "eu-43-5": "EU 43.5",
+      "eu-44": "EU 44",
+      "eu-44-5": "EU 44.5",
+      "eu-45": "EU 45",
+      "eu-45-5": "EU 45.5",
+      "eu-46": "EU 46",
+      "eu-46-5": "EU 46.5",
+      "eu-47": "EU 47",
+      "eu-47-5": "EU 47.5",
+      "eu-48": "EU 48"
+    }
+  }
+}

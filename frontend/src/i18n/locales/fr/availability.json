@@ -1,0 +1,58 @@
+{
+  "title": "Disponibilité du produit",
+  "backToListings": "Retour à mes annonces",
+  "managePauses": "Gérer les pauses",
+  "pausedBanner": "Ce produit est en pause indéfiniment et n'apparaît pas dans le catalogue. Les réservations existantes restent actives.",
+  "loading": "Chargement de la disponibilité…",
+  "loadError": "Nous n'avons pas pu charger la disponibilité de ce produit.",
+  "calendar": {
+    "months": [
+      "Janvier",
+      "Février",
+      "Mars",
+      "Avril",
+      "Mai",
+      "Juin",
+      "Juillet",
+      "Août",
+      "Septembre",
+      "Octobre",
+      "Novembre",
+      "Décembre"
+    ],
+    "days": ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"],
+    "prevMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "legend": {
+      "rented": "Loué",
+      "paused": "Suspendu par le prestataire",
+      "available": "Disponible"
+    }
+  },
+  "rents": {
+    "title": "Réservations",
+    "empty": "Aucune réservation active pour ce produit.",
+    "emptyMonth": "Aucune réservation pour ce mois."
+  },
+  "currency": {
+    "symbol": {
+      "usd": "US$",
+      "ars": "AR$",
+      "eur": "EUR€"
+    }
+  },
+  "rentStatus": {
+    "pending": "En attente",
+    "approved": "Approuvée",
+    "rejected": "Refusée",
+    "cancelled": "Annulée",
+    "payment-pending": "Paiement en attente",
+    "payment-accepted": "Paiement confirmé",
+    "payment-cancelled": "Paiement annulé",
+    "payment-acceptance-expired": "Non vérifié à temps",
+    "expired": "Expirée",
+    "return-pending": "Retour en attente",
+    "returned": "Retourné",
+    "return-late": "Retour tardif"
+  }
+}

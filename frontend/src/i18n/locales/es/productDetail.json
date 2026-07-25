@@ -1,0 +1,247 @@
+{
+  "title": "Detalle del producto",
+  "loading": "Cargando…",
+  "loadError": "No pudimos cargar este producto.",
+  "rentDates": "Fechas de alquiler",
+  "rentDatesPlaceholder": "Seleccioná las fechas",
+  "total": "Total",
+  "perDay": "Precio por día",
+  "totalDays": "Total días",
+  "requestBooking": "Solicitar reserva",
+  "availabilityNote": "Disponibilidad sujeta a confirmación del propietario",
+  "description": "Descripción",
+  "sent": {
+    "success": {
+      "title": "¡Solicitud enviada!",
+      "desc": "Tu solicitud fue enviada exitosamente. El propietario recibirá una notificación y se pondrá en contacto pronto."
+    },
+    "error": {
+      "title": "Algo salió mal",
+      "desc": "No pudimos enviar la notificación al propietario. Tu reserva fue registrada, pero revisá tu conexión y reintentá si no recibís respuesta."
+    },
+    "understood": "Entendido"
+  },
+  "selfProvider": {
+    "disabled": "Este producto es tuyo"
+  },
+  "historical": {
+    "title": "Esta publicación ya no está disponible",
+    "desc": "Estás viendo una vista de solo lectura; no se pueden realizar acciones sobre esta publicación"
+  },
+  "flash": {
+    "selfProviderError": "No podés reservar tu propio producto."
+  },
+  "owner": {
+    "edit": "Editar publicación",
+    "replicate": "Replicar"
+  },
+  "pauses": {
+    "manage": "Gestionar pausas"
+  },
+  "admin": {
+    "label": "Acciones de administrador",
+    "action": {
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "delete": "Eliminar"
+    },
+    "pause": {
+      "title": "¿Pausar publicación?",
+      "body": "La publicación dejará de aparecer en el catálogo. El proveedor puede reactivarla más adelante.",
+      "confirm": "Sí, pausar",
+      "cancel": "Cancelar"
+    },
+    "delete": {
+      "title": "¿Eliminar publicación?",
+      "body": "La publicación se marcará como eliminada y dejará de ser visible para todos. Esta acción no se puede deshacer.",
+      "confirm": "Eliminar",
+      "cancel": "Cancelar"
+    }
+  },
+  "share": {
+    "button": "Compartir",
+    "modal": {
+      "title": "Compartir publicación",
+      "subtitle": "Copiá este link para compartirlo con quien quieras."
+    },
+    "copyBtn": "Copiar link",
+    "via": "o compartir en",
+    "whatsapp": { "aria": "Compartir en WhatsApp" },
+    "facebook": { "aria": "Compartir en Facebook" }
+  },
+  "report": {
+    "button": "Reportar producto",
+    "modal": {
+      "title": "Reportar este producto",
+      "intro": "Nos ayuda a mantener la plataforma segura. Tu identidad sólo será visible para los administradores."
+    },
+    "reason": {
+      "label": "Motivo",
+      "placeholder": "Elegí un motivo",
+      "INAPPROPRIATE_CONTENT": "Contenido inapropiado",
+      "FRAUDULENT_LISTING": "Publicación fraudulenta",
+      "MISLEADING_INFO": "Información engañosa",
+      "PROHIBITED_ITEM": "Producto prohibido",
+      "SPAM_DUPLICATE": "Spam o duplicado",
+      "OTHER": "Otro motivo"
+    },
+    "comments": {
+      "label": "Comentarios (opcional)",
+      "placeholder": "Contanos qué pasó (máx. 1000 caracteres)"
+    },
+    "submit": "Enviar reporte",
+    "cancel": "Cancelar",
+    "confirm": {
+      "title": "¿Enviar el reporte?",
+      "body": "Vas a reportar esta publicación a los administradores. Revisarán el caso y podrán tomar medidas sobre el producto.",
+      "confirmBtn": "Sí, enviar reporte",
+      "cancelBtn": "Cancelar"
+    },
+    "sent": {
+      "title": "Reporte enviado"
+    },
+    "flash": {
+      "success": "Gracias. Tu reporte fue recibido y será revisado.",
+      "error": {
+        "self": "No podés reportar tu propio producto.",
+        "invalid": "No se pudo enviar el reporte. Revisá los datos."
+      }
+    }
+  },
+  "favorite": {
+    "add": "Guardar en favoritos",
+    "remove": "Quitar de favoritos",
+    "flash": {
+      "added": "Agregado a favoritos",
+      "removed": "Quitado de favoritos"
+    }
+  },
+  "pickupSpots": {
+    "label": "Puntos de retiro",
+    "schedule": "{{from}} – {{to}}",
+    "showMore": "Ver {{count}} más",
+    "showLess": "Ver menos"
+  },
+  "paymentMethods": {
+    "label": "Métodos de pago"
+  },
+  "payment": {
+    "cash": { "label": "Efectivo" },
+    "bankTransfer": { "label": "Transferencia bancaria" }
+  },
+  "attr": {
+    "brand": "Marca",
+    "size": "Talla",
+    "category": "Categoría",
+    "gender": "Género"
+  },
+  "reviews": {
+    "sectionTitle": "Reseñas",
+    "empty": {
+      "title": "Sin reseñas todavía",
+      "desc": "Este producto aún no tiene reseñas."
+    },
+    "count_zero": "{{count}} reseñas",
+    "count_one": "1 reseña",
+    "count_other": "{{count}} reseñas",
+    "photoAlt": "Foto de la reseña",
+    "ratingAria": "{{score}} de 5",
+    "reply": {
+      "label": "Respuesta del propietario",
+      "posted": "Respondida el {{date}}"
+    }
+  },
+  "modal": {
+    "title": "Reservar producto",
+    "subtitle": "Completá tus datos para reservar:",
+    "rentDates": "Fechas de alquiler *",
+    "rentDatesPlaceholder": "Seleccioná las fechas",
+    "datesRequired": "Elegí las fechas de tu reserva.",
+    "total": "Total",
+    "perDay": "Precio por día",
+    "totalDays": "Total días",
+    "btnCancel": "Cancelar",
+    "btnConfirm": "Confirmar solicitud",
+    "sending": "Enviando…",
+    "pickupSpotLabel": "Punto de retiro *",
+    "pickupSpotRequired": "Elegí un punto de retiro."
+  },
+  "carousel": {
+    "close": "Cerrar",
+    "prev": "Anterior",
+    "next": "Siguiente",
+    "mainAlt": "Imagen principal",
+    "expandedAlt": "Imagen ampliada"
+  },
+  "confirmClose": "Cerrar",
+  "calendar": {
+    "ariaLabel": "Seleccionar rango de fechas",
+    "prevYear": "Año anterior",
+    "nextYear": "Año siguiente",
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "clear": "Limpiar",
+    "cleared": "Rango limpiado",
+    "startSelected": "Fecha de inicio seleccionada",
+    "startUpdated": "Fecha de inicio actualizada",
+    "rangeUnavailable": "Rango no disponible. Seleccioná una nueva fecha de inicio",
+    "rangeSelected": "Rango de fechas seleccionado",
+    "legendPause": "Pausa",
+    "legendRented": "Reservado",
+    "legendBlocked": "Días bloqueados"
+  },
+  "enum": {
+    "category": {
+      "jacket": "Campera",
+      "pants": "Pantalón",
+      "base-layer": "Primera Capa",
+      "mid-layer": "Capa Intermedia",
+      "snowsuit": "Traje de Nieve",
+      "vest": "Chaleco",
+      "skis": "Esquís",
+      "ski-poles": "Bastones de Esquí",
+      "snowboard": "Snowboard",
+      "ski-boots": "Botas de Esquí",
+      "snowboard-boots": "Botas de Snowboard",
+      "gloves": "Guantes",
+      "helmet": "Casco",
+      "goggles": "Antiparras"
+    },
+    "condition": {
+      "new": "Nuevo",
+      "like-new": "Como nuevo",
+      "good": "Bueno",
+      "fair": "Regular"
+    },
+    "gender": {
+      "men": "Hombres",
+      "women": "Mujeres",
+      "unisex": "Unisex"
+    },
+    "size": {
+      "xxs": "XXS", "xs": "XS", "s": "S", "m": "M", "l": "L", "xl": "XL", "xxl": "XXL",
+      "eu-36": "EU 36", "eu-36-5": "EU 36.5", "eu-37": "EU 37", "eu-37-5": "EU 37.5",
+      "eu-38": "EU 38", "eu-38-5": "EU 38.5", "eu-39": "EU 39", "eu-39-5": "EU 39.5",
+      "eu-40": "EU 40", "eu-40-5": "EU 40.5", "eu-41": "EU 41", "eu-41-5": "EU 41.5",
+      "eu-42": "EU 42", "eu-42-5": "EU 42.5", "eu-43": "EU 43", "eu-43-5": "EU 43.5",
+      "eu-44": "EU 44", "eu-44-5": "EU 44.5", "eu-45": "EU 45", "eu-45-5": "EU 45.5",
+      "eu-46": "EU 46", "eu-46-5": "EU 46.5", "eu-47": "EU 47", "eu-47-5": "EU 47.5",
+      "eu-48": "EU 48"
+    },
+    "status": {
+      "active": "Activo",
+      "paused": "Pausado",
+      "deleted": "Eliminado",
+      "pending-location": "Esperando aprobación de localidad",
+      "under-review": "Bajo revisión",
+      "paused-no-pickup-spot": "Pausado (sin punto de retiro)"
+    }
+  },
+  "currency": {
+    "symbol": {
+      "usd": "US$",
+      "ars": "AR$",
+      "eur": "EUR€"
+    }
+  }
+}

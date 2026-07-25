@@ -174,6 +174,17 @@ lo resuelve con estado por instancia).
 
 ---
 
+## Tasks sugeridas (chips de Claude Code spawneados)
+
+> Registro de las tareas que Claude sugirió como chip clickeable en la app (un click las abre en
+> sesión propia con worktree). Además de mostrarse en el chat, SIEMPRE quedan anotadas acá.
+
+| Chip | Qué hace | Rama destino | Estado |
+|---|---|---|---|
+| "Fix rent-action-panel: ramas RETURNED/RETURN_LATE" | Fix del bug A-01 en el JSP vivo: agrega las ramas faltantes en `rent-action-panel.tag` (vistas renter y provider) + claves `manage.status.returned.*` en LOS CUATRO bundles + `paw_checks.py i18n` | `main` (no `rest-migration`) | Spawneado 2026-07-25 — pendiente de que el usuario lo inicie desde el chip |
+
+---
+
 ## Fixes sugeridos del pipeline REST/SPA (acumulativo — F0-F3, 2026-07-25)
 
 > Surgidos de los workers/verificadores adversariales del pipeline (doc `06`). Cada ítem es

@@ -1,0 +1,31 @@
+{
+  "title": "Configurez votre point de retrait pour continuer",
+  "intro": "Votre profil est incomplet. Ajoutez votre premier point de retrait avec son horaire pour continuer à utiliser l'application.",
+  "step": "Étape 1 sur 1",
+  "benefit1": "Il apparaît sur chaque réservation de votre matériel.",
+  "benefit2": "Réutilisez-le lors de la publication, sans tout ressaisir.",
+  "benefit3": "Modifiez-le ou ajoutez-en d'autres quand vous voulez.",
+  "missing": "Il vous reste à compléter :",
+  "missingFields": {
+    "address": "Adresse",
+    "availabilityFrom": "Disponible à partir de",
+    "availabilityTo": "Disponible jusqu'à"
+  },
+  "formTitle": "Votre premier point de retrait",
+  "formSubtitle": "Cela ne prend qu'un instant.",
+  "submit": "Enregistrer et continuer",
+  "submitting": "Enregistrement…",
+  "descHelp": "Indiquez où vous remettez et récupérez le matériel.",
+  "descPlaceholder": "Ex : Hall de l'Hôtel Catedral, Bariloche",
+  "timeLabel": "Horaires de retrait",
+  "timeHelp": "Le créneau pendant lequel vous organisez les remises.",
+  "logout": "Se déconnecter",
+  "loading": "Chargement…",
+  "loadError": "Impossible de charger votre profil.",
+  "errors": {
+    "descriptionRequired": "Ce champ est obligatoire.",
+    "timeRequired": "Ce champ est obligatoire.",
+    "timeRange": "L'heure \"de\" doit précéder l'heure \"à\"",
+    "generic": "Impossible d'enregistrer votre point de retrait. Réessayez."
+  }
+}

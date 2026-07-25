@@ -1,0 +1,53 @@
+{
+  "email": "Email",
+  "password": "Mot de passe",
+  "rememberMe": "Se souvenir de moi pendant 30 jours",
+  "submit": "Se connecter",
+  "submitting": "Connexion...",
+  "noAccount": "Vous n'avez pas de compte ?",
+  "register": "S'inscrire",
+  "forgotPassword": "Mot de passe oublié ?",
+  "loggedOut": "Vous avez été déconnecté avec succès.",
+  "registered": "Compte créé. Vous pouvez maintenant vous connecter.",
+  "error": {
+    "heading": "Connexion impossible",
+    "message": "Email ou mot de passe incorrect.",
+    "unverified": {
+      "heading": "Vérification de l'email en attente",
+      "message": "Votre email n'a pas été vérifié. Vérifiez votre boîte de réception ou renvoyez le lien.",
+      "cta": "Activer mon compte"
+    },
+    "deactivated": {
+      "heading": "Votre compte est désactivé",
+      "message": "Votre compte est désactivé. Vous pouvez le réactiver quand vous le souhaitez.",
+      "cta": "Réactiver mon compte"
+    },
+    "banned": {
+      "heading": "Compte suspendu",
+      "message": "Votre compte a été suspendu par un administrateur."
+    }
+  },
+  "validation": {
+    "required": "Ce champ est obligatoire.",
+    "emailInvalid": "Entrez une adresse email valide."
+  },
+  "forgot": {
+    "title": "Récupérer le mot de passe",
+    "description": "Nous vous enverrons un lien pour le réinitialiser.",
+    "email": "Email",
+    "submit": "Envoyer le lien",
+    "sending": "Envoi...",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "sent": {
+      "title": "Lien envoyé !",
+      "desc": "Si l'email est enregistré, nous vous avons envoyé un lien pour réinitialiser votre mot de passe.",
+      "understood": "Compris"
+    }
+  },
+  "resetSuccess": {
+    "title": "Mot de passe mis à jour !",
+    "desc": "Votre mot de passe a été modifié avec succès. Connectez-vous avec vos nouveaux identifiants.",
+    "cta": "Aller à la connexion"
+  }
+}

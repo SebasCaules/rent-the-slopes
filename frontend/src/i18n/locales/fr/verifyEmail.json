@@ -1,0 +1,18 @@
+{
+  "sent": {
+    "title": "Vérifiez votre boîte de réception !",
+    "desc": "Nous avons envoyé un lien de vérification à {{email}}. Cliquez sur le bouton dans l'email pour activer votre compte.",
+    "resend": "Vous ne l'avez pas reçu ? Renvoyer le lien",
+    "resending": "Envoi en cours...",
+    "resendSent": "Si l'email est enregistré et pas encore vérifié, nous avons envoyé un nouveau lien."
+  },
+  "verifying": {
+    "title": "Vérification de votre compte",
+    "desc": "Patientez un instant pendant que nous confirmons votre lien."
+  },
+  "invalid": {
+    "title": "Lien invalide ou expiré",
+    "desc": "Le lien n'est plus valide. Demandez-en un nouveau depuis l'écran de connexion.",
+    "cta": "Retour à la connexion"
+  }
+}

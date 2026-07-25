@@ -12,13 +12,13 @@ afterEach(() => {
 });
 
 describe('redeemTempToken', () => {
-  it('returns the token pair and persists them on 200', async () => {
+  it('returns the token pair + userId and persists the tokens on 200', async () => {
     server.use(
       http.post('*/api/auth', ({ request }) => {
         const authHeader = request.headers.get('authorization');
         expect(authHeader).toBe(`Basic ${btoa('renter@example.com:reset-abc123')}`);
         return HttpResponse.json(
-          {},
+          { _links: { self: { href: '/api/users/7' } } },
           { status: 200, headers: { 'x-access-token': ACCESS_TOKEN, 'x-refresh-token': REFRESH_TOKEN } },
         );
       }),
@@ -26,11 +26,26 @@ describe('redeemTempToken', () => {
 
     const result = await redeemTempToken('renter@example.com', 'reset-abc123');
 
-    expect(result).toEqual({ accessToken: ACCESS_TOKEN, refreshToken: REFRESH_TOKEN });
+    expect(result).toEqual({ accessToken: ACCESS_TOKEN, refreshToken: REFRESH_TOKEN, userId: 7 });
     // Un token temporal nunca se persiste "recordado" — va a sessionStorage.
     expect(sessionStorage.getItem('rts-access-token')).toBe(ACCESS_TOKEN);
     expect(sessionStorage.getItem('rts-refresh-token')).toBe(REFRESH_TOKEN);
     expect(localStorage.getItem('rts-access-token')).toBeNull();
+  });
+
+  it('resolves userId to null when the response body has no _links.self.href', async () => {
+    server.use(
+      http.post('*/api/auth', () =>
+        HttpResponse.json(
+          {},
+          { status: 200, headers: { 'x-access-token': ACCESS_TOKEN, 'x-refresh-token': REFRESH_TOKEN } },
+        ),
+      ),
+    );
+
+    const result = await redeemTempToken('renter@example.com', 'reset-abc123');
+
+    expect(result.userId).toBeNull();
   });
 
   it('throws TempTokenExpiredError (not a generic Error) on 410', async () => {

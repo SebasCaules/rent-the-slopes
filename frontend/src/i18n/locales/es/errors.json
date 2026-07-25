@@ -14,7 +14,11 @@
     },
     "409": {
       "heading": "No se pudo completar la operación",
-      "desc": "La acción no puede completarse porque entra en conflicto con el estado actual del recurso. Revisá e intentá nuevamente."
+      "desc": "La acción no puede completarse porque entra en conflicto con el estado actual del recurso. Revisá e intentá nuevamente.",
+      "pickupSpot": {
+        "heading": "Falta un punto de retiro",
+        "desc": "Esta publicación no tiene un punto de retiro configurado. Mientras no tenga uno, no puede reservarse ni reactivarse."
+      }
     },
     "413": {
       "heading": "Archivo demasiado grande",

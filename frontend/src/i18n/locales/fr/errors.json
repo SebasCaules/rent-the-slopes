@@ -14,7 +14,11 @@
     },
     "409": {
       "heading": "L'opération n'a pas pu être effectuée",
-      "desc": "L'action ne peut pas être effectuée car elle est en conflit avec l'état actuel de la ressource. Vérifiez et réessayez."
+      "desc": "L'action ne peut pas être effectuée car elle est en conflit avec l'état actuel de la ressource. Vérifiez et réessayez.",
+      "pickupSpot": {
+        "heading": "Point de retrait manquant",
+        "desc": "Cette annonce n'a aucun point de retrait configuré. Tant qu'elle n'en a pas, elle ne peut être ni réservée ni réactivée."
+      }
     },
     "413": {
       "heading": "Fichier trop volumineux",

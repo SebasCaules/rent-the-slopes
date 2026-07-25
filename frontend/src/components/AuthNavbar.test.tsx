@@ -7,6 +7,11 @@ import { AuthNavbar } from './AuthNavbar';
 // on disk yet) — mocked so AuthNavbar's own tests don't depend on it landing.
 vi.mock('../i18n', () => ({
   setLanguage: vi.fn(),
+  default: {
+    language: 'es',
+    on: () => {},
+    off: () => {},
+  },
 }));
 
 afterEach(() => {

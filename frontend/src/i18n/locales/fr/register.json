@@ -1,0 +1,41 @@
+{
+  "title": "Créer un compte",
+  "name": "Prénom",
+  "surname": "Nom",
+  "email": "Email",
+  "emailInviteLocked": "Cet e-mail provient de votre invitation d'administrateur et ne peut pas être modifié.",
+  "password": "Mot de passe (minimum 8 caractères)",
+  "confirmPassword": "Confirmer le mot de passe",
+  "submit": "S'inscrire",
+  "submitting": "Inscription…",
+  "hasAccount": "Vous avez déjà un compte ?",
+  "login": "Se connecter",
+  "requiredSr": "(obligatoire)",
+  "passwordShow": "Afficher le mot de passe",
+  "passwordHide": "Masquer le mot de passe",
+  "passwordRuleMin": "Au moins 8 caractères",
+  "passwordRuleMatch": "Les mots de passe correspondent",
+  "conflict": {
+    "title": "Données non concordantes",
+    "subtitle": "Vous avez déjà des données pour cet email. Choisissez quels prénom et nom vous souhaitez conserver.",
+    "existing": "Données précédentes",
+    "new": "Nouvelles données",
+    "name": "Prénom",
+    "surname": "Nom",
+    "keep": "Utiliser ces données"
+  },
+  "invite": {
+    "invalidTitle": "Invitation invalide ou expirée",
+    "invalidDesc": "Ce lien d'invitation n'est plus valide ou a déjà été utilisé. Demandez à l'administrateur de vous envoyer une nouvelle invitation.",
+    "invalidCta": "Aller à la connexion"
+  },
+  "validation": {
+    "notBlank": "Ce champ est obligatoire.",
+    "email": "Entrez une adresse email valide.",
+    "size": "Le champ doit contenir entre {{min}} et {{max}} caractères.",
+    "passwordMismatch": "Les mots de passe ne correspondent pas."
+  },
+  "error": {
+    "generic": "Nous n'avons pas pu terminer votre inscription. Veuillez réessayer."
+  }
+}

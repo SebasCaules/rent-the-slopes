@@ -9,10 +9,46 @@
     "save": "Enregistrer",
     "close": "Fermer"
   },
+  "pagination": {
+    "nav": { "aria": "Pagination" },
+    "prev": { "aria": "Page précédente" },
+    "next": { "aria": "Page suivante" }
+  },
   "login": {
     "title": "Se connecter"
   },
   "register": {
     "title": "Créer un compte"
+  },
+  "resetPassword": {
+    "title": "Réinitialiser le mot de passe"
+  },
+  "reactivate": {
+    "title": "Réactiver mon compte"
+  },
+  "profile": {
+    "title": "Mon profil"
+  },
+  "adminUsers": {
+    "title": "Gestion des utilisateurs"
+  },
+  "adminTabs": {
+    "aria": "Sections d'administration",
+    "users": "Utilisateurs",
+    "products": "Produits",
+    "reports": "Signalements",
+    "actions": "Actions",
+    "locations": "Emplacements",
+    "notificationReports": "Des signalements sont en attente d'examen",
+    "notificationLocations": "Des emplacements sont en attente d'approbation"
+  },
+  "verifyEmailSent": {
+    "title": "Vérifiez votre email"
+  },
+  "verifyEmail": {
+    "title": "Vérifier l'email"
+  },
+  "onboarding": {
+    "title": "Configurez votre point de retrait pour continuer"
   }
 }

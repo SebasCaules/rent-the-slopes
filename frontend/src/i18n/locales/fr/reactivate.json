@@ -1,0 +1,16 @@
+{
+  "title": "Réactiver mon compte",
+  "help": "Saisissez l'email de votre compte désactivé et nous vous enverrons un email avec les instructions pour le réactiver.",
+  "email": "Email",
+  "submit": "Envoyer l'email de réactivation",
+  "submitting": "Envoi en cours...",
+  "backToLogin": "Retour à la connexion",
+  "error": "Nous n'avons pas pu traiter la demande. Veuillez réessayer.",
+  "sent": {
+    "title": "Consultez votre email !",
+    "desc": "Si {{email}} correspond à un compte désactivé, nous vous avons envoyé un email avec les instructions pour le réactiver."
+  },
+  "form": {
+    "requiredSr": "(obligatoire)"
+  }
+}

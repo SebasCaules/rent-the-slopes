@@ -20,7 +20,9 @@ export interface AuthNavbarProps {
 
 /** Minimal fixed navbar for the auth screens (login/register/reset): logo + brand plus the language and theme toggles — no nav links or profile. */
 export function AuthNavbar({
-  logoUrl = '/assets/images/logo.png',
+  // BASE_URL y no path absoluto: bajo el context-path del WAR (/paw-2026a-10/) un
+  // `/assets/...` pelado erraría el contexto (equivalente SPA de <c:url>, D-27).
+  logoUrl = `${import.meta.env.BASE_URL}assets/images/logo.png`,
   to = '/',
   homeHref,
   logoAlt = 'Logo de Rent The Slopes',

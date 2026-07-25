@@ -1,0 +1,93 @@
+{
+  "title": "User management",
+  "subtitle": "Invite administrators, manage roles, activate or deactivate accounts, suggest password resets, and search users by name or email.",
+  "search": {
+    "label": "Search by email or name",
+    "placeholder": "Search by email, name, or surname",
+    "button": "Search"
+  },
+  "invite": {
+    "panelTitle": "Invite an administrator",
+    "panelSubtitle": "Promote an existing user or send a new invitation by email.",
+    "placeholder": "email@example.com",
+    "button": "Invite admin",
+    "formatError": "Enter a valid email address.",
+    "flashPromoted": "The user with email {{email}} was promoted to admin.",
+    "flashInvited": "Invitation sent to {{email}} to create their admin account."
+  },
+  "list": {
+    "title": "Registered users",
+    "subtitle": "Full list of users with their role and status.",
+    "countAria": "Results count"
+  },
+  "column": {
+    "id": "ID",
+    "avatar": "Profile picture",
+    "email": "Email",
+    "name": "Name",
+    "role": "Role",
+    "status": "Status",
+    "actions": "Actions"
+  },
+  "avatarAlt": "Profile picture of {{email}}",
+  "role": {
+    "user": "User",
+    "admin": "Admin",
+    "manageAria": "Manage role for {{email}}",
+    "selfAria": "You can't change your own role",
+    "disabledAria": "Role cannot be changed on a disabled account",
+    "modal": {
+      "cancel": "Cancel",
+      "grantTitle": "Grant administrator access",
+      "revokeTitle": "Revoke administrator access",
+      "grantBody": "This account will be able to enter the admin panel, moderate listings and manage other users.",
+      "revokeBody": "This account will become a standard user and lose access to the admin panel immediately.",
+      "grantConfirm": "Grant admin",
+      "revokeConfirm": "Remove admin"
+    }
+  },
+  "status": {
+    "active": "Active",
+    "disabled": "Disabled",
+    "disabledSourceSelf": "Self-deactivated (recoverable)",
+    "disabledSourceAdmin": "Suspended by an administrator",
+    "deactivateAria": "Deactivate this account",
+    "reactivateAria": "Reactivate this account",
+    "selfAria": "You can't deactivate your own account"
+  },
+  "self": {
+    "badge": "You"
+  },
+  "deactivate": {
+    "modalTitle": "Deactivate user",
+    "intro": "You are about to deactivate this account. The user won't be able to log in until you reactivate it.",
+    "reasonLabel": "Reason (optional)",
+    "reasonOptional": "(optional)",
+    "reasonPlaceholder": "For example: repeated violations of our terms",
+    "reasonHelp": "If you fill it in, it goes into the moderation log and can be shared with the user.",
+    "charCountSuffix": "characters",
+    "confirm": "Confirm deactivation",
+    "cancel": "Cancel"
+  },
+  "reactivate": {
+    "title": "Reactivate user",
+    "intro": "You are about to reactivate this account. The user will be able to log in again.",
+    "confirm": "Reactivate",
+    "cancel": "Cancel"
+  },
+  "reset": {
+    "title": "Reset password",
+    "intro": "We'll send this user an email suggesting they reset their password. It's not mandatory — they can ignore the email and keep using their current password.",
+    "confirm": "Send email",
+    "cancel": "Cancel",
+    "action": "Reset password",
+    "selfAria": "You can't reset your own password"
+  },
+  "empty": {
+    "title": "No users registered yet",
+    "description": "When the first user signs up, they will appear in this table.",
+    "searchedTitle": "No matches for your search",
+    "searchedDescription": "We couldn't find any users matching \"{{query}}\". Try a different email, name, or surname.",
+    "cta": "Back to full list"
+  }
+}

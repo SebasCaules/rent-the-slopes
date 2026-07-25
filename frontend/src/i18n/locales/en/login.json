@@ -1,0 +1,53 @@
+{
+  "email": "Email",
+  "password": "Password",
+  "rememberMe": "Remember me for 30 days",
+  "submit": "Sign In",
+  "submitting": "Signing in...",
+  "noAccount": "Don't have an account?",
+  "register": "Sign up",
+  "forgotPassword": "Forgot your password?",
+  "loggedOut": "You have been logged out successfully.",
+  "registered": "Account created. You can now sign in.",
+  "error": {
+    "heading": "We couldn't sign you in",
+    "message": "Incorrect email or password.",
+    "unverified": {
+      "heading": "Email verification pending",
+      "message": "Your email was not verified. Check your inbox or resend the link.",
+      "cta": "Activate my account"
+    },
+    "deactivated": {
+      "heading": "Your account is deactivated",
+      "message": "Your account is deactivated. You can reactivate it whenever you want.",
+      "cta": "Reactivate my account"
+    },
+    "banned": {
+      "heading": "Account suspended",
+      "message": "Your account was suspended by an administrator."
+    }
+  },
+  "validation": {
+    "required": "This field is required.",
+    "emailInvalid": "Enter a valid email address."
+  },
+  "forgot": {
+    "title": "Recover password",
+    "description": "We will send you a link to reset it.",
+    "email": "Email",
+    "submit": "Send link",
+    "sending": "Sending...",
+    "cancel": "Cancel",
+    "close": "Close",
+    "sent": {
+      "title": "Link sent!",
+      "desc": "If the email is registered, we sent you a link to reset your password.",
+      "understood": "Got it"
+    }
+  },
+  "resetSuccess": {
+    "title": "Password updated!",
+    "desc": "Your password was changed successfully. Log in with your new credentials.",
+    "cta": "Go to login"
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "title": "Mi perfil",
+  "subtitle": "Gestioná tus datos personales, tu disponibilidad y tu foto de perfil.",
+  "loading": "Cargando tu perfil…",
+  "loadError": "No pudimos cargar tu perfil.",
+  "identity": {
+    "fullName": "{{name}} {{surname}}"
+  },
+  "header": {
+    "changePassword": "Cambiar contraseña"
+  },
+  "photo": {
+    "change": "Cambiar foto de perfil",
+    "modalTitle": "Actualizar foto de perfil",
+    "hint": "PNG o JPG · máximo 10 MB",
+    "choose": "Elegí una foto",
+    "altCurrent": "Foto de perfil",
+    "altModalCurrent": "Foto actual",
+    "altPreview": "Vista previa",
+    "sizeError": "La imagen no puede superar los 10 MB."
+  },
+  "password": {
+    "modalTitle": "Cambiar contraseña",
+    "current": "Contraseña actual",
+    "new": "Nueva contraseña (mínimo 8 caracteres)",
+    "confirm": "Confirmar nueva contraseña",
+    "currentRequired": "Ingresá tu contraseña actual.",
+    "newRequired": "Ingresá una nueva contraseña.",
+    "newSize": "La contraseña debe tener entre {{min}} y {{max}} caracteres.",
+    "confirmRequired": "Confirmá la nueva contraseña.",
+    "mismatch": "Las contraseñas no coinciden.",
+    "rulesMin": "Al menos 8 caracteres",
+    "rulesMatch": "Las contraseñas coinciden",
+    "show": "Mostrar contraseña",
+    "hide": "Ocultar contraseña"
+  },
+  "modal": {
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "close": "Cerrar"
+  },
+  "action": {
+    "edit": "Editar",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar"
+  },
+  "personal": {
+    "title": "Información personal",
+    "description": "Estos datos aparecen en tus publicaciones y mensajes.",
+    "name": "Nombre",
+    "surname": "Apellido",
+    "nameRequired": "Ingresá tu nombre.",
+    "nameSize": "El nombre no puede superar los {{max}} caracteres.",
+    "surnameRequired": "Ingresá tu apellido.",
+    "surnameSize": "El apellido no puede superar los {{max}} caracteres."
+  },
+  "cbu": {
+    "title": "CBU",
+    "description": "Número de cuenta para que los inquilinos puedan realizarte transferencias.",
+    "label": "CBU",
+    "placeholder": "22 dígitos (opcional)",
+    "removeBlocked": "No podés quitar el CBU mientras tengas publicaciones que ofrezcan transferencia o reservas pendientes de cobro por transferencia."
+  },
+  "pickupSpots": {
+    "title": "Puntos de retiro",
+    "description": "Gestioná los puntos de retiro que ofrecés. Al publicar elegís cuáles aplica cada equipo.",
+    "add": "Agregar punto de retiro",
+    "edit": "Editar",
+    "remove": "Eliminar",
+    "empty": "Todavía no cargaste ningún punto de retiro.",
+    "descriptionLabel": "Dirección",
+    "descPlaceholder": "Ej: Lobby del Hotel Catedral, Bariloche",
+    "descRequired": "Este campo es obligatorio.",
+    "fromLabel": "Desde",
+    "toLabel": "Hasta",
+    "schedule": "{{from}} – {{to}}",
+    "inUse": "No se puede eliminar: es el único punto de retiro de alguna de tus publicaciones. Reasignala primero.",
+    "editTitle": "Editar punto de retiro",
+    "deleteTitle": "Eliminar punto de retiro",
+    "deleteConfirm": "Eliminar",
+    "deleteBody": "¿Querés eliminar el punto de retiro \"{{description}}\"?",
+    "saveError": "No se pudo guardar el punto de retiro. Revisá los datos."
+  },
+  "dangerZone": {
+    "title": "Zona de peligro",
+    "help": "Al dar de baja tu cuenta dejarás de aparecer en el catálogo y no podrás iniciar sesión. Podrás reactivarla más adelante.",
+    "cta": "Dar de baja mi cuenta",
+    "blockedActiveRents": "Tenés reservas en curso. Resolvé tus reservas activas antes de dar de baja tu cuenta.",
+    "modalTitle": "¿Dar de baja tu cuenta?",
+    "modalBody": "Tu cuenta quedará suspendida y tus publicaciones dejarán de aparecer. Podrás reactivarla iniciando sesión con tu email y contraseña.",
+    "modalConfirm": "Sí, dar de baja",
+    "modalCancel": "Cancelar"
+  },
+  "publishGate": {
+    "bannerTitle": "Completá estos datos para poder publicar",
+    "bannerSubtitle": "Te marcamos más abajo los campos que faltan. Al guardarlos vas a poder publicar tu equipamiento.",
+    "flagRequired": "Necesario para publicar"
+  }
+}

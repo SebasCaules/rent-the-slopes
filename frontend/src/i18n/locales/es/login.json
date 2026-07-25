@@ -1,0 +1,53 @@
+{
+  "email": "Email",
+  "password": "Contraseña",
+  "rememberMe": "Recordarme por 30 días",
+  "submit": "Iniciar Sesión",
+  "submitting": "Iniciando sesión...",
+  "noAccount": "¿No tenés cuenta?",
+  "register": "Registrate",
+  "forgotPassword": "¿Olvidaste tu contraseña?",
+  "loggedOut": "Cerraste sesión correctamente.",
+  "registered": "Cuenta creada. Ya podés iniciar sesión.",
+  "error": {
+    "heading": "No pudimos iniciar sesión",
+    "message": "Email o contraseña incorrectos.",
+    "unverified": {
+      "heading": "Falta verificar tu email",
+      "message": "Tu email no fue verificado. Revisá tu casilla o reenviá el enlace.",
+      "cta": "Verificar mi cuenta"
+    },
+    "deactivated": {
+      "heading": "Tu cuenta está dada de baja",
+      "message": "Tu cuenta está dada de baja. Podés reactivarla cuando quieras.",
+      "cta": "Reactivar mi cuenta"
+    },
+    "banned": {
+      "heading": "Cuenta suspendida",
+      "message": "Tu cuenta fue suspendida por un administrador."
+    }
+  },
+  "validation": {
+    "required": "Este campo es obligatorio.",
+    "emailInvalid": "Ingresá un email válido."
+  },
+  "forgot": {
+    "title": "Recuperar contraseña",
+    "description": "Te enviaremos un enlace para restablecerla.",
+    "email": "Email",
+    "submit": "Enviar enlace",
+    "sending": "Enviando...",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "sent": {
+      "title": "¡Enlace enviado!",
+      "desc": "Si el email está registrado, te enviamos un enlace para restablecer tu contraseña.",
+      "understood": "Entendido"
+    }
+  },
+  "resetSuccess": {
+    "title": "¡Contraseña actualizada!",
+    "desc": "Tu contraseña se modificó correctamente. Iniciá sesión con tu nueva clave.",
+    "cta": "Ir al inicio de sesión"
+  }
+}

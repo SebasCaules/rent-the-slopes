@@ -9,10 +9,46 @@
     "save": "Save",
     "close": "Close"
   },
+  "pagination": {
+    "nav": { "aria": "Pagination" },
+    "prev": { "aria": "Previous page" },
+    "next": { "aria": "Next page" }
+  },
   "login": {
     "title": "Sign In"
   },
   "register": {
     "title": "Create Account"
+  },
+  "resetPassword": {
+    "title": "Reset password"
+  },
+  "reactivate": {
+    "title": "Reactivate my account"
+  },
+  "profile": {
+    "title": "My profile"
+  },
+  "adminUsers": {
+    "title": "User management"
+  },
+  "adminTabs": {
+    "aria": "Admin sections",
+    "users": "Users",
+    "products": "Products",
+    "reports": "Reports",
+    "actions": "Actions",
+    "locations": "Locations",
+    "notificationReports": "There are reports awaiting review",
+    "notificationLocations": "There are locations awaiting approval"
+  },
+  "verifyEmailSent": {
+    "title": "Check your email"
+  },
+  "verifyEmail": {
+    "title": "Verify email"
+  },
+  "onboarding": {
+    "title": "Set up your pickup spot to continue"
   }
 }

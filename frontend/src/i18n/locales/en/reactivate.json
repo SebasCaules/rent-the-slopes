@@ -1,0 +1,16 @@
+{
+  "title": "Reactivate my account",
+  "help": "Enter the email of your deactivated account and we'll send you an email with instructions to reactivate it.",
+  "email": "Email",
+  "submit": "Send reactivation email",
+  "submitting": "Sending...",
+  "backToLogin": "Back to sign in",
+  "error": "We couldn't process the request. Please try again.",
+  "sent": {
+    "title": "Check your email!",
+    "desc": "If {{email}} matches a deactivated account, we sent you an email with instructions to reactivate it."
+  },
+  "form": {
+    "requiredSr": "(required)"
+  }
+}

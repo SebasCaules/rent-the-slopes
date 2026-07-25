@@ -1,0 +1,41 @@
+{
+  "title": "Create Account",
+  "name": "Name",
+  "surname": "Surname",
+  "email": "Email",
+  "emailInviteLocked": "This email comes from your administrator invitation and can't be changed.",
+  "password": "Password (minimum 8 characters)",
+  "confirmPassword": "Confirm Password",
+  "submit": "Register",
+  "submitting": "Registering…",
+  "hasAccount": "Already have an account?",
+  "login": "Sign in",
+  "requiredSr": "(required)",
+  "passwordShow": "Show password",
+  "passwordHide": "Hide password",
+  "passwordRuleMin": "At least 8 characters",
+  "passwordRuleMatch": "Passwords match",
+  "conflict": {
+    "title": "Data mismatch",
+    "subtitle": "You already have data for this email. Choose which name and surname you'd like to keep.",
+    "existing": "Previous data",
+    "new": "New data",
+    "name": "Name",
+    "surname": "Surname",
+    "keep": "Use this data"
+  },
+  "invite": {
+    "invalidTitle": "Invalid or expired invitation",
+    "invalidDesc": "This invitation link is no longer valid or has already been used. Ask the administrator to send you a new invitation.",
+    "invalidCta": "Go to login"
+  },
+  "validation": {
+    "notBlank": "This field is required.",
+    "email": "Enter a valid email address.",
+    "size": "The field must be between {{min}} and {{max}} characters.",
+    "passwordMismatch": "Passwords do not match."
+  },
+  "error": {
+    "generic": "We couldn't complete your registration. Please try again."
+  }
+}

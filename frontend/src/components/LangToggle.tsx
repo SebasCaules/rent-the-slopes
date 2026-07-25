@@ -4,7 +4,7 @@ import { cx } from '../lib/cx';
 // exist yet when this file is type-checked, `tsc` will fail on this import —
 // that's expected per the task brief; re-run `tsc` once the sibling worker
 // has landed `src/i18n/index.ts` exporting `setLanguage`.
-import { setLanguage } from '../i18n';
+import i18n, { setLanguage } from '../i18n';
 
 export type LangCode = 'es' | 'en' | 'fr';
 
@@ -29,7 +29,7 @@ export interface LangToggleProps {
 
 /** Language switcher pill of the navbar: globe trigger + animated dropdown listing es/en/fr with emoji flags. */
 export function LangToggle({
-  active = 'es',
+  active,
   onSelect,
   toggleAriaLabel = 'Idioma',
 }: LangToggleProps) {
@@ -40,7 +40,17 @@ export function LangToggle({
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const btnId = useId();
 
-  const current = LANGS.some((l) => l.code === active) ? active : LANGS[0].code;
+  // Sin prop `active`, el chip refleja el idioma real del runtime i18n (y se
+  // mantiene sincronizado ante cambios disparados desde cualquier otro punto).
+  const [runtimeLang, setRuntimeLang] = useState<string>(i18n.language);
+  useEffect(() => {
+    const onChange = (lng: string) => setRuntimeLang(lng);
+    i18n.on('languageChanged', onChange);
+    return () => i18n.off('languageChanged', onChange);
+  }, []);
+
+  const effective = active ?? runtimeLang?.slice(0, 2);
+  const current = LANGS.some((l) => l.code === effective) ? (effective as LangCode) : LANGS[0].code;
 
   /* Focus the active option when the menu opens (mirrors the tag's open()). */
   useEffect(() => {

@@ -1,0 +1,93 @@
+{
+  "title": "Gestion des utilisateurs",
+  "subtitle": "Invitez des administrateurs, gérez les rôles, activez ou désactivez des comptes, suggérez des réinitialisations de mot de passe et recherchez des utilisateurs par nom ou email.",
+  "search": {
+    "label": "Rechercher par email ou nom",
+    "placeholder": "Rechercher par email, prénom ou nom",
+    "button": "Rechercher"
+  },
+  "invite": {
+    "panelTitle": "Inviter un administrateur",
+    "panelSubtitle": "Promouvez un utilisateur existant ou envoyez une nouvelle invitation par email.",
+    "placeholder": "email@exemple.com",
+    "button": "Inviter un admin",
+    "formatError": "Entrez une adresse email valide.",
+    "flashPromoted": "L'utilisateur ayant l'email {{email}} a été promu administrateur.",
+    "flashInvited": "Nous avons envoyé une invitation à {{email}} pour créer son compte administrateur."
+  },
+  "list": {
+    "title": "Utilisateurs enregistrés",
+    "subtitle": "Liste complète des utilisateurs avec leur rôle et leur statut.",
+    "countAria": "Nombre de résultats"
+  },
+  "column": {
+    "id": "ID",
+    "avatar": "Photo de profil",
+    "email": "Email",
+    "name": "Nom",
+    "role": "Rôle",
+    "status": "Statut",
+    "actions": "Actions"
+  },
+  "avatarAlt": "Photo de profil de {{email}}",
+  "role": {
+    "user": "Utilisateur",
+    "admin": "Admin",
+    "manageAria": "Gérer le rôle de {{email}}",
+    "selfAria": "Vous ne pouvez pas changer votre propre rôle",
+    "disabledAria": "Impossible de changer le rôle d'un compte désactivé",
+    "modal": {
+      "cancel": "Annuler",
+      "grantTitle": "Accorder l'accès administrateur",
+      "revokeTitle": "Retirer l'accès administrateur",
+      "grantBody": "Ce compte pourra accéder au panneau d'administration, modérer les annonces et gérer les autres utilisateurs.",
+      "revokeBody": "Ce compte redeviendra un utilisateur standard et perdra immédiatement l'accès au panneau.",
+      "grantConfirm": "Accorder admin",
+      "revokeConfirm": "Retirer admin"
+    }
+  },
+  "status": {
+    "active": "Actif",
+    "disabled": "Désactivé",
+    "disabledSourceSelf": "Désactivation volontaire (récupérable)",
+    "disabledSourceAdmin": "Suspendu par un administrateur",
+    "deactivateAria": "Désactiver ce compte",
+    "reactivateAria": "Réactiver ce compte",
+    "selfAria": "Vous ne pouvez pas désactiver votre propre compte"
+  },
+  "self": {
+    "badge": "Vous"
+  },
+  "deactivate": {
+    "modalTitle": "Désactiver l'utilisateur",
+    "intro": "Vous allez désactiver ce compte. L'utilisateur ne pourra plus se connecter tant que vous ne l'aurez pas réactivé.",
+    "reasonLabel": "Motif (facultatif)",
+    "reasonOptional": "(facultatif)",
+    "reasonPlaceholder": "Par exemple : violations répétées des conditions",
+    "reasonHelp": "Si vous le remplissez, il sera enregistré dans le journal de modération et pourra être partagé avec l'utilisateur.",
+    "charCountSuffix": "caractères",
+    "confirm": "Confirmer la désactivation",
+    "cancel": "Annuler"
+  },
+  "reactivate": {
+    "title": "Réactiver l'utilisateur",
+    "intro": "Vous allez réactiver ce compte. L'utilisateur pourra à nouveau se connecter.",
+    "confirm": "Réactiver",
+    "cancel": "Annuler"
+  },
+  "reset": {
+    "title": "Réinitialiser le mot de passe",
+    "intro": "Nous allons envoyer à cet utilisateur un e-mail lui suggérant de réinitialiser son mot de passe. Ce n'est pas obligatoire : il peut ignorer l'e-mail et conserver son mot de passe actuel.",
+    "confirm": "Envoyer l'e-mail",
+    "cancel": "Annuler",
+    "action": "Réinitialiser le mot de passe",
+    "selfAria": "Vous ne pouvez pas réinitialiser votre propre mot de passe"
+  },
+  "empty": {
+    "title": "Aucun utilisateur inscrit pour l'instant",
+    "description": "Lorsqu'un premier utilisateur s'inscrira, il apparaîtra dans ce tableau.",
+    "searchedTitle": "Aucun résultat pour cette recherche",
+    "searchedDescription": "Aucun utilisateur ne correspond à « {{query}} ». Essayez avec un autre email, prénom ou nom.",
+    "cta": "Revenir à la liste complète"
+  }
+}

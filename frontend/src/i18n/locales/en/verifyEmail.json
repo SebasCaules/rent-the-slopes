@@ -1,0 +1,18 @@
+{
+  "sent": {
+    "title": "Check your inbox!",
+    "desc": "We sent a verification link to {{email}}. Tap the button in the email to activate your account.",
+    "resend": "Didn’t receive it? Resend link",
+    "resending": "Resending...",
+    "resendSent": "If the email is registered and not yet verified, we sent a new link."
+  },
+  "verifying": {
+    "title": "Verifying your account",
+    "desc": "Give us a moment while we confirm your link."
+  },
+  "invalid": {
+    "title": "Invalid or expired link",
+    "desc": "The link is no longer valid. Request a new one from the login screen.",
+    "cta": "Back to login"
+  }
+}

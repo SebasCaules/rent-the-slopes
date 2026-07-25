@@ -14,7 +14,11 @@
     },
     "409": {
       "heading": "The operation couldn't be completed",
-      "desc": "The action can't be completed because it conflicts with the current state of the resource. Review and try again."
+      "desc": "The action can't be completed because it conflicts with the current state of the resource. Review and try again.",
+      "pickupSpot": {
+        "heading": "Missing pickup spot",
+        "desc": "This listing has no pickup spot configured. Until it has one, it can't be booked or reactivated."
+      }
     },
     "413": {
       "heading": "File too large",

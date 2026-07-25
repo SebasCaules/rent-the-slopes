@@ -424,9 +424,9 @@
     align-items: flex-start;
     padding: 1.1rem 1.25rem;
     margin-bottom: 1.5rem;
-    border-left: 4px solid var(--color-warning, #f59e0b);
-    background: var(--color-warning-soft, #fef3c7);
-    color: var(--color-warning, #7a5a12);
+    border-left: 4px solid var(--color-warning);
+    background: var(--color-warning-soft);
+    color: var(--color-warning);
 }
 
 .profile-publish-banner__icon {
@@ -446,8 +446,8 @@
 }
 
 .publish-section.profile-section--needs-attention {
-    border: 1px solid var(--color-warning-border, #fcd34d);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-warning, #f59e0b) 12%, transparent);
+    border: 1px solid var(--color-warning-border);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-warning) 12%, transparent);
     position: relative;
 }
 
@@ -458,8 +458,8 @@
     padding: 0.3rem 0.7rem;
     margin-bottom: 0.9rem;
     border-radius: 999px;
-    background: var(--color-warning-soft, #fef3c7);
-    color: var(--color-warning, #7a5a12);
+    background: var(--color-warning-soft);
+    color: var(--color-warning);
     font-size: 0.8rem;
     font-weight: 600;
 }

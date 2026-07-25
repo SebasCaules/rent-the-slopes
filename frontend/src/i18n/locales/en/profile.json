@@ -1,0 +1,99 @@
+{
+  "title": "My profile",
+  "subtitle": "Manage your personal details, availability, and profile photo.",
+  "loading": "Loading your profile…",
+  "loadError": "We couldn't load your profile.",
+  "identity": {
+    "fullName": "{{name}} {{surname}}"
+  },
+  "header": {
+    "changePassword": "Change password"
+  },
+  "photo": {
+    "change": "Change profile photo",
+    "modalTitle": "Update profile photo",
+    "hint": "PNG or JPG · maximum 10 MB",
+    "choose": "Choose a photo",
+    "altCurrent": "Profile photo",
+    "altModalCurrent": "Current photo",
+    "altPreview": "Preview",
+    "sizeError": "The image cannot exceed 10 MB."
+  },
+  "password": {
+    "modalTitle": "Change password",
+    "current": "Current password",
+    "new": "New password (minimum 8 characters)",
+    "confirm": "Confirm new password",
+    "currentRequired": "Enter your current password.",
+    "newRequired": "Enter a new password.",
+    "newSize": "The password must be between {{min}} and {{max}} characters.",
+    "confirmRequired": "Confirm the new password.",
+    "mismatch": "Passwords do not match.",
+    "rulesMin": "At least 8 characters",
+    "rulesMatch": "Passwords match",
+    "show": "Show password",
+    "hide": "Hide password"
+  },
+  "modal": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "close": "Close"
+  },
+  "action": {
+    "edit": "Edit",
+    "cancel": "Cancel",
+    "confirm": "Confirm"
+  },
+  "personal": {
+    "title": "Personal information",
+    "description": "This data appears in your listings and messages.",
+    "name": "Name",
+    "surname": "Surname",
+    "nameRequired": "Enter your name.",
+    "nameSize": "The name cannot exceed {{max}} characters.",
+    "surnameRequired": "Enter your surname.",
+    "surnameSize": "The surname cannot exceed {{max}} characters."
+  },
+  "cbu": {
+    "title": "CBU",
+    "description": "Account number so renters can transfer payment to you.",
+    "label": "CBU",
+    "placeholder": "22 digits (optional)",
+    "removeBlocked": "You can't remove your CBU while you have listings offering bank transfer or rents awaiting bank-transfer payment."
+  },
+  "pickupSpots": {
+    "title": "Pickup spots",
+    "description": "Manage the pickup spots you offer. When publishing you choose which ones apply to each item.",
+    "add": "Add pickup spot",
+    "edit": "Edit",
+    "remove": "Remove",
+    "empty": "You haven't added any pickup spots yet.",
+    "descriptionLabel": "Address",
+    "descPlaceholder": "E.g. Hotel Catedral lobby, Bariloche",
+    "descRequired": "This field is required.",
+    "fromLabel": "From",
+    "toLabel": "To",
+    "schedule": "{{from}} – {{to}}",
+    "inUse": "Can't remove: it's the only pickup spot of one of your listings. Reassign it first.",
+    "editTitle": "Edit pickup spot",
+    "deleteTitle": "Remove pickup spot",
+    "deleteConfirm": "Remove",
+    "deleteBody": "Do you want to remove the pickup spot \"{{description}}\"?",
+    "saveError": "Couldn't save the pickup spot. Check the fields."
+  },
+  "dangerZone": {
+    "title": "Danger zone",
+    "help": "Deactivating your account hides it from the catalog and blocks sign in. You can reactivate it later.",
+    "cta": "Deactivate my account",
+    "blockedActiveRents": "You have rents in progress. Resolve your active rents before deactivating your account.",
+    "modalTitle": "Deactivate your account?",
+    "modalBody": "Your account will be suspended and your listings will stop appearing. You can reactivate it by signing in with your email and password.",
+    "modalConfirm": "Yes, deactivate",
+    "modalCancel": "Cancel"
+  },
+  "publishGate": {
+    "bannerTitle": "Complete these fields to publish",
+    "bannerSubtitle": "We highlighted the missing fields below. Once you save them you will be able to publish your equipment.",
+    "flagRequired": "Required to publish"
+  }
+}

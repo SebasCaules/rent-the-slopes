@@ -1,0 +1,16 @@
+{
+  "title": "Reactivar mi cuenta",
+  "help": "Ingresá el email de tu cuenta desactivada y te enviamos un correo con las instrucciones para reactivarla.",
+  "email": "Email",
+  "submit": "Enviar correo de reactivación",
+  "submitting": "Enviando...",
+  "backToLogin": "Volver a iniciar sesión",
+  "error": "No pudimos procesar la solicitud. Intentá de nuevo.",
+  "sent": {
+    "title": "¡Revisá tu email!",
+    "desc": "Si {{email}} corresponde a una cuenta desactivada, te enviamos un correo con las instrucciones para reactivarla."
+  },
+  "form": {
+    "requiredSr": "(obligatorio)"
+  }
+}

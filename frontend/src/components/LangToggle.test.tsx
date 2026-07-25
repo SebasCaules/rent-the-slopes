@@ -8,6 +8,11 @@ import { LangToggle } from './LangToggle';
 const { setLanguageMock } = vi.hoisted(() => ({ setLanguageMock: vi.fn() }));
 vi.mock('../i18n', () => ({
   setLanguage: setLanguageMock,
+  default: {
+    language: 'es',
+    on: () => {},
+    off: () => {},
+  },
 }));
 
 afterEach(() => {

@@ -1,0 +1,93 @@
+{
+  "title": "Gestión de usuarios",
+  "subtitle": "Invitá administradores, gestioná roles, activá o desactivá cuentas, sugerí restablecimientos de contraseña y buscá usuarios por nombre o email.",
+  "search": {
+    "label": "Buscar por email o nombre",
+    "placeholder": "Buscar por email, nombre o apellido",
+    "button": "Buscar"
+  },
+  "invite": {
+    "panelTitle": "Invitar a un administrador",
+    "panelSubtitle": "Promové un usuario existente o enviá una invitación por email.",
+    "placeholder": "email@ejemplo.com",
+    "button": "Invitar admin",
+    "formatError": "Ingresá un email válido.",
+    "flashPromoted": "El usuario con email {{email}} fue promovido a administrador.",
+    "flashInvited": "Le enviamos una invitación a {{email}} para que cree su cuenta de administrador."
+  },
+  "list": {
+    "title": "Usuarios registrados",
+    "subtitle": "Listado completo de usuarios con sus roles y estado.",
+    "countAria": "Cantidad de resultados"
+  },
+  "column": {
+    "id": "ID",
+    "avatar": "Foto de perfil",
+    "email": "Email",
+    "name": "Nombre",
+    "role": "Rol",
+    "status": "Estado",
+    "actions": "Acciones"
+  },
+  "avatarAlt": "Foto de perfil de {{email}}",
+  "role": {
+    "user": "Usuario",
+    "admin": "Admin",
+    "manageAria": "Gestionar el rol de {{email}}",
+    "selfAria": "No podés cambiar tu propio rol",
+    "disabledAria": "El rol no puede cambiarse en una cuenta desactivada",
+    "modal": {
+      "cancel": "Cancelar",
+      "grantTitle": "Otorgar acceso de administrador",
+      "revokeTitle": "Quitar acceso de administrador",
+      "grantBody": "Esta cuenta podrá acceder al panel de administración, moderar publicaciones y gestionar al resto de los usuarios.",
+      "revokeBody": "Esta cuenta volverá a ser un usuario estándar y perderá inmediatamente el acceso al panel.",
+      "grantConfirm": "Otorgar admin",
+      "revokeConfirm": "Quitar admin"
+    }
+  },
+  "status": {
+    "active": "Activo",
+    "disabled": "Desactivado",
+    "disabledSourceSelf": "Baja voluntaria (recuperable)",
+    "disabledSourceAdmin": "Suspendido por un administrador",
+    "deactivateAria": "Desactivar esta cuenta",
+    "reactivateAria": "Reactivar esta cuenta",
+    "selfAria": "No podés desactivar tu propia cuenta"
+  },
+  "self": {
+    "badge": "Tú"
+  },
+  "deactivate": {
+    "modalTitle": "Desactivar usuario",
+    "intro": "Vas a desactivar esta cuenta. El usuario no podrá iniciar sesión hasta que la reactives.",
+    "reasonLabel": "Motivo (opcional)",
+    "reasonOptional": "(opcional)",
+    "reasonPlaceholder": "Por ejemplo: violaciones reiteradas a los términos",
+    "reasonHelp": "Si lo completás, queda registrado en el log de moderación y puede usarse para responderle al usuario.",
+    "charCountSuffix": "caracteres",
+    "confirm": "Confirmar desactivación",
+    "cancel": "Cancelar"
+  },
+  "reactivate": {
+    "title": "Reactivar usuario",
+    "intro": "Vas a reactivar esta cuenta. El usuario va a poder iniciar sesión otra vez.",
+    "confirm": "Reactivar",
+    "cancel": "Cancelar"
+  },
+  "reset": {
+    "title": "Resetear contraseña",
+    "intro": "Le vamos a enviar un mail a este usuario sugiriéndole que resetee su contraseña. No es obligatorio: puede ignorar el mail y seguir usando su contraseña actual.",
+    "confirm": "Enviar mail",
+    "cancel": "Cancelar",
+    "action": "Resetear contraseña",
+    "selfAria": "No podés resetear tu propia contraseña"
+  },
+  "empty": {
+    "title": "Todavía no hay usuarios registrados",
+    "description": "Cuando se cree el primer usuario, aparecerá en esta tabla.",
+    "searchedTitle": "Sin resultados para la búsqueda",
+    "searchedDescription": "No encontramos usuarios que coincidan con \"{{query}}\". Probá con otro email, nombre o apellido.",
+    "cta": "Volver al listado completo"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "sent": {
+    "title": "¡Revisá tu casilla!",
+    "desc": "Te enviamos un enlace de verificación a {{email}}. Tocá el botón del email para activar tu cuenta.",
+    "resend": "¿No te llegó? Reenviar enlace",
+    "resending": "Reenviando...",
+    "resendSent": "Si el email está registrado y no verificado, te enviamos un nuevo enlace."
+  },
+  "verifying": {
+    "title": "Verificando tu cuenta",
+    "desc": "Esperá un momento mientras confirmamos tu enlace."
+  },
+  "invalid": {
+    "title": "Enlace inválido o expirado",
+    "desc": "El enlace ya no sirve. Pedí uno nuevo desde la pantalla de inicio de sesión.",
+    "cta": "Volver al inicio de sesión"
+  }
+}

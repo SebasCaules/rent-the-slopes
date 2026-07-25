@@ -9,10 +9,46 @@
     "save": "Guardar",
     "close": "Cerrar"
   },
+  "pagination": {
+    "nav": { "aria": "Paginación" },
+    "prev": { "aria": "Página anterior" },
+    "next": { "aria": "Página siguiente" }
+  },
   "login": {
     "title": "Iniciar Sesión"
   },
   "register": {
     "title": "Crear Cuenta"
+  },
+  "resetPassword": {
+    "title": "Restablecer contraseña"
+  },
+  "reactivate": {
+    "title": "Reactivar mi cuenta"
+  },
+  "profile": {
+    "title": "Mi perfil"
+  },
+  "adminUsers": {
+    "title": "Gestión de usuarios"
+  },
+  "adminTabs": {
+    "aria": "Secciones de administración",
+    "users": "Usuarios",
+    "products": "Productos",
+    "reports": "Reportes",
+    "actions": "Acciones",
+    "locations": "Ubicaciones",
+    "notificationReports": "Hay reportes pendientes de revisión",
+    "notificationLocations": "Hay ubicaciones pendientes de aprobación"
+  },
+  "verifyEmailSent": {
+    "title": "Revisá tu email"
+  },
+  "verifyEmail": {
+    "title": "Verificar email"
+  },
+  "onboarding": {
+    "title": "Completá tu punto de retiro para continuar"
   }
 }

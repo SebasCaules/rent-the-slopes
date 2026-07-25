@@ -1,0 +1,99 @@
+{
+  "title": "Mon profil",
+  "subtitle": "Gérez vos données personnelles, votre disponibilité et votre photo de profil.",
+  "loading": "Chargement de votre profil…",
+  "loadError": "Impossible de charger votre profil.",
+  "identity": {
+    "fullName": "{{name}} {{surname}}"
+  },
+  "header": {
+    "changePassword": "Changer le mot de passe"
+  },
+  "photo": {
+    "change": "Changer la photo de profil",
+    "modalTitle": "Mettre à jour la photo de profil",
+    "hint": "PNG ou JPG · maximum 10 Mo",
+    "choose": "Choisir une photo",
+    "altCurrent": "Photo de profil",
+    "altModalCurrent": "Photo actuelle",
+    "altPreview": "Aperçu",
+    "sizeError": "L'image ne peut pas dépasser 10 Mo."
+  },
+  "password": {
+    "modalTitle": "Changer le mot de passe",
+    "current": "Mot de passe actuel",
+    "new": "Nouveau mot de passe (minimum 8 caractères)",
+    "confirm": "Confirmer le nouveau mot de passe",
+    "currentRequired": "Entrez votre mot de passe actuel.",
+    "newRequired": "Entrez un nouveau mot de passe.",
+    "newSize": "Le mot de passe doit contenir entre {{min}} et {{max}} caractères.",
+    "confirmRequired": "Confirmez le nouveau mot de passe.",
+    "mismatch": "Les mots de passe ne correspondent pas.",
+    "rulesMin": "Au moins 8 caractères",
+    "rulesMatch": "Les mots de passe correspondent",
+    "show": "Afficher le mot de passe",
+    "hide": "Masquer le mot de passe"
+  },
+  "modal": {
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "close": "Fermer"
+  },
+  "action": {
+    "edit": "Modifier",
+    "cancel": "Annuler",
+    "confirm": "Confirmer"
+  },
+  "personal": {
+    "title": "Informations personnelles",
+    "description": "Ces données apparaissent dans vos annonces et messages.",
+    "name": "Prénom",
+    "surname": "Nom",
+    "nameRequired": "Entrez votre prénom.",
+    "nameSize": "Le prénom ne peut pas dépasser {{max}} caractères.",
+    "surnameRequired": "Entrez votre nom.",
+    "surnameSize": "Le nom ne peut pas dépasser {{max}} caractères."
+  },
+  "cbu": {
+    "title": "CBU",
+    "description": "Numéro de compte pour que les locataires puissent vous effectuer des virements.",
+    "label": "CBU",
+    "placeholder": "22 chiffres (facultatif)",
+    "removeBlocked": "Vous ne pouvez pas supprimer votre CBU tant que vous avez des annonces proposant le virement ou des réservations en attente de paiement par virement."
+  },
+  "pickupSpots": {
+    "title": "Points de retrait",
+    "description": "Gérez les points de retrait que vous proposez. Lors de la publication, vous choisissez ceux qui s'appliquent à chaque équipement.",
+    "add": "Ajouter un point de retrait",
+    "edit": "Modifier",
+    "remove": "Supprimer",
+    "empty": "Vous n'avez encore ajouté aucun point de retrait.",
+    "descriptionLabel": "Adresse",
+    "descPlaceholder": "Ex : hall de l'Hôtel Catedral, Bariloche",
+    "descRequired": "Ce champ est obligatoire.",
+    "fromLabel": "De",
+    "toLabel": "À",
+    "schedule": "{{from}} – {{to}}",
+    "inUse": "Suppression impossible : c'est le seul point de retrait de l'une de vos annonces. Réaffectez-la d'abord.",
+    "editTitle": "Modifier le point de retrait",
+    "deleteTitle": "Supprimer le point de retrait",
+    "deleteConfirm": "Supprimer",
+    "deleteBody": "Voulez-vous supprimer le point de retrait « {{description}} » ?",
+    "saveError": "Impossible d'enregistrer le point de retrait. Vérifiez les champs."
+  },
+  "dangerZone": {
+    "title": "Zone de danger",
+    "help": "Désactiver votre compte le masque du catalogue et bloque la connexion. Vous pourrez le réactiver plus tard.",
+    "cta": "Désactiver mon compte",
+    "blockedActiveRents": "Vous avez des réservations en cours. Résolvez vos réservations actives avant de désactiver votre compte.",
+    "modalTitle": "Désactiver votre compte ?",
+    "modalBody": "Votre compte sera suspendu et vos annonces n'apparaîtront plus. Vous pourrez le réactiver en vous connectant avec votre email et votre mot de passe.",
+    "modalConfirm": "Oui, désactiver",
+    "modalCancel": "Annuler"
+  },
+  "publishGate": {
+    "bannerTitle": "Complétez ces champs pour publier",
+    "bannerSubtitle": "Nous avons mis en évidence les champs manquants ci-dessous. Une fois enregistrés, vous pourrez publier votre équipement.",
+    "flagRequired": "Requis pour publier"
+  }
+}

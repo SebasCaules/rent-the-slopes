@@ -27,13 +27,30 @@ export class TempTokenExpiredError extends Error {
 export interface TempTokenAuthResult {
   accessToken: string;
   refreshToken: string;
+  /**
+   * Id numérico del usuario autenticado, parseado del body de la respuesta
+   * (`_links.self.href`, p. ej. `"/api/users/5"` — `00 §7`/consulta). `null`
+   * cuando el body no lo trae. Lo necesita S-F0.3 (`/reset-password`) para el
+   * `PATCH /users/{id}` posterior a la redención — ver `04 V2 §3`.
+   */
+  userId: number | null;
+}
+
+/** Extrae el id numérico final de un href tipo `"/api/users/5"`. `null` si no hay match. */
+function extractUserIdFromSelfHref(href: string | undefined | null): number | null {
+  if (!href) {
+    return null;
+  }
+  const match = /\/(\d+)\/?$/.exec(href);
+  return match ? Number(match[1]) : null;
 }
 
 /**
  * `200` → persiste ambos tokens (igual que `login()`, pero nunca "recordado":
  * el usuario todavía tiene que completar el flujo — setear password nueva,
  * etc. — antes de quedar logueado normalmente) y devuelve el par de tokens
- * para que el caller pueda continuar el flujo inmediatamente.
+ * (más el `userId` resuelto del body, ver `TempTokenAuthResult`) para que el
+ * caller pueda continuar el flujo inmediatamente.
  * `410` → lanza `TempTokenExpiredError`.
  */
 export async function redeemTempToken(email: string, token: string): Promise<TempTokenAuthResult> {
@@ -41,12 +58,13 @@ export async function redeemTempToken(email: string, token: string): Promise<Tem
     const res = await postAuthBasic(email, token);
     const accessToken: string = res.headers['x-access-token'];
     const refreshToken: string = res.headers['x-refresh-token'];
+    const userId = extractUserIdFromSelfHref(res.data?._links?.self?.href);
 
     tokenStore.setRememberMe(false);
     tokenStore.setAccess(accessToken);
     tokenStore.setRefresh(refreshToken);
 
-    return { accessToken, refreshToken };
+    return { accessToken, refreshToken, userId };
   } catch (error) {
     if (axios.isAxiosError(error) && error.response?.status === 410) {
       throw new TempTokenExpiredError();

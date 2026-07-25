@@ -75,7 +75,7 @@ void i18n.use(initReactI18next).init({
   resources: buildResources(),
   lng: initialLanguage,
   fallbackLng: FALLBACK_LANGUAGE,
-  ns: ['common', 'errors'],
+  ns: ['common', 'errors', 'adminUsers'],
   defaultNS: 'common',
   interpolation: {
     escapeValue: false,

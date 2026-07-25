@@ -32,7 +32,7 @@ Referencia: 00 (contrato) · 01 §5 (endpoints) · 03 (diseño) · 04 (pantallas
 
 - **Supersede** los planes viejos (`../plans/` + `../swagger-ui/` — no se borran; quedan como histórico; sus decisiones de `PUT`/`forwardOn404` están superadas).
 - **Fuente canónica ante conflicto:** nuestra consulta (`sources/consulta-api-rest-entrega-final.md`); el corpus de correcciones como nota de defensa. Todos los conflictos están anotados inline con "⚠ Conflicto de fuentes" y su reconciliación.
-- **Tail pendiente (opcional, no bloquea):** aplicar la fix-list del front actual (`03 §8`, 28 ítems) y regenerar el OpenAPI fiel al contrato nuevo desde `01 §5`.
+- **Tail (cerrado en F0, 2026-07-25):** la fix-list del front (`03 §8`) quedó triageada en [`_ANEXO-reconciliacion-port.md` §5](_ANEXO-reconciliacion-port.md) (paquete CSS `S-B.4b` + guidance; el resto muere con la SPA o ya está resuelto en el port). El OpenAPI fue **regenerado fiel al contrato** desde `01 §5`: [`../swagger-ui/openapi.yaml`](../swagger-ui/openapi.yaml) (30 paths · 49 operaciones · 35 schemas, cobertura 77/77 verificada).
 
 ## Material de apoyo (no se re-genera acá)
 - `../swagger-ui/` + `../plans/API_DOCUMENTATION.md` — OpenAPI + contrato viejo (superseded; útil solo como referencia del mapeo old→new).

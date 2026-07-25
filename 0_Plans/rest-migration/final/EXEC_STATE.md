@@ -14,9 +14,9 @@
 | G-04 degradar 02 a referencia conceptual | DONE | — | banner + README + CATALOG |
 | G-05 parche ErrorPage S-E.4 vs S-F0.8 | DONE | — | creación única en S-E.4 (`components/`, firma 5 props, + `RouteNotFound`); S-F0.8 reusa |
 | G-06 accept-payment `{status: ACTIVE}` | DONE | — | `PAYMENT_ACCEPTED` en 01:422 + 05 B3.2.5; las 3 notas ⚠ de 04 cerradas |
-| G-07 archivos fantasma | DOING | — | refs limpiadas (README/CATALOG); anexo endpoints reconstruyéndose (wf) |
+| G-07 archivos fantasma | DONE | — | refs limpiadas + `_ANEXO-endpoints-inventory.md` reconstruido (96 MVC cruzados vs 01 §5; 3 ⚠ adjudicados en N0-6) |
 | G-08 triage fix-list 03 §8 + hallazgos design-sync | DONE | — | anexo §5: 6 mueren, 4 resueltos-en-port, paquete CSS `S-B.4b` + guidance, A-01 spawneado como task JSP aparte, FX-12/FX-15 declinados |
-| G-09 OpenAPI regenerado desde 01 §5 | DOING | — | 5 writers YAML por ola corriendo (wf) |
+| G-09 OpenAPI regenerado desde 01 §5 | DONE | — | `swagger-ui/openapi.yaml`: 30 paths · 49 ops · 35 schemas; cobertura 77/77 verificada por script; ImageRef unificado a shape `_links` |
 
 ## Pasos del runbook (05)
 
@@ -169,4 +169,6 @@
 - **N0-1 (2026-07-25):** `S-E.1` y `S-E.CHECK` tienen dependencia dura de backend B0 (asumen el filtro Jersey montado en `web.xml` y el DispatcherServlet removido en `01 §2.4`). Backend = 0% y fuera del alcance de 06 → esos 2 pasos quedan **BLOCKED-on-backend-B0**; el resto de F1 corre mock-first (MSW). El `CHECK-mock` de F1 = Vite dev + Vitest verde + WAR aditivo de S-A.
 - **N0-2 (2026-07-25):** G-05 resuelto a favor de la firma completa: `ErrorPage` se crea UNA vez en `S-E.4` en `components/` con `{code, icon?, headingKey?, descKey?, ctaKey?}` + wrapper `RouteNotFound` en `routes/error/`; `S-F0.8` solo agrega el mapeo status→variante en `api/client.ts` y la sub-variante 409.
 - **N0-3 (2026-07-25):** Triage G-08 — FX-12 (colapsar Price/RentTotalPrice) y FX-15 (unificar API de headings) **declinados**: se mantiene la fidelidad del port; consolidación opcional post-paridad. A-01 (bug JSP vivo) va en sesión aparte sobre `main` (task chip spawneado), no en este branch.
+- **N0-5 (2026-07-25):** mecanismo de refresh aclarado (01 §3.5 era ambiguo): ante `401 TOKEN_EXPIRED` el interceptor central hace **`POST /auth` con `Authorization: Bearer <refresh>`** → 200 + headers con ambos tokens rotados (single-use) → reintenta el request original UNA vez. Coincide con S-C.4/S-D.2; 403 nunca se refresca. 01 §3.5 anotado.
+- **N0-6 (2026-07-25):** los 3 ⚠ del anexo de endpoints adjudicados como cubiertos por contrato: fila 2 `POST /account/reactivate` → mecanismo token-temporal (D-05, el flujo credenciales-directas muere con la SPA); fila 77 `GET /rents/{id}/review` → form muere con la SPA, elegibilidad derivada del `RentDto` + ausencia de `_links.review`; fila 93 `GET /verify-email` → D-04 (mails emiten `?token=&email=`).
 - **N0-4 (2026-07-25):** nuevo paso `S-B.4b` (paquete de fixes CSS compartido, anexo G-01 §5.c.1) — se ejecuta en F1 junto a S-B.4 sobre `webapp/css/*.css` (la SPA bundlea esos archivos; el JSP se beneficia gratis).

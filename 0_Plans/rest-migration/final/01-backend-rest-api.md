@@ -221,7 +221,9 @@ Lib: `io.jsonwebtoken:jjwt-api/impl/jackson` `0.12.6` (`impl`+`jackson` scope `r
 public class AuthResource {
     // POST /auth  — Basic email:password → 200 + headers X-Access-Token / X-Refresh-Token
     //   body mínimo: { "_links": { "self": "/api/users/{id}" } } — elección pragmática (el cliente necesita su propio id); R25 solo fija que los tokens van en headers
-    // refresh: el cliente reintenta con Bearer <refresh> ante 401; el server ROTA ambos (00 §6 R27/R28)
+    // refresh (aclarado 2026-07-25, N0-5): ante 401 {errorCode: TOKEN_EXPIRED}, el interceptor central del front
+    //   hace POST /auth con Authorization: Bearer <refresh> → 200 + headers con AMBOS tokens rotados (single-use),
+    //   y reintenta el request original UNA vez (00 §6 R27/R28; operacionalizado en 05 S-C.4/S-D.2). 403 nunca se refresca.
     // DELETE /auth — logout (cliente descarta; opc. blacklist)
 }
 ```

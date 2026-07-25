@@ -20,7 +20,8 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>21</maven.compiler.release>
     <frontend-maven-plugin.version>1.15.0</frontend-maven-plugin.version>
-    <frontend.node.version>v20.11.0</frontend.node.version>
+    <!-- v22.12.0 (no el v20.11.0 del plan): Vite 8 exige node ^20.19 || >=22.12 (N0-7) -->
+    <frontend.node.version>v22.12.0</frontend.node.version>
     <spring.version>5.3.33</spring.version>
     <org.postgresql.version>42.2.5</org.postgresql.version>
     <junit.version>5.11.0</junit.version>

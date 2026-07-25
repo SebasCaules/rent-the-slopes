@@ -4,6 +4,8 @@
 >
 > **Regla de oro de este plan:** no se pasa de fase sin que su ✅ **checkpoint** pase. Si un checkpoint falla, se arregla **esa** fase — nunca se avanza "a ver si se arregla solo".
 
+> ⚠️ **DEGRADADO A REFERENCIA CONCEPTUAL (2026-07-25, F0 · G-04 de [06](06-orquestacion-frontend-e2e.md)).** Este doc quedó stale respecto del set: (a) fija la `base` de Vite, mientras 04/05 la resuelven **condicional por entorno** (D-27); (b) ubica `/locations/request` en una ola distinta a la de 05; (c) deja semi-abierto el storage de tokens que 04 ya cierra; (d) su tabla de pantallas está incompleta y no cubre los pasos `FIN`. **Ante cualquier conflicto mandan [05](05-execution-runbook.md) (pasos) + [00](00-decisiones-y-convenciones.md) (contrato) + [04](04-frontend-transfer-spec.md) (pantallas y decisiones D-01..D-27).** Se conserva por su valor explicativo (la teoría de cada fase), no como fuente de pasos.
+
 ## Stack (resuelto en la consulta — `00 §12 P10`)
 
 | Pieza | Elección | Por qué |

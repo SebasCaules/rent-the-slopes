@@ -1,0 +1,169 @@
+# EXEC_STATE — estado vivo del pipeline REST + SPA
+
+> Memoria persistente del pipeline (ver [06 §5](06-orquestacion-frontend-e2e.md)). **Toda sesión lo lee ANTES de tocar nada
+> y lo actualiza al cerrar cada paso** (no al final de la sesión). Estados: `TODO` / `DOING` / `DONE` / `BLOCKED`
+> (los BLOCKED llevan la pregunta exacta y quién la resuelve, N1 u N0). Branch de trabajo: `rest-migration`.
+
+## Fase 0 — Gaps de reconciliación (06 §2)
+
+| Gap | Estado | Commit | Notas |
+|---|---|---|---|
+| G-01 anexo reconciliación port↔runbook | DOING | — | `_ANEXO-reconciliacion-port.md` |
+| G-02 commit del port | DONE | 7d7f9a95 + 32990cda | en `main`, antes del branch |
+| G-03 branch `rest-migration` | DONE | — | creado desde `main` @ 32990cda |
+| G-04 degradar 02 a referencia conceptual | DONE | — | banner + README + CATALOG |
+| G-05 parche ErrorPage S-E.4 vs S-F0.8 | DOING | — | |
+| G-06 accept-payment `{status: ACTIVE}` | DOING | — | cerrar en 00/01/04 antes de Ola 2 |
+| G-07 archivos fantasma | DOING | — | refs limpiadas; anexo endpoints en reconstrucción |
+| G-08 triage fix-list 03 §8 + hallazgos design-sync | DOING | — | |
+| G-09 OpenAPI regenerado desde 01 §5 | TODO | — | insumo de fixtures MSW |
+
+## Pasos del runbook (05)
+
+| Paso | Estado | Commit | Notas |
+|---|---|---|---|
+| B0.1 — Deps Jersey en el pom padre | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B0.2 — Deps Jersey en webapp/pom.xml | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B0.3 — Paquete webapp.api + JerseyConfig + @ComponentScan | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B0.4 — ObjectMapperContextResolver | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B0.5 — PingResource (PoC) | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B0.6 — web.xml: montar el filtro Jersey bajo /api/* | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B0.7 — WebAuthConfig: permitAll temporal para /api/ping | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B0.CHECK — Checkpoint Fase 0 (≈ 01 §2.7) | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B1.1 — Deps jjwt + jwt.* en application.properties | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B1.2 — JwtTokenService | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B1.3 — JwtAuthenticationFilter | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B1.4 — DisabledReasonResolver | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B1.5 — WebAuthConfig → STATELESS | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B1.6 — AuthResource (/api/auth): login, refresh, logout, redención de token temporal | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B1.CHECK — Checkpoint Fase 1 (adaptado de 01 §3.6 — sin UserResource, todavía no existe) | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B2.1 — ErrorDto | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B2.2 — Anotación @PATCH | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B2.3 — PaginationLinks | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B2.4 — ExceptionMappers: familia 404 (NotFoundExceptionMapper) | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B2.5 — ExceptionMappers: familia 403 (ForbiddenExceptionMapper) | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B2.6 — ExceptionMappers: familia 409 (ConflictExceptionMapper) — 11 clases | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B2.7 — ExceptionMappers: familia 400 no-validación (BadRequestExceptionMapper) | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B2.8 — ConstraintViolationMapper (400, validación, i18n por Accept-Language) | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B2.9 — ExceptionMappers: familia 410 (GoneExceptionMapper) | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B2.10 — PayloadTooLargeExceptionMapper (413) + GenericExceptionMapper (500) | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B2.11 — Borrar las 2 excepciones muertas | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B2.CHECK — Checkpoint Fase 2 (≈ 01 §4.4) | TODO | — | Parte I — Backend infra/JWT/mappers |
+| B3.0.1 — UserResource: GET /users (listado ADMIN) y GET /users/{id} | TODO | — | Parte II — Backend rollout Ola 0 |
+| B3.0.2 — UserResource: POST /users (registro normal) | TODO | — | Parte II — Backend rollout Ola 0 |
+| B3.0.3 — UserResource: POST /users rama token-request (reset / verify / reactivate unific | TODO | — | Parte II — Backend rollout Ola 0 |
+| B3.0.4 — UserResource: PATCH /users/{id} (campos por rol) | TODO | — | Parte II — Backend rollout Ola 0 |
+| B3.0.5 — UserResource: rama admin-invite de POST /users (D-18, POST-first) | TODO | — | Parte II — Backend rollout Ola 0 |
+| B3.0.6 — ImageResource: GET /images/{id} (binario + ACL) | TODO | — | Parte II — Backend rollout Ola 0 |
+| B3.0.7 — ImageResource: POST /images (subida binaria) + PATCH /users/{id} foto de perfil  | TODO | — | Parte II — Backend rollout Ola 0 |
+| B3.0.CHECK — Checkpoint Ola 0 | TODO | — | Parte II — Backend rollout Ola 0 |
+| B3.1.1 — ProductResource: GET /products (catálogo público + filtros ADMIN + owner=) | TODO | — | Parte II — Backend rollout Ola 1 |
+| B3.1.2 — ProductResource: GET /products/{id} + MIME decorated (averageRating) | TODO | — | Parte II — Backend rollout Ola 1 |
+| B3.1.3 — ProductResource: POST /products (crear, multipart) + rama {source:id} (replicar, | TODO | — | Parte II — Backend rollout Ola 1 |
+| B3.1.4 — ProductResource: PATCH /products/{id} (edit + status + reorder imágenes) + DELET | TODO | — | Parte II — Backend rollout Ola 1 |
+| B3.1.5 — ProductResource: GET /products/{id}/quote | TODO | — | Parte II — Backend rollout Ola 1 |
+| B3.1.6 — ProductResource: GET /products/{id}/availability (payload por rol, D-02/D-03) | TODO | — | Parte II — Backend rollout Ola 1 |
+| B3.1.7 — ProductResource: GET /products/{id}/statistics | TODO | — | Parte II — Backend rollout Ola 1 |
+| B3.1.8 — ProductResource: GET/POST /products/{id}/pauses + DELETE /products/{id}/pauses/{ | TODO | — | Parte II — Backend rollout Ola 1 |
+| B3.1.9 — ProductResource: imágenes N-N (GET/POST/DELETE /products/{id}/images) | TODO | — | Parte II — Backend rollout Ola 1 |
+| B3.1.10 — FavoriteResource: GET /users/{id}/favorites + POST /users/{id}/favorites + DELET | TODO | — | Parte II — Backend rollout Ola 1 |
+| B3.1.11 — PickupSpotResource: CRUD bajo /users/{id}/pickup-spots | TODO | — | Parte II — Backend rollout Ola 1 |
+| B3.1.12 — UserResource: GET /users/{id}/history | TODO | — | Parte II — Backend rollout Ola 1 |
+| B3.1.CHECK — Checkpoint Ola 1 | TODO | — | Parte II — Backend rollout Ola 1 |
+| B3.2.1 — RentResource: POST /rents (crear) | TODO | — | Parte II — Backend rollout Ola 2 |
+| B3.2.2 — RentResource: GET /rents/{id} + GET /rents?role=&filter=&page= | TODO | — | Parte II — Backend rollout Ola 2 |
+| B3.2.3 — RentResource: PATCH /rents/{id} — respond (ACCEPTED/REJECTED) | TODO | — | Parte II — Backend rollout Ola 2 |
+| B3.2.4 — RentResource: PATCH /rents/{id} — pago (initiate-payment) | TODO | — | Parte II — Backend rollout Ola 2 |
+| B3.2.5 — RentResource: PATCH /rents/{id} — accept-payment / cancel / cancel-payment / ini | TODO | — | Parte II — Backend rollout Ola 2 |
+| B3.2.6 — RentResource: POST /rents/{id}/reviews (crear) | TODO | — | Parte II — Backend rollout Ola 2 |
+| B3.2.7 — ReviewResource: GET /reviews/{id} + GET /reviews?productId={id} — estructura cer | TODO | — | Parte II — Backend rollout Ola 2 |
+| B3.2.8 — ReviewResource: PATCH /reviews/{id} (reply del provider) | TODO | — | Parte II — Backend rollout Ola 2 |
+| B3.2.CHECK — Checkpoint Ola 2 | TODO | — | Parte II — Backend rollout Ola 2 |
+| B3.3.1 — ReportResource: POST /reports (crear) | TODO | — | Parte II — Backend rollout Ola 3 |
+| B3.3.2 — ReportResource: GET /reports (ADMIN, filtros + groupBy) | TODO | — | Parte II — Backend rollout Ola 3 |
+| B3.3.3 — ReportResource: GET /reports?product={id} (admin + provider, payload por rol) +  | TODO | — | Parte II — Backend rollout Ola 3 |
+| B3.3.4 — ReportResource: GET /reports/{id} | TODO | — | Parte II — Backend rollout Ola 3 |
+| B3.3.5 — ReportResource: PATCH /reports/{id} (resolve) + guard de conflicto de interés (D | TODO | — | Parte II — Backend rollout Ola 3 |
+| B3.3.5b — ProductResource: PATCH /products/{id} — start-review (ADMIN, D-21) | TODO | — | Parte II — Backend rollout Ola 3 |
+| B3.3.6 — ReportResource: POST/GET /reports/{id}/conversation (D-23) | TODO | — | Parte II — Backend rollout Ola 3 |
+| B3.3.7 — LocationResource: GET /locations (activas, ?featured=true, ?status= admin-only) | TODO | — | Parte II — Backend rollout Ola 3 |
+| B3.3.8 — LocationResource: POST /locations (campos por rol) + PATCH /locations/{id} | TODO | — | Parte II — Backend rollout Ola 3 |
+| B3.3.9 — AdminActionsResource: GET /admin-actions | TODO | — | Parte II — Backend rollout Ola 3 |
+| B3.3.CHECK — Checkpoint Ola 3 (fin de Fase 3 / rollout completo) | TODO | — | Parte II — Backend rollout Ola 3 |
+| S-A.1 — Crear el módulo Maven frontend (vacío) y registrarlo en el pom padre | TODO | — | Parte III — SPA andamiaje |
+| S-A.2 — frontend-maven-plugin: instala Node/npm y corre el build en la fase prepare-pack | TODO | — | Parte III — SPA andamiaje |
+| S-A.3 — webapp empaqueta el dist/ del SPA en el WAR | TODO | — | Parte III — SPA andamiaje |
+| S-A.CHECK — Checkpoint A | TODO | — | Parte III — SPA andamiaje |
+| S-B.1 — Scaffold Vite (react-ts) + dependencias npm exactas | TODO | — | Parte III — SPA andamiaje |
+| S-B.2 — vite.config.ts: base = context-path del WAR + proxy de dev | TODO | — | Parte III — SPA andamiaje |
+| S-B.3 — Estructura de carpetas de frontend/src/ | TODO | — | Parte III — SPA andamiaje |
+| S-B.4 — Portar colors.css + cargar Manrope | TODO | — | Parte III — SPA andamiaje |
+| S-B.CHECK — Checkpoint B | TODO | — | Parte III — SPA andamiaje |
+| S-C.1 — api/client.ts: instancia de axios + interceptores request/response | TODO | — | Parte III — SPA andamiaje |
+| S-C.2 — api/links.ts: parser del header Link (RFC 8288) + test unitario | TODO | — | Parte III — SPA andamiaje |
+| S-C.3 — QueryClient + QueryClientProvider montado en la raíz | TODO | — | Parte III — SPA andamiaje |
+| S-C.4 — Componente de prueba + test de refresh-by-retry (MSW) | TODO | — | Parte III — SPA andamiaje |
+| S-C.CHECK — Checkpoint C | TODO | — | Parte III — SPA andamiaje |
+| S-D.1 — tokenStore.ts completo + login() | TODO | — | Parte III — SPA andamiaje |
+| S-D.2 — refreshTokens() real (reemplaza el placeholder de S-C.1) | TODO | — | Parte III — SPA andamiaje |
+| S-D.3 — AuthContext + ProtectedRoute | TODO | — | Parte III — SPA andamiaje |
+| S-D.4 — Páginas mínimas /login y /register (mecánica de auth, sin diseño final) | TODO | — | Parte III — SPA andamiaje |
+| S-D.5 — Flujo token-temporal client-side (reset / verify / reactivate) | TODO | — | Parte III — SPA andamiaje |
+| S-D.CHECK — Checkpoint D | TODO | — | Parte III — SPA andamiaje |
+| S-E.1 — web.xml final: assets estáticos + catch-all del SPA | TODO | — | Parte III — SPA andamiaje |
+| S-E.2 — index.html: script de theme pre-paint inline | TODO | — | Parte III — SPA andamiaje |
+| S-E.3 — document.title por ruta | TODO | — | Parte III — SPA andamiaje |
+| S-E.4 — Páginas de error client-side (ErrorPage parametrizado) | TODO | — | Parte III — SPA andamiaje |
+| S-E.CHECK — Checkpoint E (el más importante para la nota) | TODO | — | Parte III — SPA andamiaje |
+| S-F0.0 — Componentes base de Ola 0: AuthNavbar, ThemeToggle, LangToggle, TokenInvalidStat | TODO | — | Parte IV — SPA Ola 0 |
+| S-F0.1 — /login | TODO | — | Parte IV — SPA Ola 0 |
+| S-F0.2 — /register | TODO | — | Parte IV — SPA Ola 0 |
+| S-F0.3 — /reset-password | TODO | — | Parte IV — SPA Ola 0 |
+| S-F0.4 — /verify-email/sent y /verify-email | TODO | — | Parte IV — SPA Ola 0 |
+| S-F0.5 — /account/reactivate | TODO | — | Parte IV — SPA Ola 0 |
+| S-F0.6 — /profile?intent=publish | TODO | — | Parte IV — SPA Ola 0 |
+| S-F0.7 — /onboarding/pickup-spot | TODO | — | Parte IV — SPA Ola 0 |
+| S-F0.8 — Páginas de error (ErrorPage + wiring transversal) | TODO | — | Parte IV — SPA Ola 0 |
+| S-F0.9 — /admin/users | TODO | — | Parte IV — SPA Ola 0 |
+| S-F1.0 — Componentes compartidos de Ola 1 (chrome + listing + form de producto) | TODO | — | Parte IV — SPA Ola 1 |
+| S-F1.1 — / (landing) | TODO | — | Parte IV — SPA Ola 1 |
+| S-F1.2 — /products (catálogo) | TODO | — | Parte IV — SPA Ola 1 |
+| S-F1.3 — /products/:id (detalle) | TODO | — | Parte IV — SPA Ola 1 |
+| S-F1.4 — /products/:id/availability | TODO | — | Parte IV — SPA Ola 1 |
+| S-F1.5 — /my-listings | TODO | — | Parte IV — SPA Ola 1 |
+| S-F1.6 — /publish | TODO | — | Parte IV — SPA Ola 1 |
+| S-F1.7 — /products/:id/edit | TODO | — | Parte IV — SPA Ola 1 |
+| S-F1.8 — /products/:id/replicate | TODO | — | Parte IV — SPA Ola 1 |
+| S-F1.9 — /products/:id/statistics | TODO | — | Parte IV — SPA Ola 1 |
+| S-F1.10 — /products/:id/pauses | TODO | — | Parte IV — SPA Ola 1 |
+| S-F1.11 — /favorites | TODO | — | Parte IV — SPA Ola 1 |
+| S-F1.12 — /history | TODO | — | Parte IV — SPA Ola 1 |
+| S-F1.13 — /locations/request | TODO | — | Parte IV — SPA Ola 1 |
+| S-F2.0 — Componentes compartidos de Ola 2: RentTabs, RentCard, DashboardRowGroup | TODO | — | Parte IV — SPA Ola 2 |
+| S-F2.1 — /dashboard/rents (rol renter) | TODO | — | Parte IV — SPA Ola 2 |
+| S-F2.2 — /dashboard/received (rol provider) | TODO | — | Parte IV — SPA Ola 2 |
+| S-F2.3 — /rents/:rentId (gestión de reserva) | TODO | — | Parte IV — SPA Ola 2 |
+| S-F2.4 — /rents/:rentId/review | TODO | — | Parte IV — SPA Ola 2 |
+| S-F3.0 — Componentes compartidos de Ola 3: AdminReportItem, ReportsSubTabs, filtros difer | TODO | — | Parte IV — SPA Ola 3 |
+| S-F3.1 — /admin/products | TODO | — | Parte IV — SPA Ola 3 |
+| S-F3.2 — /admin/reports | TODO | — | Parte IV — SPA Ola 3 |
+| S-F3.3 — /admin/reports/repeated | TODO | — | Parte IV — SPA Ola 3 |
+| S-F3.4 — /admin/reports/by-product/:productId | TODO | — | Parte IV — SPA Ola 3 |
+| S-F3.5 — /admin/reports/:reportId | TODO | — | Parte IV — SPA Ola 3 |
+| S-F3.6 — /admin/locations | TODO | — | Parte IV — SPA Ola 3 |
+| S-F3.7 — /admin/actions | TODO | — | Parte IV — SPA Ola 3 |
+| S-F3.8 — /my-listings/reports | TODO | — | Parte IV — SPA Ola 3 |
+| S-F3.9 — /my-listings/products/:productId/reports | TODO | — | Parte IV — SPA Ola 3 |
+| S-F3.10 — /my-listings/reports/:reportId | TODO | — | Parte IV — SPA Ola 3 |
+| S-G.1 — Generar bundles es.json/en.json/fr.json desde messages*.properties | TODO | — | Parte IV — Transversales |
+| S-G.2 — Wiring react-i18next + <html lang> + Accept-Language | TODO | — | Parte IV — Transversales |
+| S-G.3 — Barrido final de textos hardcodeados | TODO | — | Parte IV — Transversales |
+| S-H.1 — Cache no condicional + file-revving para /assets/* | TODO | — | Parte IV — Transversales |
+| S-H.2 — ETag para /api/images/{id} | TODO | — | Parte IV — Transversales |
+| S-I.1 — Tests transversales restantes (parser Link, interceptor 401→refresh, mapeo Error | TODO | — | Parte IV — Transversales |
+| S-I.2 — Corrida completa verde (frontend + backend) | TODO | — | Parte IV — Transversales |
+| FIN.1 — Purga MVC/JSP + WAR final + checklist de defensa | TODO | — | Parte IV — Transversales |
+
+## Registro de decisiones N0 tomadas en ejecución
+
+- (ninguna todavía)

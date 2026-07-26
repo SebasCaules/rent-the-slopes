@@ -2,6 +2,19 @@
 
 > Escrito 2026-07-25 (Fable 5) sobre inspección read-only del repo. Registrado en [CATALOG.md](../CATALOG.md).
 
+## Estado de ejecución
+
+**Fases F-A → F-D: ejecutadas el 2026-07-25.** El repo vive en `https://github.com/SebasCaules/rent-the-slopes`.
+
+| Fase | Estado | Resultado real |
+|---|---|---|
+| F-A | ✅ | Working tree ya estaba limpio: el WIP de Ola 3 entró en `eea612c8` (F7) y `cef3c4a2` (demo mode MSW). `rest-migration` quedó 24 commits sobre `main`, brancheada en `32990cda` |
+| F-B | ✅ | Repo `SebasCaules/rent-the-slopes` creado vacío, con descripción |
+| F-C | ✅ | Remoto `github` por HTTPS (no hay claves SSH). `rest-migration` → `main` (`cef3c4a2`), `main` → `legacy-jsp` (`32990cda`). `rest-migration` trackea `github/main`. `origin` (Bitbucket) intacto |
+| F-D | ✅ (parcial, por decisión) | Default branch `main` ✅ · descripción ✅. **Pendientes por decisión, no por bloqueo:** el repo quedó **público** (se verificó que la cátedra no tiene consigna de visibilidad — fue criterio propio del plan, no una directiva); colaboradores **no invitados**; protección de `legacy-jsp` **no aplicada** (requiere GitHub Pro en repos privados) |
+| F-E | 🔄 en curso | Flujo permanente: Claude prepara → el usuario commitea/pushea a `github` |
+| F-F / F-G | ⏳ futuras | Bloqueadas por la precondición de FIN.1 (backend B0–B3.3 + 4 olas SPA + gate S-I.2) |
+
 ## Contexto verificado
 
 - **Remoto actual:** `origin` = Bitbucket de la cátedra (`https://scaules0@bitbucket.org/itba/paw-2026a-10.git`). No hay ningún remoto de GitHub, por lo que el **fork nativo de GitHub no aplica** — hay que crear un repo nuevo y pushear historia.
@@ -286,12 +299,12 @@ git push github main
 
 ## Checklist final de verificación de la migración
 
-- [ ] F-A: `git status` limpio en `rest-migration` (el WIP de Ola 3 commiteado).
-- [ ] F-B: repo `<TU-USUARIO-GITHUB>/rent-the-slopes` creado, **privado**, vacío.
-- [ ] F-C: `git remote -v` muestra `origin` (Bitbucket) + `github`; `git ls-remote github` lista `main` y `legacy-jsp`.
-- [ ] `github/main` apunta al mismo SHA que `rest-migration` local; `github/legacy-jsp` a `32990cda`.
-- [ ] F-D: default branch = `main`; descripción cargada; colaboradores del equipo invitados.
+- [x] F-A: `git status` limpio en `rest-migration` (el WIP de Ola 3 commiteado).
+- [x] F-B: repo `SebasCaules/rent-the-slopes` creado y vacío. **Público**, no privado (decisión tomada: no hay consigna de la cátedra al respecto).
+- [x] F-C: `git remote -v` muestra `origin` (Bitbucket) + `github`; `git ls-remote github` lista `main` y `legacy-jsp`.
+- [x] `github/main` = `cef3c4a2` (= `rest-migration` local); `github/legacy-jsp` = `32990cda`.
+- [x] F-D: default branch = `main`; descripción cargada. **Colaboradores del equipo NO invitados** (pendiente, decisión del usuario).
 - [ ] Clon de humo en un directorio aparte: `git clone` del repo nuevo + `mvn clean package` verde (sin `application.properties` commiteado — falla esperada solo si un paso lo necesita en runtime, no en build).
-- [ ] `origin` (Bitbucket) intacto y funcional para entregas.
-- [ ] F-E: el flujo "Claude prepara → vos commiteás/pusheás" quedó como única vía de escritura al repo nuevo.
+- [x] `origin` (Bitbucket) intacto y funcional para entregas.
+- [x] F-E: el flujo "Claude prepara → vos commiteás/pusheás" quedó como única vía de escritura al repo nuevo.
 - [ ] (Futuro, tras FIN.1) F-F/F-G: previews ejecutados antes de cada `git rm`, `mvn clean package` verde, `views` = 0, `DispatcherServlet` = 0, app navegable entera sin JSPs, checklist de [00 §13](final/00-decisiones-y-convenciones.md) tildado.

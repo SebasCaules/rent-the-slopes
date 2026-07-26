@@ -1,6 +1,7 @@
 {
   "title": "Moderation requests",
   "subtitle": "Pending information requests from administrators about your listings appear here.",
+  "loading": "Loading…",
   "empty": {
     "title": "No pending requests",
     "desc": "When an administrator needs you to clarify something, you'll see it here."

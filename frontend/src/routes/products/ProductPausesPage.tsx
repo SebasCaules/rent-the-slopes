@@ -44,6 +44,7 @@ import type { DateRangeValue } from '../../components/DateRangePicker';
 import { ErrorPage } from '../../components/ErrorPage';
 import { H2 } from '../../components/H2';
 import { PageHeader } from '../../components/PageHeader';
+import { PageLoading } from '../../components/PageLoading';
 import { PausesTable } from '../../components/PausesTable';
 import type { PauseRow } from '../../components/PausesTable';
 import { useToast } from '../../components/ToastProvider';
@@ -87,13 +88,7 @@ export function ProductPausesPage() {
   }
 
   if (isLoading) {
-    return (
-      <section className="section-secondary">
-        <div className="container">
-          <p>{t('loading')}</p>
-        </div>
-      </section>
-    );
+    return <PageLoading text={t('loading')} />;
   }
 
   if (isError || !pauses) {
@@ -198,6 +193,7 @@ export function ProductPausesPage() {
           cancelText={t('deleteConfirm.cancel')}
           iconClass="bi bi-pause-circle-fill"
           iconTone="danger"
+          confirmVariant="danger"
         />
       </div>
     </section>

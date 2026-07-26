@@ -1,6 +1,7 @@
 {
   "title": "Mis publicaciones",
   "subtitle": "Gestioná tus publicaciones: activá o pausá, editá, revisá estadísticas, disponibilidad, moderación y reportes, replicá o eliminá productos.",
+  "loading": "Cargando…",
   "reports": {
     "entryPoint": {
       "link": "Solicitudes de moderación",

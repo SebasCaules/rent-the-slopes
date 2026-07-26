@@ -119,12 +119,14 @@ export function useTriggerPasswordReset() {
   });
 }
 
-export type InviteAdminOutcome = 'created' | 'promoted';
+export type InviteAdminOutcome = 'created' | 'promoted' | 'already';
 
 /** Invite admin — POST-first (`D-18`): `POST /users {email, role:"ADMIN"}`; si responde `409
- * {errorCode:"USER_EXISTS"}` con el header `X-Rent-Slopes-Resource-Id`, encadena automáticamente
- * `PATCH /users/{id} {role:"ADMIN"}` usando ese id. Un solo submit del usuario, hasta dos requests
- * en cadena, sin confirmación intermedia. */
+ * {errorCode:"USER_EXISTS"}` con el header `X-Rent-Slopes-Resource-Id`, consulta el usuario y —
+ * si aún no es admin — encadena `PATCH /users/{id} {role:"ADMIN"}` usando ese id. Un solo submit
+ * del usuario, hasta tres requests en cadena, sin confirmación intermedia. El chequeo previo
+ * reproduce la rama `already` del legacy (`admin/users.jsp:67`, flash info): invitar a alguien
+ * que ya es admin no es una promoción — DS-15. */
 export function useInviteAdmin() {
   const qc = useQueryClient();
   return useMutation<InviteAdminOutcome, unknown, string>({
@@ -137,6 +139,10 @@ export function useInviteAdmin() {
           const errorCode = error.response.data?.[0]?.errorCode;
           const resourceId = error.response.headers[RESOURCE_ID_HEADER];
           if (errorCode === 'USER_EXISTS' && resourceId) {
+            const existing = await client.get<AdminUserDto>(`/users/${resourceId}`);
+            if (existing.data.role === 'ADMIN') {
+              return 'already';
+            }
             const patchRes = await client.patch<AdminUserDto>(`/users/${resourceId}`, { role: 'ADMIN' });
             patchUserInCaches(qc, patchRes.data);
             return 'promoted';

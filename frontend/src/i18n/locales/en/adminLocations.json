@@ -1,6 +1,7 @@
 {
   "title": "Location management",
   "subtitle": "Review new-location requests and approve or reject each one.",
+  "loading": "Loading…",
   "count": {
     "aria": "Locations count"
   },

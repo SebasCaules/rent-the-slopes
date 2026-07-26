@@ -1,5 +1,6 @@
 {
   "title": "Mes locations",
+  "loading": "Chargement…",
   "subtitle": "Suivez les locations que vous avez demandées et filtrez-les par étape.",
   "sidebar": {
     "title": "Statut des locations"

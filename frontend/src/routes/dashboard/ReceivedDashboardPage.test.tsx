@@ -232,6 +232,15 @@ describe('ReceivedDashboardPage', () => {
     });
   });
 
+  it('renders an ErrorPage instead of the empty state when the content fetch fails (DS-02)', async () => {
+    server.use(http.get('*/api/rents', () => HttpResponse.json({ message: 'boom' }, { status: 500 })));
+    renderPage();
+
+    const errorPage = await screen.findByTestId('error-page');
+    expect(errorPage).toHaveAttribute('data-code', '500');
+    expect(screen.queryByText('No hay reservas')).not.toBeInTheDocument();
+  });
+
   it('paginates Finalizadas via the Link header while Activas never renders a pager', async () => {
     server.use(
       receivedRentsHandler(

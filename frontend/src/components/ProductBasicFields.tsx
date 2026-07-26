@@ -7,6 +7,7 @@
 // clases 1:1 con el port (líneas 328-382); delta D-a: sin defaults de i18n hardcodeados
 // que el caller deba perder — el caller pasa `t('...')` en `messages` y en cada
 // `FieldState`/`SelectFieldState` label ya resuelto.
+import { Link } from 'react-router-dom';
 import { FormSection } from './FormSection';
 import { Select } from './Select';
 import type { SelectOption } from './Select';
@@ -71,7 +72,13 @@ export interface ProductBasicFieldsProps {
   size?: SelectFieldState;
   gender?: SelectFieldState;
   condition?: SelectFieldState;
-  /** Destination of the "¿No encontrás tu ubicación?" request chip (tag: /locations/request). */
+  /**
+   * Internal app route for the "¿No encontrás tu ubicación?" request chip (tag:
+   * /locations/request). When set, renders a React Router `<Link>` — takes precedence
+   * over `locationRequestHref` when both are set.
+   */
+  locationRequestTo?: string;
+  /** External (or legacy) URL for the request chip. When set (and `locationRequestTo` is not), renders a plain `<a>`. */
   locationRequestHref?: string;
   /** Per-string overrides of the Spanish i18n defaults. */
   messages?: Partial<ProductBasicFieldsMessages>;
@@ -92,10 +99,21 @@ export function ProductBasicFields({
   size,
   gender,
   condition,
+  locationRequestTo,
   locationRequestHref,
   messages,
 }: ProductBasicFieldsProps) {
   const m: ProductBasicFieldsMessages = { ...DEFAULT_MESSAGES, ...messages };
+  const requestChipContent = (
+    <>
+      <span className="publish-field__request-chip-icon" aria-hidden="true">
+        <i className="bi bi-geo-alt" />
+        <i className="bi bi-plus-lg publish-field__request-chip-plus" />
+      </span>
+      <span className="publish-field__request-chip-text">{m.locationRequestLink}</span>
+      <i className="bi bi-arrow-right publish-field__request-chip-arrow" aria-hidden="true" />
+    </>
+  );
 
   const selectField = (id: string, label: string, field: SelectFieldState | undefined) => (
     <Select
@@ -139,14 +157,15 @@ export function ProductBasicFields({
             it inside the same grid cell. */}
         <div>
           {selectField('locationId', m.labelLocation, location)}
-          <a href={locationRequestHref ?? '#'} className="publish-field__request-chip">
-            <span className="publish-field__request-chip-icon" aria-hidden="true">
-              <i className="bi bi-geo-alt" />
-              <i className="bi bi-plus-lg publish-field__request-chip-plus" />
-            </span>
-            <span className="publish-field__request-chip-text">{m.locationRequestLink}</span>
-            <i className="bi bi-arrow-right publish-field__request-chip-arrow" aria-hidden="true" />
-          </a>
+          {locationRequestTo ? (
+            <Link to={locationRequestTo} className="publish-field__request-chip">
+              {requestChipContent}
+            </Link>
+          ) : (
+            <a href={locationRequestHref ?? '#'} className="publish-field__request-chip">
+              {requestChipContent}
+            </a>
+          )}
         </div>
         {selectField('category', m.labelCategory, category)}
         <TextInput

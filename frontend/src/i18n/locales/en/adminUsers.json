@@ -1,6 +1,8 @@
 {
   "title": "User management",
   "subtitle": "Invite administrators, manage roles, activate or deactivate accounts, suggest password resets, and search users by name or email.",
+  "loading": "Loading…",
+  "passwordResetSent": "Reset email sent to user #{{id}}.",
   "search": {
     "label": "Search by email or name",
     "placeholder": "Search by email, name, or surname",
@@ -13,7 +15,8 @@
     "button": "Invite admin",
     "formatError": "Enter a valid email address.",
     "flashPromoted": "The user with email {{email}} was promoted to admin.",
-    "flashInvited": "Invitation sent to {{email}} to create their admin account."
+    "flashInvited": "Invitation sent to {{email}} to create their admin account.",
+    "flashAlready": "The email {{email}} already belongs to an admin."
   },
   "list": {
     "title": "Registered users",
@@ -67,13 +70,15 @@
     "reasonHelp": "If you fill it in, it goes into the moderation log and can be shared with the user.",
     "charCountSuffix": "characters",
     "confirm": "Confirm deactivation",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "flashSuccess": "User #{{id}} was deactivated."
   },
   "reactivate": {
     "title": "Reactivate user",
     "intro": "You are about to reactivate this account. The user will be able to log in again.",
     "confirm": "Reactivate",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "flashSuccess": "User #{{id}} was reactivated."
   },
   "reset": {
     "title": "Reset password",

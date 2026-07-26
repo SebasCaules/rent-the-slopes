@@ -1,5 +1,6 @@
 {
   "title": "Locations reçues",
+  "loading": "Chargement…",
   "subtitle": "Gérez les demandes de location sur vos produits et filtrez-les par statut.",
   "sidebarTitle": "Statut des locations",
   "tab": {

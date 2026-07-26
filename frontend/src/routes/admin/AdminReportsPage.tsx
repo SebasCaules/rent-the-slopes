@@ -31,8 +31,11 @@ import { DateRangePicker } from '../../components/DateRangePicker';
 import type { DateRangeValue } from '../../components/DateRangePicker';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
+import { ErrorPage } from '../../components/ErrorPage';
+import { PageLoading } from '../../components/PageLoading';
 import { Pagination } from '../../components/Pagination';
 import { cx } from '../../lib/cx';
+import { errorPageProps } from '../../api/client';
 import { REPORT_REASONS } from '../../lib/domain';
 import { useDeferredFilters } from '../../hooks/useDeferredFilters';
 import { useAdminReportsList, useReportRowDetails } from '../../api/queries/adminReports';
@@ -75,9 +78,13 @@ export function AdminReportsPage() {
   const filters = useDeferredFilters(FILTER_KEYS, 'page');
   const { applied, draft, dirty, setDraft, removeDraft, apply, clear } = filters;
 
-  const { data, isLoading } = useAdminReportsList(applied, page);
+  const { data, isLoading, isError, error } = useAdminReportsList(applied, page);
   const content = data?.content ?? [];
   const { productById, reporterById } = useReportRowDetails(content);
+
+  if (isError) {
+    return <ErrorPage {...(errorPageProps(error) ?? { code: 500 })} />;
+  }
 
   const hasDateFilter = applied.from !== '' || applied.to !== '';
   const nonDateActiveCount = filters.activeKeys.filter((key) => key !== 'from' && key !== 'to').length;
@@ -382,7 +389,9 @@ export function AdminReportsPage() {
             </span>
           </header>
           <div className="admin-panel__body">
-            {isEmpty ? (
+            {isLoading ? (
+              <PageLoading text={t('loading')} />
+            ) : isEmpty ? (
               hasFilters ? (
                 <EmptyState
                   icon="bi-funnel"
@@ -456,10 +465,13 @@ export function AdminReportsPage() {
                           </td>
                           <td className="admin-table__cell-when">{formatDateTime(report.createdAt)}</td>
                           <td className="admin-table__cell-actions">
-                            <Link to={`/admin/reports/${report.id}`} className="btn btn-custom btn-outline-custom btn-sm-custom">
-                              <i className="bi bi-eye-fill btn-custom__icon" aria-hidden="true" />
-                              {t('action.view')}
-                            </Link>
+                            <Button
+                              to={`/admin/reports/${report.id}`}
+                              text={t('action.view')}
+                              variant="outline"
+                              size="sm"
+                              iconClass="bi-eye-fill"
+                            />
                           </td>
                         </tr>
                       );

@@ -1,6 +1,6 @@
 # 00 — Decisiones & Convenciones REST (SSOT de la entrega final)
 
-> **Qué es esto.** El **contrato único** de la migración a REST + SPA. Los planes [`01-backend-rest-api.md`](01-backend-rest-api.md) y [`02-react-spa.md`](02-react-spa.md) **no repiten** estas reglas: las **citan** (`ver 00 §X`). Si una decisión cambia, se cambia **acá** y los otros dos heredan.
+> **Qué es esto.** El **contrato único** de la migración a REST + SPA. Los planes [`01-backend-rest-api.md`](01-backend-rest-api.md) y [`02-react-spa.md`](../../legacy-plans/rest-migration/final-superseded/02-react-spa.md) **no repiten** estas reglas: las **citan** (`ver 00 §X`). Si una decisión cambia, se cambia **acá** y los otros dos heredan.
 >
 > **Estado (2026-07-02):** diseño; **cero código** Jersey/JWT/SPA en `main` (confirmado en `analyses/estado-api-rest-repo.md`). Este set **supersede** a `0_Plans/rest-migration/plans/` (5 planes + `API_DOCUMENTATION.md`), que quedó desactualizado: se escribió con 14 preguntas abiertas que la **consulta con el profe** (2026-07-02) ya resolvió.
 
@@ -240,6 +240,6 @@ Las 14 preguntas de `plans/API_DOCUMENTATION.md §10`, actualizadas:
 
 ## Ver también
 - [`01-backend-rest-api.md`](01-backend-rest-api.md) — infra Jersey + JWT + DTOs/HATEOAS + ExceptionMappers + rollout de recursos (teoría + pasos).
-- [`02-react-spa.md`](02-react-spa.md) — SPA React+Vite+TanStack, hosting en el WAR, deep-linking, cache, tests (pasos auto-chequeantes).
+- [`02-react-spa.md`](../../legacy-plans/rest-migration/final-superseded/02-react-spa.md) — SPA React+Vite+TanStack, hosting en el WAR, deep-linking, cache, tests (pasos auto-chequeantes).
 - Fuentes: `sources/consulta-api-rest-entrega-final.md` · `sources/correcciones-finales-defensa.md` · `concepts/rest-api-jersey.md` · `concepts/spa-frontend.md` · `analyses/estado-api-rest-repo.md`.
 - Superseded: `0_Plans/rest-migration/plans/` (histórico; NO seguir sus decisiones de `PUT`/`forwardOn404`/preguntas-abiertas).

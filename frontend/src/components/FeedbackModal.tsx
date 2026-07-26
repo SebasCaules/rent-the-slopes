@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
-import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cx } from '../lib/cx';
+import { Modal } from './Modal';
 
 export type FeedbackModalIconTone = 'success' | 'danger';
 
@@ -19,7 +18,12 @@ export interface FeedbackModalProps {
   body: ReactNode;
   /** Label of the single dismiss button. */
   ctaText: string;
-  /** When true the corner X is hidden — the user must acknowledge via the CTA. */
+  /**
+   * When true the corner X is hidden and the user must acknowledge via the CTA. As of DS-04 this
+   * also disables Escape and click-outside dismissal (`dismissible={false}`) — the legacy
+   * `feedback-modal.tag`'s `data-bs-backdrop="static" data-bs-keyboard="false"` did both, not just
+   * hide the X.
+   */
   staticBackdrop?: boolean;
 }
 
@@ -34,72 +38,33 @@ export function FeedbackModal({
   ctaText,
   staticBackdrop = false,
 }: FeedbackModalProps) {
-  const labelId = useId();
   const { t: tCommon } = useTranslation('common');
-
-  if (!open) {
-    return null;
-  }
-
-  const iconBgClass = cx(
-    'feedback-modal__icon',
-    iconTone === 'danger' ? 'feedback-modal__icon--danger' : 'feedback-modal__icon--success',
-    'mb-3',
-  );
-  const iconGlyphClass = cx(
-    iconClass,
-    'feedback-modal__icon-glyph',
-    iconTone === 'danger' && 'feedback-modal__icon-glyph--danger',
-  );
+  const closeLabel = tCommon('common.close');
+  const handleClose = onClose ?? (() => {});
 
   return (
-    <>
-      <div
-        className="modal fade show d-block"
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={labelId}
-      >
-        <div className="modal-dialog modal-dialog-centered">
-          <div className="modal-content border-0 shadow-lg rounded-4 position-relative">
-            {!staticBackdrop && (
-              <button
-                type="button"
-                className="btn-close position-absolute modal-close-corner"
-                aria-label={tCommon('common.close')}
-                onClick={onClose}
-              />
-            )}
-
-            <div className="px-4 pt-4 pb-0 text-center">
-              <div className={iconBgClass}>
-                <i className={iconGlyphClass} />
-              </div>
-              <h5 className="feedback-modal__title mb-0" id={labelId}>
-                {title}
-              </h5>
-            </div>
-
-            <div className="px-4 pt-3 pb-2 text-center">
-              {/* `<div>`, not `<p>`: `body` now accepts ReactNode (a caller may embed block-level
-                  content, e.g. a copy-chip `<div>` under the message — invalid nested inside a `<p>`). */}
-              <div className="feedback-modal__body mb-0">{body}</div>
-            </div>
-
-            <div className="d-flex justify-content-center px-4 pb-4 pt-2">
-              <button
-                type="button"
-                className="btn btn-custom btn-primary-custom btn-md-custom px-4"
-                onClick={onClose}
-              >
-                {ctaText}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="modal-backdrop fade show" />
-    </>
+    <Modal
+      open={open}
+      onClose={handleClose}
+      dismissible={!staticBackdrop}
+      variant="feedback"
+      icon={{ className: iconClass, tone: iconTone }}
+      title={title}
+      closeLabel={closeLabel}
+      showCloseButton={!staticBackdrop}
+      titleClassName="mb-0"
+      bodyClassName="mb-0"
+      footer={
+        <button
+          type="button"
+          className="btn btn-custom btn-primary-custom btn-md-custom px-4"
+          onClick={handleClose}
+        >
+          {ctaText}
+        </button>
+      }
+    >
+      {body}
+    </Modal>
   );
 }

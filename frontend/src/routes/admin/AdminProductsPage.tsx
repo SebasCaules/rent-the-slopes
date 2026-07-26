@@ -35,9 +35,12 @@ import { Select } from '../../components/Select';
 import { TextInput } from '../../components/TextInput';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
+import { ErrorPage } from '../../components/ErrorPage';
+import { PageLoading } from '../../components/PageLoading';
 import { Pagination } from '../../components/Pagination';
 import { AdminProductStatusMenu } from '../../components/AdminProductStatusMenu';
 import { useToast } from '../../components/ToastProvider';
+import { errorPageProps } from '../../api/client';
 import { useDeferredFilters } from '../../hooks/useDeferredFilters';
 import {
   useAdminProductProviders,
@@ -77,13 +80,17 @@ export function AdminProductsPage() {
   const filters = useDeferredFilters(FILTER_KEYS, 'page');
   const { applied, draft, dirty, activeKeys, setDraft, removeDraft, apply, clear } = filters;
 
-  const { data, isLoading } = useAdminProductsList(applied, page);
+  const { data, isLoading, isError, error } = useAdminProductsList(applied, page);
   const content = data?.content ?? [];
   const providerById = useAdminProductProviders(content.map((p) => p.providerId));
   const { data: locations = [] } = useCatalogLocations();
 
   const setStatus = useSetAdminProductStatus();
   const deleteProduct = useDeleteAdminProduct();
+
+  if (isError) {
+    return <ErrorPage {...(errorPageProps(error) ?? { code: 500 })} />;
+  }
 
   const hasFilters = activeKeys.length > 0;
   const isEmpty = !isLoading && content.length === 0;
@@ -301,7 +308,9 @@ export function AdminProductsPage() {
             </span>
           </header>
           <div className="admin-panel__body">
-            {isEmpty ? (
+            {isLoading ? (
+              <PageLoading text={t('loading')} />
+            ) : isEmpty ? (
               hasFilters ? (
                 <EmptyState
                   icon="bi-funnel"

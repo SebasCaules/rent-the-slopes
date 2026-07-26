@@ -10,15 +10,9 @@
 // D-a: los defaults de texto en español (labels, aria-labels) se mantienen como
 // fallback de prop — las pantallas pasan `t('admin.tab.*')`, el componente no llama
 // `useTranslation`.
-//
-// NotificationDot (componente separado del port, ola 1) todavía no existe en
-// `frontend/src/components/` — para no crear un archivo fuera de esta tarea, el
-// punto rojo se inlinea acá con el mismo markup/clases (`notification-dot`,
-// `notification-dot--tab`, `role="status"`) que produce esa pieza para
-// `variant="tab"`. Cuando `NotificationDot.tsx` exista, se puede reemplazar este
-// helper local por el import sin cambiar el DOM resultante.
 import { Link } from 'react-router-dom';
 import { cx } from '../lib/cx';
+import { NotificationDot } from './NotificationDot';
 
 export type AdminTab = 'users' | 'products' | 'reports' | 'actions' | 'locations';
 
@@ -61,16 +55,6 @@ export interface AdminTabsProps {
 
 const defaultTabHref = (tab: AdminTab): string => `/admin/${tab}`;
 
-/** Inline equivalent of NotificationDot's `variant="tab"` output — see file header. */
-function TabNotificationDot({ show, ariaLabel }: { show?: boolean; ariaLabel: string }) {
-  if (!show) {
-    return null;
-  }
-  return (
-    <span className="notification-dot notification-dot--tab" role="status" aria-label={ariaLabel} />
-  );
-}
-
 /** Admin section tab nav: 5 fixed icon+label links with notification dots on Reports/Locations when there is pending work. */
 export function AdminTabs({
   active,
@@ -88,7 +72,7 @@ export function AdminTabs({
       return (
         <span className="icon-with-dot">
           {icon}
-          <TabNotificationDot show={pendingReports} ariaLabel={reportsDotAriaLabel} />
+          <NotificationDot show={pendingReports} ariaLabel={reportsDotAriaLabel} variant="tab" />
         </span>
       );
     }
@@ -96,7 +80,7 @@ export function AdminTabs({
       return (
         <span className="icon-with-dot">
           {icon}
-          <TabNotificationDot show={pendingLocations} ariaLabel={locationsDotAriaLabel} />
+          <NotificationDot show={pendingLocations} ariaLabel={locationsDotAriaLabel} variant="tab" />
         </span>
       );
     }

@@ -3,6 +3,18 @@
   "subtitle": "Gestioná tus datos personales, tu disponibilidad y tu foto de perfil.",
   "loading": "Cargando tu perfil…",
   "loadError": "No pudimos cargar tu perfil.",
+  "flash": {
+    "photoUpdated": "Foto de perfil actualizada.",
+    "passwordUpdated": "Contraseña actualizada.",
+    "nameUpdated": "Nombre actualizado.",
+    "surnameUpdated": "Apellido actualizado.",
+    "pickupSpotAdded": "Punto de retiro agregado.",
+    "pickupSpotUpdated": "Punto de retiro actualizado.",
+    "pickupSpotRemoved": "Punto de retiro eliminado.",
+    "pickupSpotInUse": "No se puede eliminar: es el único punto de retiro de alguna de tus publicaciones. Reasignala primero.",
+    "pickupSpotEditError": "No se pudo guardar el punto de retiro. Revisá los datos.",
+    "cbuUpdated": "CBU actualizado."
+  },
   "identity": {
     "fullName": "{{name}} {{surname}}"
   },

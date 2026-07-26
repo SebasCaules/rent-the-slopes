@@ -12,9 +12,12 @@ import type { FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { isHttpStatus, extractFieldError } from '../../api/errors';
+import { errorPageProps } from '../../api/client';
 import { PageHeader } from '../../components/PageHeader';
 import { AdminTabs } from '../../components/AdminTabs';
 import { EmptyState } from '../../components/EmptyState';
+import { ErrorPage } from '../../components/ErrorPage';
+import { PageLoading } from '../../components/PageLoading';
 import { Pagination } from '../../components/Pagination';
 import { Button } from '../../components/Button';
 import { RoleBadgeMenu } from '../../components/RoleBadgeMenu';
@@ -24,6 +27,7 @@ import { ManageRoleModal } from '../../components/ManageRoleModal';
 import { DeactivateUserModal } from '../../components/DeactivateUserModal';
 import { ReactivateUserModal } from '../../components/ReactivateUserModal';
 import { ResetPasswordModal } from '../../components/ResetPasswordModal';
+import { useToast } from '../../components/ToastProvider';
 import {
   useAdminUsersList,
   useSetUserEnabled,
@@ -44,6 +48,7 @@ export function AdminUsersPage() {
   useDocumentTitle('adminUsers.title');
   const { t } = useTranslation('adminUsers');
   const { t: tCommon } = useTranslation('common');
+  const { show: showToast } = useToast();
 
   const [searchParams, setSearchParams] = useSearchParams();
   const search = searchParams.get('search') ?? '';
@@ -57,10 +62,14 @@ export function AdminUsersPage() {
   const [reason, setReason] = useState('');
   const [deactivateError, setDeactivateError] = useState<string | null>(null);
 
-  const { data, isLoading } = useAdminUsersList(search, page);
+  const { data, isLoading, isError, error } = useAdminUsersList(search, page);
   const setRole = useSetUserRole();
   const setEnabled = useSetUserEnabled();
   const triggerReset = useTriggerPasswordReset();
+
+  if (isError) {
+    return <ErrorPage {...(errorPageProps(error) ?? { code: 500 })} />;
+  }
 
   function closeModal(): void {
     setModal(null);
@@ -106,7 +115,9 @@ export function AdminUsersPage() {
     }
     setDeactivateError(null);
     try {
-      await setEnabled.mutateAsync({ id: modal.user.id, enabled: false, reason: reason.trim() || undefined });
+      const { id } = modal.user;
+      await setEnabled.mutateAsync({ id, enabled: false, reason: reason.trim() || undefined });
+      showToast(t('deactivate.flashSuccess', { id }), 'success');
       closeModal();
     } catch (error) {
       if (isHttpStatus(error, 400)) {
@@ -121,7 +132,9 @@ export function AdminUsersPage() {
     if (modal?.type !== 'reactivate') {
       return;
     }
-    await setEnabled.mutateAsync({ id: modal.user.id, enabled: true });
+    const { id } = modal.user;
+    await setEnabled.mutateAsync({ id, enabled: true });
+    showToast(t('reactivate.flashSuccess', { id }), 'success');
     closeModal();
   }
 
@@ -129,7 +142,9 @@ export function AdminUsersPage() {
     if (modal?.type !== 'reset') {
       return;
     }
-    await triggerReset.mutateAsync(modal.user.email);
+    const { id, email } = modal.user;
+    await triggerReset.mutateAsync(email);
+    showToast(t('passwordResetSent', { id }), 'success');
     closeModal();
   }
 
@@ -213,7 +228,9 @@ export function AdminUsersPage() {
             </span>
           </header>
           <div className="admin-panel__body">
-            {isEmpty ? (
+            {isLoading ? (
+              <PageLoading text={t('loading')} />
+            ) : isEmpty ? (
               search ? (
                 <EmptyState
                   icon="bi-funnel"

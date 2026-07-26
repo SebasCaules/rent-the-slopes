@@ -423,6 +423,20 @@ describe('ProductDetailPage', () => {
     await screen.findByText('Agregado a favoritos');
   });
 
+  it('shows a section-scoped error for a failed reviews fetch, without failing the whole page (DS-02)', async () => {
+    mockProduct();
+    mockAvailability();
+    mockFavorites([]);
+    server.use(http.get('*/api/reviews', () => HttpResponse.json({ message: 'boom' }, { status: 500 })));
+
+    renderPage();
+
+    await screen.findByText(PRODUCT_TITLE);
+    expect(screen.queryByTestId('error-page')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('No pudimos cargar las reseñas.');
+    expect(screen.queryByText('Sin reseñas todavía')).not.toBeInTheDocument();
+  });
+
   it('admin (non-owner) sees the admin actions menu and can pause the product after confirming', async () => {
     mockProduct();
     mockAvailability();

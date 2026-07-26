@@ -2,8 +2,12 @@
 // por spot con su propio par de `TimeWheel` (from<to, `min`/`max` cruzados,
 // mismo patrón que `publish/edit`). Alta ("add") es la tarjeta inline de
 // `ProfilePage`, no este modal — este solo edita un spot existente.
+// Shell delegado a `Modal` (DS-03/DS-04/DS-05) — variant="header", mismo patrón que
+// `ProfilePhotoModal`/`ProfilePasswordModal`. El legacy no tenía `aria-labelledby` en este modal
+// (`profile/index.jsp:392`); con `Modal` lo gana gratis vía `title` — arreglo aceptado por DS-17.
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Modal } from './Modal';
 import { TimeWheel } from './TimeWheel';
 import type { PickupSpot, PickupSpotBody } from '../api/queries/pickupSpots';
 import { toApiTime, toWheelTime } from '../api/queries/pickupSpots';
@@ -40,7 +44,7 @@ export function PickupSpotEditModal({
     }
   }, [open, spot]);
 
-  if (!open || !spot) {
+  if (!spot) {
     return null;
   }
 
@@ -67,74 +71,68 @@ export function PickupSpotEditModal({
   }
 
   return (
-    <>
-      <div className="modal fade profile-modal show d-block" tabIndex={-1} role="dialog" aria-modal="true">
-        <div className="modal-dialog modal-dialog-centered">
-          <div className="modal-content border-0 shadow-lg rounded-4">
-            <div className="modal-header border-0 pb-0">
-              <h5 className="modal-title">{t('pickupSpots.editTitle')}</h5>
-              <button
-                type="button"
-                className="btn-close"
-                aria-label={t('modal.close')}
-                onClick={onClose}
-              />
-            </div>
-            <div className="modal-body">
-              <div className="publish-field">
-                <label className="form-label publish-field__label" htmlFor="pickup-spot-edit-desc">
-                  {t('pickupSpots.descriptionLabel')}
-                </label>
-                <input
-                  type="text"
-                  id="pickup-spot-edit-desc"
-                  maxLength={200}
-                  value={description}
-                  placeholder={t('pickupSpots.descPlaceholder')}
-                  className="form-control publish-field__control"
-                  onChange={(e) => handleDescriptionChange(e.target.value)}
-                />
-                {descError && <p className="publish-field__error">{t('pickupSpots.descRequired')}</p>}
-              </div>
+    <Modal
+      open={open}
+      onClose={onClose}
+      variant="header"
+      className="profile-modal"
+      contentClassName="border-0 shadow-lg rounded-4"
+      headerClassName="border-0 pb-0"
+      footerClassName="border-0"
+      title={t('pickupSpots.editTitle')}
+      closeLabel={t('modal.close')}
+      footer={
+        <>
+          <button
+            type="button"
+            className="btn btn-custom btn-secondary-custom btn-md-custom"
+            onClick={onClose}
+          >
+            {t('modal.cancel')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-custom btn-primary-custom btn-md-custom"
+            disabled={saving}
+            onClick={() => void handleSubmit()}
+          >
+            {t('modal.save')}
+          </button>
+        </>
+      }
+    >
+      <div className="publish-field">
+        <label className="form-label publish-field__label" htmlFor="pickup-spot-edit-desc">
+          {t('pickupSpots.descriptionLabel')}
+        </label>
+        <input
+          type="text"
+          id="pickup-spot-edit-desc"
+          maxLength={200}
+          value={description}
+          placeholder={t('pickupSpots.descPlaceholder')}
+          className="form-control publish-field__control"
+          onChange={(e) => handleDescriptionChange(e.target.value)}
+        />
+        {descError && <p className="publish-field__error">{t('pickupSpots.descRequired')}</p>}
+      </div>
 
-              <div className="profile-time-range mt-3">
-                <div className="profile-time-range__group">
-                  <span className="profile-time-range__caption">{t('pickupSpots.fromLabel')}</span>
-                  <TimeWheel value={from} onChange={setFrom} max={to || undefined} />
-                </div>
-                <div className="profile-time-range__divider" aria-hidden="true">
-                  <span className="profile-time-range__caption">&nbsp;</span>
-                  <span className="profile-time-range__arrow">→</span>
-                </div>
-                <div className="profile-time-range__group">
-                  <span className="profile-time-range__caption">{t('pickupSpots.toLabel')}</span>
-                  <TimeWheel value={to} onChange={setTo} min={from || undefined} />
-                </div>
-              </div>
-
-              {serverError && <p className="profile-field__error mt-2">{serverError}</p>}
-            </div>
-            <div className="modal-footer border-0">
-              <button
-                type="button"
-                className="btn btn-custom btn-secondary-custom btn-md-custom"
-                onClick={onClose}
-              >
-                {t('modal.cancel')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-custom btn-primary-custom btn-md-custom"
-                disabled={saving}
-                onClick={() => void handleSubmit()}
-              >
-                {t('modal.save')}
-              </button>
-            </div>
-          </div>
+      <div className="profile-time-range mt-3">
+        <div className="profile-time-range__group">
+          <span className="profile-time-range__caption">{t('pickupSpots.fromLabel')}</span>
+          <TimeWheel value={from} onChange={setFrom} max={to || undefined} />
+        </div>
+        <div className="profile-time-range__divider" aria-hidden="true">
+          <span className="profile-time-range__caption">&nbsp;</span>
+          <span className="profile-time-range__arrow">→</span>
+        </div>
+        <div className="profile-time-range__group">
+          <span className="profile-time-range__caption">{t('pickupSpots.toLabel')}</span>
+          <TimeWheel value={to} onChange={setTo} min={from || undefined} />
         </div>
       </div>
-      <div className="modal-backdrop fade show" />
-    </>
+
+      {serverError && <p className="profile-field__error mt-2">{serverError}</p>}
+    </Modal>
   );
 }

@@ -35,6 +35,8 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { H1 } from '../../components/H1';
 import { P } from '../../components/P';
+import { ErrorPage } from '../../components/ErrorPage';
+import { PageLoading } from '../../components/PageLoading';
 import { ProductImagesSection } from '../../components/ProductImagesSection';
 import { ProductBasicFields } from '../../components/ProductBasicFields';
 import { ProductPricingFields } from '../../components/ProductPricingFields';
@@ -50,6 +52,7 @@ import { generalError, getCurrentUserId, parseApiErrors, useSelfUser } from '../
 import { toApiTime, usePickupSpots } from '../../api/queries/pickupSpots';
 import { useCreateProduct, useLocations } from '../../api/queries/publish';
 import type { CreateProductPayload } from '../../api/queries/publish';
+import { errorPageProps } from '../../api/client';
 import {
   CATEGORIES,
   CONDITIONS,
@@ -92,7 +95,7 @@ export function PublishPage() {
   const navigate = useNavigate();
 
   const userId = getCurrentUserId();
-  const { data: self, isLoading: selfLoading, isError: selfError } = useSelfUser(userId);
+  const { data: self, isLoading: selfLoading, isError: selfError, error: selfErrorObj } = useSelfUser(userId);
   const { data: pickupSpots = [] } = usePickupSpots(userId);
   const { data: locations = [] } = useLocations();
   const createProduct = useCreateProduct();
@@ -446,13 +449,12 @@ export function PublishPage() {
   }
 
   if (selfLoading) {
-    return (
-      <section className="section-secondary">
-        <div className="container">
-          <p>{t('loading')}</p>
-        </div>
-      </section>
-    );
+    return <PageLoading text={t('loading')} />;
+  }
+
+  const selfErrPageProps = errorPageProps(selfErrorObj);
+  if (selfErrPageProps) {
+    return <ErrorPage {...selfErrPageProps} />;
   }
 
   if (selfError || !self) {
@@ -531,7 +533,7 @@ export function PublishPage() {
               size={{ value: size, onChange: setSize, options: sizeOptions, error: errors.size }}
               gender={{ value: gender, onChange: setGender, options: genderOptions, error: errors.gender }}
               condition={{ value: condition, onChange: setCondition, options: conditionOptions, error: errors.condition }}
-              locationRequestHref="/locations/request"
+              locationRequestTo="/locations/request"
               messages={{
                 sectionTitle: t('sections.details'),
                 labelTitle: t('fields.title'),
@@ -581,7 +583,7 @@ export function PublishPage() {
               onAcceptsBankTransferChange={handleAcceptsBankTransferChange}
               acceptsCashError={errors.acceptsCash}
               acceptsBankTransferError={errors.acceptsBankTransfer}
-              profileHref="/profile"
+              profileTo="/profile"
               messages={{
                 paymentSection: t('payment.section'),
                 paymentIntro: t('payment.intro'),
@@ -609,7 +611,7 @@ export function PublishPage() {
               onAddNewSpot={handleAddNewSpot}
               onRemoveNewSpot={handleRemoveNewSpot}
               newSpotsError={errors.newSpots}
-              profileHref="/profile"
+              profileTo="/profile"
               messages={{
                 pickupSpotsSection: t('pickupSpots.section'),
                 pickupSpotsIntro: t('pickupSpots.intro'),

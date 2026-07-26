@@ -5,6 +5,7 @@
 // `TimeWheel`×2 (desde/hasta). El markup del `<template>`/__INDEX__ cloning de la JSP
 // se reemplaza por el array `newSpots` controlado por el padre (igual patrón que
 // `SpecialPricesEditor`).
+import { Link } from 'react-router-dom';
 import { Button } from './Button';
 import { FormSection } from './FormSection';
 import { TimeWheel } from './TimeWheel';
@@ -77,7 +78,13 @@ export interface PickupSpotsFieldsProps {
   onRemoveNewSpot?: (index: number) => void;
   /** Error bound to `newSpots` (`@ValidNewPickupSpotEntries`/`@UniquePickupSpotEntries`). */
   newSpotsError?: string;
-  /** Destination of the empty state's "Gestionar mi catálogo" link (tag: /profile). */
+  /**
+   * Internal app route for the empty state's "Gestionar mi catálogo" link (tag:
+   * /profile). When set, renders a React Router `<Link>` — takes precedence over
+   * `profileHref` when both are set.
+   */
+  profileTo?: string;
+  /** External (or legacy) URL for the "Gestionar mi catálogo" link. When set (and `profileTo` is not), renders a plain `<a>`. */
   profileHref?: string;
   /** Per-string overrides of the Spanish i18n defaults. */
   messages?: Partial<PickupSpotsFieldsMessages>;
@@ -97,6 +104,7 @@ export function PickupSpotsFields({
   onAddNewSpot,
   onRemoveNewSpot,
   newSpotsError,
+  profileTo,
   profileHref,
   messages,
 }: PickupSpotsFieldsProps) {
@@ -117,7 +125,12 @@ export function PickupSpotsFields({
             <div className="pickup-spots__empty">
               <i className="bi bi-geo-alt" aria-hidden="true" />
               <span>
-                {m.pickupSpotsEmpty} <a href={profileHref ?? '#'}>{m.pickupSpotsCatalogLink}</a>
+                {m.pickupSpotsEmpty}{' '}
+                {profileTo ? (
+                  <Link to={profileTo}>{m.pickupSpotsCatalogLink}</Link>
+                ) : (
+                  <a href={profileHref ?? '#'}>{m.pickupSpotsCatalogLink}</a>
+                )}
               </span>
             </div>
           ) : (

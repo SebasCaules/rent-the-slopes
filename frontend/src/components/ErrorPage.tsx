@@ -20,8 +20,12 @@
 // como side effect por `src/i18n/index.ts` (importado desde `main.tsx`). Las
 // keys son `error.<code>.heading`, `error.<code>.desc` y `error.backHome`
 // (o `error.<code>.<variant>.heading`/`.desc` cuando hay `variant`, ver abajo).
-import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { cx } from '../lib/cx';
+import { H1 } from './H1';
+import { H2 } from './H2';
+import { P } from './P';
+import { Button } from './Button';
 
 export type ErrorPageCode = 400 | 403 | 404 | 409 | 413 | 500;
 
@@ -41,14 +45,19 @@ export interface ErrorPageProps {
   ctaKey?: string;
 }
 
+// Bootstrap Icon class per code — taken verbatim from each `error/*.jsp` (`<i class="bi bi-...">`).
 const DEFAULT_ICONS: Record<ErrorPageCode, string> = {
-  400: '⚠️',
-  403: '🔒',
-  404: '🧭',
-  409: '⚠️',
-  413: '📦',
-  500: '🛠️',
+  400: 'bi-exclamation-triangle',
+  403: 'bi-lock',
+  404: 'bi-compass',
+  409: 'bi-exclamation-triangle',
+  413: 'bi-file-earmark-x',
+  500: 'bi-snow',
 };
+
+// Codes whose JSP applies `error-page-icon--danger` + `text-danger` on the H1 (413, 500);
+// every other code uses the neutral `text-primary` treatment.
+const DANGER_CODES: ReadonlySet<ErrorPageCode> = new Set([413, 500]);
 
 export function ErrorPage({ code, variant, icon, headingKey, descKey, ctaKey }: ErrorPageProps) {
   const { t } = useTranslation('errors');
@@ -57,13 +66,25 @@ export function ErrorPage({ code, variant, icon, headingKey, descKey, ctaKey }: 
   const resolvedHeadingKey = headingKey ?? `${keyPrefix}.heading`;
   const resolvedDescKey = descKey ?? `${keyPrefix}.desc`;
   const resolvedCtaKey = ctaKey ?? 'error.backHome';
+  const isDanger = DANGER_CODES.has(code);
 
   return (
-    <div data-testid="error-page" data-code={code} data-variant={variant}>
-      <span aria-hidden="true">{resolvedIcon}</span>
-      <h1>{t(resolvedHeadingKey)}</h1>
-      <p>{t(resolvedDescKey)}</p>
-      <Link to="/">{t(resolvedCtaKey)}</Link>
+    <div
+      data-testid="error-page"
+      data-code={code}
+      data-variant={variant}
+      className="container d-flex flex-column align-items-center justify-content-center error-page-shell"
+    >
+      <div className={cx('error-page-icon', isDanger && 'error-page-icon--danger')}>
+        <i className={cx('bi', resolvedIcon)} aria-hidden="true" />
+      </div>
+      <H1
+        text={String(code)}
+        className={cx('mb-2', isDanger ? 'text-danger' : 'text-primary', 'display-1 fw-bold')}
+      />
+      <H2 text={t(resolvedHeadingKey)} className="mb-3 fw-bold" />
+      <P text={t(resolvedDescKey)} className="mb-4 text-muted fs-5" />
+      <Button text={t(resolvedCtaKey)} variant="primary" size="lg" to="/" />
     </div>
   );
 }

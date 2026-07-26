@@ -14,20 +14,40 @@ import { AuthNavbar } from '../../components/AuthNavbar';
 import { H2 } from '../../components/H2';
 import { P } from '../../components/P';
 import { Button } from '../../components/Button';
+import { ToastProvider, useToast } from '../../components/ToastProvider';
 import { useDocumentTitle } from '../useDocumentTitle';
 import { useRequestVerificationEmail } from '../../api/queries/verifyEmail';
 
+// `/verify-email/sent` is registered OUTSIDE `<Layout />` (App.tsx — auth routes render their
+// own `AuthNavbar`, no app chrome), so the app-root `<ToastProvider>` mounted inside `Layout`
+// is NOT an ancestor here. `useToast()` throws when rendered outside a `<ToastProvider>`
+// (ToastProvider.tsx) — mount a local instance so the resend-success toast (DS-15) doesn't
+// crash this route. Keep the outer export toast-free and free of the mutation so the local
+// provider only wraps what actually needs it.
 export function VerifyEmailSentPage() {
+  return (
+    <ToastProvider>
+      <VerifyEmailSentPageContent />
+    </ToastProvider>
+  );
+}
+
+function VerifyEmailSentPageContent() {
   useDocumentTitle('verifyEmailSent.title');
 
   const { t } = useTranslation('verifyEmail');
+  const { show: showToast } = useToast();
   const [searchParams] = useSearchParams();
   const email = searchParams.get('email') ?? '';
 
-  const { mutate, isPending, isSuccess } = useRequestVerificationEmail();
+  const { mutate, isPending } = useRequestVerificationEmail();
 
   function handleResend(): void {
-    mutate(email);
+    mutate(email, {
+      onSuccess: () => {
+        showToast(t('sent.resendSent'), 'success');
+      },
+    });
   }
 
   return (
@@ -43,12 +63,6 @@ export function VerifyEmailSentPage() {
               <H2 text={t('sent.title')} className="mb-2" />
               <P text={t('sent.desc', { email })} className="auth-info-text" />
             </div>
-
-            {isSuccess && (
-              <div role="status" className="text-center mb-3">
-                <P text={t('sent.resendSent')} className="auth-info-text" />
-              </div>
-            )}
 
             <Button
               text={isPending ? t('sent.resending') : t('sent.resend')}

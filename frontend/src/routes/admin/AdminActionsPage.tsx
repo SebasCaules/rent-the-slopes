@@ -23,8 +23,11 @@ import { DateRangePicker } from '../../components/DateRangePicker';
 import type { DateRangeValue } from '../../components/DateRangePicker';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
+import { ErrorPage } from '../../components/ErrorPage';
+import { PageLoading } from '../../components/PageLoading';
 import { Pagination } from '../../components/Pagination';
 import { cx } from '../../lib/cx';
+import { errorPageProps } from '../../api/client';
 import { useDeferredFilters } from '../../hooks/useDeferredFilters';
 import {
   ADMIN_ACTION_TYPES,
@@ -133,13 +136,17 @@ export function AdminActionsPage() {
 
   const filters = useDeferredFilters(FILTER_KEYS);
 
-  const { data, isLoading } = useAdminActionsList({
+  const { data, isLoading, isError, error } = useAdminActionsList({
     actionType: filters.applied.actionType,
     actor: filters.applied.actor,
     from: filters.applied.from,
     to: filters.applied.to,
     page,
   });
+
+  if (isError) {
+    return <ErrorPage {...(errorPageProps(error) ?? { code: 500 })} />;
+  }
 
   function handleNavigatePage(url: string): void {
     const target = new URL(url, window.location.origin);
@@ -365,7 +372,9 @@ export function AdminActionsPage() {
             </span>
           </header>
           <div className="admin-panel__body">
-            {isEmpty ? (
+            {isLoading ? (
+              <PageLoading text={t('loading')} />
+            ) : isEmpty ? (
               activeFilterCount > 0 ? (
                 <EmptyState
                   icon="bi-funnel"

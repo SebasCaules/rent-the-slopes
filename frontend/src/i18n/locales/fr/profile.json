@@ -3,6 +3,18 @@
   "subtitle": "Gérez vos données personnelles, votre disponibilité et votre photo de profil.",
   "loading": "Chargement de votre profil…",
   "loadError": "Impossible de charger votre profil.",
+  "flash": {
+    "photoUpdated": "Photo de profil mise à jour.",
+    "passwordUpdated": "Mot de passe mis à jour.",
+    "nameUpdated": "Prénom mis à jour.",
+    "surnameUpdated": "Nom mis à jour.",
+    "pickupSpotAdded": "Point de retrait ajouté.",
+    "pickupSpotUpdated": "Point de retrait mis à jour.",
+    "pickupSpotRemoved": "Point de retrait supprimé.",
+    "pickupSpotInUse": "Suppression impossible : c'est le seul point de retrait de l'une de vos annonces. Réaffectez-la d'abord.",
+    "pickupSpotEditError": "Impossible d'enregistrer le point de retrait. Vérifiez les champs.",
+    "cbuUpdated": "CBU mis à jour."
+  },
   "identity": {
     "fullName": "{{name}} {{surname}}"
   },

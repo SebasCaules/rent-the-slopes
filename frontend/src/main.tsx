@@ -18,9 +18,20 @@ import { queryClient } from './api/queryClient.ts'
  * `localStorage['rts-mock'] === '1'`, levanta el service worker de MSW con los
  * mismos handlers/fixtures de los tests. El import es dinámico: ni MSW ni las
  * fixtures entran al bundle de producción.
+ *
+ * El flag se puede prender/apagar desde la URL (`?mock=1` / `?mock=0`, lo que
+ * usa `./run.sh demo`) además de por localStorage; el valor de la query se
+ * persiste para que sobreviva a la navegación del router.
  */
 async function enableMocking(): Promise<void> {
-  if (!import.meta.env.DEV || localStorage.getItem('rts-mock') !== '1') {
+  if (!import.meta.env.DEV) {
+    return
+  }
+  const requested = new URLSearchParams(window.location.search).get('mock')
+  if (requested === '1' || requested === '0') {
+    localStorage.setItem('rts-mock', requested)
+  }
+  if (localStorage.getItem('rts-mock') !== '1') {
     return
   }
   const { worker } = await import('./test/msw/browser')

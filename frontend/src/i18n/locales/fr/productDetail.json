@@ -137,6 +137,7 @@
   },
   "reviews": {
     "sectionTitle": "Avis",
+    "loadError": "Nous n'avons pas pu charger les avis.",
     "empty": {
       "title": "Pas encore d'avis",
       "desc": "Ce produit n'a pas encore d'avis."

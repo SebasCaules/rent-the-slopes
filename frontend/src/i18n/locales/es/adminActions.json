@@ -1,6 +1,7 @@
 {
   "title": "Historial de acciones administrativas",
   "subtitle": "Cada acción de un admin queda registrada con fecha, admin responsable y motivo.",
+  "loading": "Cargando…",
   "column": {
     "date": "Fecha",
     "admin": "Admin",

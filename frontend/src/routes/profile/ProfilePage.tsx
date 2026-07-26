@@ -22,14 +22,18 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../auth/AuthContext';
+import { errorPageProps } from '../../api/client';
 import { FormSection } from '../../components/FormSection';
 import { H1 } from '../../components/H1';
 import { P } from '../../components/P';
 import { ConfirmModal } from '../../components/ConfirmModal';
+import { ErrorPage } from '../../components/ErrorPage';
+import { PageLoading } from '../../components/PageLoading';
 import { TimeWheel } from '../../components/TimeWheel';
 import { ProfilePhotoModal } from '../../components/ProfilePhotoModal';
 import { ProfilePasswordModal } from '../../components/ProfilePasswordModal';
 import { PickupSpotEditModal } from '../../components/PickupSpotEditModal';
+import { useToast } from '../../components/ToastProvider';
 import {
   fieldError,
   generalError,
@@ -59,9 +63,10 @@ export function ProfilePage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const publishIntent = searchParams.get('intent') === 'publish';
+  const { show: showToast } = useToast();
 
   const userId = getCurrentUserId();
-  const { data: self, isLoading, isError } = useSelfUser(userId);
+  const { data: self, isLoading, isError, error } = useSelfUser(userId);
   const { data: pickupSpots = [] } = usePickupSpots(userId);
 
   const patchSelf = usePatchSelfUser(userId);
@@ -98,6 +103,7 @@ export function ProfilePage() {
     try {
       await patchSelf.mutateAsync({ name: nameDraft });
       setEditingName(false);
+      showToast(t('flash.nameUpdated'), 'success');
     } catch (err) {
       const errors = parseApiErrors(err);
       setNameError(fieldError(errors, 'name') ?? generalError(errors));
@@ -119,6 +125,7 @@ export function ProfilePage() {
     try {
       await patchSelf.mutateAsync({ surname: surnameDraft });
       setEditingSurname(false);
+      showToast(t('flash.surnameUpdated'), 'success');
     } catch (err) {
       const errors = parseApiErrors(err);
       setSurnameError(fieldError(errors, 'surname') ?? generalError(errors));
@@ -150,6 +157,7 @@ export function ProfilePage() {
     try {
       await patchSelf.mutateAsync({ cbu: cbuDraft });
       setEditingCbu(false);
+      showToast(t('flash.cbuUpdated'), 'success');
     } catch (err) {
       const errors = parseApiErrors(err);
       setCbuError(fieldError(errors, 'cbu') ?? generalError(errors) ?? t('cbu.removeBlocked'));
@@ -166,6 +174,7 @@ export function ProfilePage() {
       const imageId = await postImage.mutateAsync(file);
       await patchSelf.mutateAsync({ profilePictureImageId: imageId });
       setPhotoModalOpen(false);
+      showToast(t('flash.photoUpdated'), 'success');
     } catch (err) {
       const errors = parseApiErrors(err);
       setPhotoError(generalError(errors) ?? fieldError(errors, 'picture') ?? null);
@@ -184,6 +193,7 @@ export function ProfilePage() {
     setPasswordErrors({});
     try {
       await patchSelf.mutateAsync({ currentPassword, newPassword });
+      showToast(t('flash.passwordUpdated'), 'success');
       return true;
     } catch (err) {
       const errors = parseApiErrors(err);
@@ -228,6 +238,7 @@ export function ProfilePage() {
         availabilityTo: toApiTime(addTo),
       });
       closeAddCard();
+      showToast(t('flash.pickupSpotAdded'), 'success');
     } catch (err) {
       const errors = parseApiErrors(err);
       const msg = fieldError(errors, 'description') ?? generalError(errors);
@@ -244,10 +255,12 @@ export function ProfilePage() {
     setEditSpotError(null);
     try {
       await updateSpot.mutateAsync({ spotId: editingSpot.id, body });
+      showToast(t('flash.pickupSpotUpdated'), 'success');
       return true;
     } catch (err) {
       const errors = parseApiErrors(err);
       setEditSpotError(fieldError(errors, 'description') ?? generalError(errors) ?? t('pickupSpots.saveError'));
+      showToast(t('flash.pickupSpotEditError'), 'error');
       return false;
     }
   }
@@ -262,11 +275,13 @@ export function ProfilePage() {
     try {
       await deleteSpot.mutateAsync(deletingSpot.id);
       setDeletingSpot(null);
+      showToast(t('flash.pickupSpotRemoved'), 'success');
     } catch (err) {
       const errors = parseApiErrors(err);
       // The mutation's onSuccess (which invalidates the list) never ran — the
       // spot stays exactly where it was, only the inline error changes.
       setDeleteError(generalError(errors) ?? fieldError(errors, 'id') ?? t('pickupSpots.inUse'));
+      showToast(t('flash.pickupSpotInUse'), 'error');
     }
   }
 
@@ -304,13 +319,12 @@ export function ProfilePage() {
   }, [publishIntent, self]);
 
   if (isLoading) {
-    return (
-      <section className="section-secondary">
-        <div className="container">
-          <p>{t('loading')}</p>
-        </div>
-      </section>
-    );
+    return <PageLoading text={t('loading')} />;
+  }
+
+  const errPageProps = errorPageProps(error);
+  if (errPageProps) {
+    return <ErrorPage {...errPageProps} />;
   }
 
   if (isError || !self) {
@@ -763,6 +777,7 @@ export function ProfilePage() {
         cancelText={t('modal.cancel')}
         iconClass="bi bi-trash"
         iconTone="danger"
+        confirmVariant="danger"
       />
 
       <ConfirmModal
@@ -775,6 +790,7 @@ export function ProfilePage() {
         cancelText={t('dangerZone.modalCancel')}
         iconClass="bi bi-person-x-fill"
         iconTone="danger"
+        confirmVariant="danger"
       />
     </>
   );

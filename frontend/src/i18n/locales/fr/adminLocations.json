@@ -1,6 +1,7 @@
 {
   "title": "Gestion des emplacements",
   "subtitle": "Examinez les demandes de nouveaux emplacements et approuvez ou rejetez chacune d'elles.",
+  "loading": "Chargement…",
   "count": {
     "aria": "Nombre d'emplacements"
   },

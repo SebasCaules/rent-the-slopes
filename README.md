@@ -5,6 +5,8 @@
 <details>
 	<summary>Contenidos</summary>
 	<ol>
+		<li><a href="#estado-del-proyecto">Estado del proyecto</a></li>
+		<li><a href="#cómo-correrlo">Cómo correrlo</a></li>
 		<li><a href="#funcionalidades-implementadas">Funcionalidades implementadas</a></li>
 		<li><a href="#tecnologías">Tecnologías</a></li>
 		<li><a href="#usuarios-de-testing">Usuarios de Testing</a></li>
@@ -12,6 +14,49 @@
 		<li><a href="#integrantes">Integrantes</a></li>
 	</ol>
 </details>
+
+## Estado del proyecto
+
+El proyecto está **migrando de Spring MVC + JSP a una API REST + SPA React**. Durante la migración
+conviven dos superficies sobre el mismo dominio:
+
+| Rama | Superficie | Rol |
+|---|---|---|
+| `main` | API REST (Jersey) + SPA React | **Entrega final** — todo el trabajo nuevo va acá |
+| `legacy-jsp` | Spring MVC + JSP/JSTL | Congelada: la app entregada en TP1/TP2, solo hotfixes de demo |
+
+- **SPA React:** completa (36 pantallas, 996 tests verdes), corriendo mock-first contra MSW.
+- **API REST:** en arranque — el rollout va por el runbook de `0_Plans/rest-migration/final/`.
+- Las capas de dominio (`models`, `persistence`, `services` y sus contratos) son **comunes a las dos
+  superficies** y la migración no las modifica.
+
+Para saber si un archivo cualquiera pertenece al legacy o a la entrega final, el mapa completo del
+repo está en **[`MIGRATION.md`](MIGRATION.md)**. El estado vivo del pipeline paso por paso está en
+[`0_Plans/rest-migration/PLAN_MAESTRO.md`](0_Plans/rest-migration/PLAN_MAESTRO.md).
+
+<p align="right">(<a href="#rent-the-slopes---paw-2026a">Volver</a>)</p>
+
+## Cómo correrlo
+
+Todo pasa por [`run.sh`](run.sh):
+
+```bash
+./run.sh doctor    # verifica java 21+, node 22.12+, maven y la config local
+./run.sh install   # mvn install -DskipTests + npm ci en frontend/
+./run.sh demo      # SPA con la API mockeada — no necesita backend ni PostgreSQL
+./run.sh dev       # SPA contra la API real (con ./run.sh api en otra terminal)
+./run.sh api       # WAR completo (API + SPA) en Jetty :8080
+./run.sh build     # mvn clean package — WAR con la SPA integrada
+./run.sh test      # tests de backend + frontend
+./run.sh check     # gate completo antes de commitear
+./run.sh help      # todos los comandos
+```
+
+Requisitos: Java 21+, Maven 3.9+, Node 22.12+, PostgreSQL (solo para `api` / `build`). La
+configuración local de BD y SMTP va en `webapp/src/main/resources/application.properties`, que no
+está versionado — ver [`docs/setup.md`](docs/setup.md).
+
+<p align="right">(<a href="#rent-the-slopes---paw-2026a">Volver</a>)</p>
 
 ## Funcionalidades implementadas
 
@@ -96,15 +141,26 @@
 
 ## Tecnologías
 
-- Java 21
-- Spring MVC 5.3.33
-- Hibernate
-- Bean Validation 2.0
-- PostgreSQL
-- HSQLDB para tests
-- JSP y JSTL
-- Maven
-- Jetty
+**Dominio y persistencia** (común a las dos superficies)
+
+- Java 21 · Maven multi-módulo (7 módulos)
+- Spring 5.3.33 (context, JDBC, ORM, Security)
+- Hibernate 5.6 / JPA · Flyway
+- PostgreSQL (producción) · HSQLDB en memoria (tests)
+- Bean Validation 2.0 + Hibernate Validator
+- JUnit 5 + Mockito · SLF4J + Logback
+- Jetty (desarrollo) · WAR desplegable
+
+**Entrega final**
+
+- Jersey / JAX-RS para la API REST · JWT stateless
+- React 19 + TypeScript + Vite 8
+- TanStack Query · React Router · react-i18next (es/en/fr)
+- Vitest + Testing Library + MSW
+
+**Legacy** (rama `legacy-jsp`)
+
+- Spring MVC + JSP/JSTL, custom tags y render server-side
 
 <p align="right">(<a href="#rent-the-slopes---paw-2026a">Volver</a>)</p>
 

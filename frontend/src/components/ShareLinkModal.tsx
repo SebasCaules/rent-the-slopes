@@ -15,8 +15,32 @@
 // Copy: reemplaza el `navigator.clipboard` directo del port (sin fallback, se rompería en el
 // deploy HTTP de la cátedra) por `copyToClipboard` de `lib/clipboard.ts` — HTTP-safe, mismo
 // patrón que `window.pawCopyToClipboard` del JSP real (`docs/views-and-jsp.md`).
-import { useEffect, useId, useRef, useState } from 'react';
+//
+// Migrado al shell compartido `Modal` (`variant="feedback"`, DS-04/DS-05,
+// `0_Plans/audits/design-system/TODO_design-system.md`) — gana Escape + click-afuera (este modal
+// no tenía ninguno de los dos) y el scroll-lock/focus-trap. Tres deltas de paridad visual quedan
+// documentados (no cubiertos por el contrato de `Modal`, reportados en el handoff de esta tarea
+// en vez de forzados):
+// 1. El badge de ícono pasa de 56px (`.share-modal__icon`, override de especificidad en
+//    `modals.css:190`) al tamaño default de `feedback-modal__icon` (72px) — `ModalIcon` no expone
+//    una clase extra para el wrapper del ícono.
+// 2. El subtítulo, que en el shell viejo vivía pegado al título dentro del mismo bloque
+//    `pt-4 pb-0` (separación mínima, `mb-1`/`mb-0`), ahora es el primer `children` dentro del
+//    bloque de body de `Modal` (`pt-3 pb-2`) — la separación título↔subtítulo crece levemente.
+// 3. El padding inferior del bloque de contenido pasa de `pb-4` (1.5rem) a `pb-2` (0.5rem) de
+//    `Modal` más `pb-3` (1rem) agregado acá vía `bodyClassName` — la suma da el mismo 1.5rem
+//    total, así que no hay delta visual real en este punto.
+//
+// Fix post-migración: el bloque de contenido del port viejo (`px-4 pt-3 pb-4`, sin `text-center`)
+// no centraba su texto; el body wrapper de `Modal` (variant `feedback`) sí trae `text-center`
+// ambiente. El label/fila social ya fijaban su propia alineación (`share-modal__social-label`
+// con `text-align: center` explícito, `share-modal__social-row` como flex), pero
+// `share-modal__url-input` no tenía `text-align` propio y heredaba el centrado ambiente,
+// centrando el valor del link en vez de dejarlo a la izquierda. Fijado con
+// `text-align: left` en `share-modal__url-input` (`modals.css`), sin tocar el markup.
+import { useEffect, useRef, useState } from 'react';
 import { copyToClipboard } from '../lib/clipboard';
+import { Modal } from './Modal';
 
 const COPIED_FEEDBACK_MS = 1500;
 
@@ -59,7 +83,6 @@ export function ShareLinkModal({
   facebookAria = 'Compartir en Facebook',
   closeLabel = 'Cerrar',
 }: ShareLinkModalProps) {
-  const labelId = useId();
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
 
@@ -79,9 +102,7 @@ export function ShareLinkModal({
     };
   }, [open]);
 
-  if (!open) {
-    return null;
-  }
+  const handleClose = onClose ?? (() => {});
 
   const encoded = encodeURIComponent(shareUrl);
   const whatsappHref = `https://wa.me/?text=${encoded}`;
@@ -104,88 +125,61 @@ export function ShareLinkModal({
   };
 
   return (
-    <>
-      <div
-        className="modal fade show d-block"
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={labelId}
-      >
-        <div className="modal-dialog modal-dialog-centered">
-          <div className="modal-content border-0 shadow-lg rounded-4 position-relative">
-            <button
-              type="button"
-              className="btn-close position-absolute modal-close-corner"
-              aria-label={closeLabel}
-              onClick={onClose}
-            />
+    <Modal
+      open={open}
+      onClose={handleClose}
+      variant="feedback"
+      icon={{ className: 'bi bi-share-fill', tone: 'success' }}
+      title={title}
+      titleClassName="mb-1"
+      closeLabel={closeLabel}
+      bodyClassName="pb-3"
+    >
+      <p className="mb-3">{subtitle}</p>
 
-            <div className="px-4 pt-4 pb-0 text-center">
-              <div className="share-modal__icon feedback-modal__icon feedback-modal__icon--success mb-3">
-                <i className="bi bi-share-fill feedback-modal__icon-glyph" />
-              </div>
-              <h5 className="feedback-modal__title mb-1" id={labelId}>
-                {title}
-              </h5>
-              <p className="feedback-modal__body mb-0">{subtitle}</p>
-            </div>
-
-            <div className="px-4 pt-3 pb-4">
-              <div className="share-modal__url-group">
-                <input
-                  type="text"
-                  className="share-modal__url-input"
-                  value={shareUrl}
-                  readOnly
-                  aria-label={title}
-                />
-                <button
-                  type="button"
-                  className={
-                    copied
-                      ? 'btn btn-custom btn-sm-custom share-modal__copy-btn share-modal__copy-btn--copied'
-                      : 'btn btn-custom btn-sm-custom share-modal__copy-btn'
-                  }
-                  aria-label={copyLabel}
-                  onClick={handleCopy}
-                >
-                  <i
-                    className={copied ? 'bi bi-check2' : 'bi bi-copy'}
-                    style={copied ? { color: 'var(--color-success)' } : undefined}
-                    aria-hidden="true"
-                  />
-                </button>
-              </div>
-
-              <p className="share-modal__social-label">{shareViaLabel}</p>
-              <div className="share-modal__social-row">
-                <a
-                  href={whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="share-modal__social-pill share-modal__social-pill--whatsapp"
-                  aria-label={whatsappAria}
-                >
-                  <i className="bi bi-whatsapp" aria-hidden="true" />
-                  <span>WhatsApp</span>
-                </a>
-                <a
-                  href={facebookHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="share-modal__social-pill share-modal__social-pill--facebook"
-                  aria-label={facebookAria}
-                >
-                  <i className="bi bi-facebook" aria-hidden="true" />
-                  <span>Facebook</span>
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div className="share-modal__url-group">
+        <input type="text" className="share-modal__url-input" value={shareUrl} readOnly aria-label={title} />
+        <button
+          type="button"
+          className={
+            copied
+              ? 'btn btn-custom btn-sm-custom share-modal__copy-btn share-modal__copy-btn--copied'
+              : 'btn btn-custom btn-sm-custom share-modal__copy-btn'
+          }
+          aria-label={copyLabel}
+          onClick={handleCopy}
+        >
+          <i
+            className={copied ? 'bi bi-check2' : 'bi bi-copy'}
+            style={copied ? { color: 'var(--color-success)' } : undefined}
+            aria-hidden="true"
+          />
+        </button>
       </div>
-      <div className="modal-backdrop fade show" />
-    </>
+
+      <p className="share-modal__social-label">{shareViaLabel}</p>
+      <div className="share-modal__social-row">
+        <a
+          href={whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="share-modal__social-pill share-modal__social-pill--whatsapp"
+          aria-label={whatsappAria}
+        >
+          <i className="bi bi-whatsapp" aria-hidden="true" />
+          <span>WhatsApp</span>
+        </a>
+        <a
+          href={facebookHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="share-modal__social-pill share-modal__social-pill--facebook"
+          aria-label={facebookAria}
+        >
+          <i className="bi bi-facebook" aria-hidden="true" />
+          <span>Facebook</span>
+        </a>
+      </div>
+    </Modal>
   );
 }

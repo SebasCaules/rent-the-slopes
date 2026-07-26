@@ -19,10 +19,13 @@ import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '../../components/PageHeader';
 import { EmptyState } from '../../components/EmptyState';
+import { ErrorPage } from '../../components/ErrorPage';
+import { PageLoading } from '../../components/PageLoading';
 import { Pagination } from '../../components/Pagination';
 import { ProductCard } from '../../components/ProductCard';
 import type { ProductCardData } from '../../components/ProductCard';
 import { useToast } from '../../components/ToastProvider';
+import { errorPageProps } from '../../api/client';
 import { getCurrentUserId } from '../../api/queries/users';
 import { useCatalogLocations } from '../../api/queries/catalog';
 import type { CatalogLocationOption, CatalogProductDto } from '../../api/queries/catalog';
@@ -86,12 +89,21 @@ export function FavoritesPage() {
   const page = Math.max(1, Number.parseInt(searchParams.get('page') ?? '1', 10) || 1);
 
   const userId = getCurrentUserId();
-  const { data, isLoading } = useFavoritesPage(userId, page);
+  const { data, isLoading, isError, error } = useFavoritesPage(userId, page);
   const { data: locations = [] } = useCatalogLocations();
   const removeFavorite = useRemoveFavorite(userId);
 
   const entries = data?.content ?? [];
   const favoriteProducts = useFavoriteProducts(entries);
+
+  // Only the list query gates `<ErrorPage>` (DS-02). Per-entry product resolution failures
+  // (`favoriteProducts[i].isError`) are NOT aggregated here — a 404 there means "the favorited
+  // product was deleted", a legitimate state already surfaced via the `unresolved` banner below,
+  // not a page-level failure (see the file header comment and the dedicated done-test).
+  if (isError) {
+    return <ErrorPage {...(errorPageProps(error) ?? { code: 500 })} />;
+  }
+
   const resolved = favoriteProducts.filter(
     (fp): fp is FavoriteProductEntry & { product: CatalogProductDto } => fp.product != null,
   );
@@ -127,7 +139,9 @@ export function FavoritesPage() {
       <div className="container">
         <PageHeader title={t('title')} subtitle={t('subtitle')} countText={countText} />
 
-        {isEmpty ? (
+        {isLoading ? (
+          <PageLoading text={t('loading')} />
+        ) : isEmpty ? (
           <EmptyState
             icon="bi-heart"
             title={t('empty.title')}

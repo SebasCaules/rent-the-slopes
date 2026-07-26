@@ -63,8 +63,7 @@ describe('VerifyEmailSentPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: t('sent.resend') }));
 
-    const flash = await screen.findByRole('status');
-    expect(flash).toHaveTextContent(t('sent.resendSent'));
+    expect(await screen.findByText(t('sent.resendSent'))).toBeInTheDocument();
 
     expect(capturedContentType).toContain(TOKEN_REQUEST_MIME);
     expect(capturedBody).toEqual({ email: 'nobody@example.com' });

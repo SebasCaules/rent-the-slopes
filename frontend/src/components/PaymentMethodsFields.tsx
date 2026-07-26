@@ -5,6 +5,7 @@
 // transferencia requiere CBU cargado) se validan server-side
 // (`@ValidProductPaymentMethods`); este componente solo pinta los errores que llegan
 // por prop (patrón ErrorDto field `acceptsCash` / `acceptsBankTransfer`).
+import { Link } from 'react-router-dom';
 import { FormSection } from './FormSection';
 
 export interface PaymentMethodsFieldsMessages {
@@ -38,7 +39,13 @@ export interface PaymentMethodsFieldsProps {
   acceptsCashError?: string;
   /** Error bound to `acceptsBankTransfer` (ErrorDto field) — also carries "missing CBU". */
   acceptsBankTransferError?: string;
-  /** Destination of the CBU hint's "tu perfil" link (tag: /profile). */
+  /**
+   * Internal app route for the CBU hint's "tu perfil" link (tag: /profile). When set,
+   * renders a React Router `<Link>` — takes precedence over `profileHref` when both
+   * are set.
+   */
+  profileTo?: string;
+  /** External (or legacy) URL for the "tu perfil" link. When set (and `profileTo` is not), renders a plain `<a>`. */
   profileHref?: string;
   /** Per-string overrides of the Spanish i18n defaults. */
   messages?: Partial<PaymentMethodsFieldsMessages>;
@@ -55,6 +62,7 @@ export function PaymentMethodsFields({
   onAcceptsBankTransferChange,
   acceptsCashError,
   acceptsBankTransferError,
+  profileTo,
   profileHref,
   messages,
 }: PaymentMethodsFieldsProps) {
@@ -108,7 +116,12 @@ export function PaymentMethodsFields({
 
         <p className="publish-field__hint">
           <i className="bi bi-info-circle" aria-hidden="true" />
-          {m.paymentCbuHint} <a href={profileHref ?? '#'}>{m.paymentCbuLink}</a>
+          {m.paymentCbuHint}{' '}
+          {profileTo ? (
+            <Link to={profileTo}>{m.paymentCbuLink}</Link>
+          ) : (
+            <a href={profileHref ?? '#'}>{m.paymentCbuLink}</a>
+          )}
         </p>
       </div>
     </FormSection>

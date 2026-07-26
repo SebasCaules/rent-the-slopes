@@ -1,5 +1,6 @@
 {
   "title": "My rentals",
+  "loading": "Loading…",
   "subtitle": "Track the rentals you requested and filter them by stage.",
   "sidebar": {
     "title": "Rental status"

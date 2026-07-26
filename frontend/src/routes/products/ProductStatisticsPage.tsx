@@ -30,6 +30,7 @@ import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ErrorPage } from '../../components/ErrorPage';
 import { PageHeader } from '../../components/PageHeader';
+import { PageLoading } from '../../components/PageLoading';
 import { H2 } from '../../components/H2';
 import { StatCard } from '../../components/StatCard';
 import { RentStatusDoughnut } from '../../components/RentStatusDoughnut';
@@ -65,13 +66,7 @@ export function ProductStatisticsPage() {
   }
 
   if (isLoading) {
-    return (
-      <section className="section-secondary">
-        <div className="container">
-          <p>{t('loading')}</p>
-        </div>
-      </section>
-    );
+    return <PageLoading text={t('loading')} />;
   }
 
   if (isError) {

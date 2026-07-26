@@ -35,11 +35,11 @@ Es la foto del `CATALOG.md` del root justo antes del archivado, con los links ya
 | [`ui-ux/`](ui-ux/) | Dark mode, estandarización de headers, listados, inputs, modales |
 | [`sprint-6/`](sprint-6/) | Sprint 6 agrupado por feature (A–G) con el índice maestro |
 | [`demo-prep/`](demo-prep/) | Guion de demo + dossier técnico por feature para el Q&A |
-| [`rest-migration/plans/`](rest-migration/plans/00-index.md) | Diseño previo de la migración REST — **superseded** el 2026-07-02 por [`../rest-migration/final/`](../rest-migration/final/README.md) |
+| [`rest-migration/plans/`](rest-migration/plans/00-index.md) | Diseño previo de la migración REST — **superseded** el 2026-07-02 por [`../rest-migration/PLAN_MAESTRO.md`](../rest-migration/PLAN_MAESTRO.md) |
 
 ## Qué NO está acá (sigue vivo en el root)
 
-- [`../rest-migration/`](../rest-migration/final/README.md) — la migración final en curso (`final/`, `swagger-ui/`, operativa del repo)
+- [`../rest-migration/`](../rest-migration/PLAN_MAESTRO.md) — la migración final en curso (`final/`, `swagger-ui/`, operativa del repo)
 - [`../audits/`](../audits/README.md) — `ADJUDICACIONES.md` + `AUDIT_GUIDE.md`, y los dictámenes nuevos
 - [`../design-sync/`](../design-sync/plan_hallazgos-app-desde-design-sync.md) — el backlog vivo de fixes sugeridos (tabla `S-nn`)
 - [`../claude-harness/`](../claude-harness/README.md) — tooling y reglas operativas de sesión

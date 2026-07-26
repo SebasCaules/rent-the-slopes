@@ -2,6 +2,7 @@
   "title": "Product moderation",
   "subtitle": "Monitor product listings, update their status, and moderate marketplace content when needed.",
   "panelCountAria": "Results count",
+  "loading": "Loading…",
   "filters": {
     "panelTitle": "Filters",
     "panelSubtitle": "Narrow down products by status, category, or text.",

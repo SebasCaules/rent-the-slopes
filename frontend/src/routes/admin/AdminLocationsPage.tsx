@@ -20,9 +20,12 @@ import { cx } from '../../lib/cx';
 import { PageHeader } from '../../components/PageHeader';
 import { AdminTabs } from '../../components/AdminTabs';
 import { EmptyState } from '../../components/EmptyState';
+import { ErrorPage } from '../../components/ErrorPage';
+import { PageLoading } from '../../components/PageLoading';
 import { TextInput } from '../../components/TextInput';
 import { Button } from '../../components/Button';
 import { useToast } from '../../components/ToastProvider';
+import { errorPageProps } from '../../api/client';
 import {
   useActiveLocations,
   useApproveLocation,
@@ -52,8 +55,18 @@ export function AdminLocationsPage() {
   const { t: tCommon } = useTranslation('common');
   const { show: showToast } = useToast();
 
-  const { data: pendingData, isLoading: pendingLoading } = usePendingLocations();
-  const { data: activeData, isLoading: activeLoading } = useActiveLocations();
+  const {
+    data: pendingData,
+    isLoading: pendingLoading,
+    isError: isPendingError,
+    error: pendingError,
+  } = usePendingLocations();
+  const {
+    data: activeData,
+    isLoading: activeLoading,
+    isError: isActiveError,
+    error: activeError,
+  } = useActiveLocations();
   const approveLocation = useApproveLocation();
   const rejectLocation = useRejectLocation();
   const createLocation = useCreateLocation();
@@ -72,6 +85,10 @@ export function AdminLocationsPage() {
   const [countryRegion, setCountryRegion] = useState('');
   const [createSlug, setCreateSlug] = useState('');
   const [createFieldErrors, setCreateFieldErrors] = useState<CreateFieldErrors>({});
+
+  if (isPendingError || isActiveError) {
+    return <ErrorPage {...(errorPageProps(pendingError ?? activeError) ?? { code: 500 })} />;
+  }
 
   const cityValid = cityName.trim().length > 0 && cityName.length <= CITY_MAX_LENGTH;
   const regionValid = countryRegion.trim().length > 0 && countryRegion.length <= REGION_MAX_LENGTH;
@@ -213,7 +230,9 @@ export function AdminLocationsPage() {
             </span>
           </header>
           <div className="admin-panel__body">
-            {isPendingEmpty ? (
+            {pendingLoading ? (
+              <PageLoading text={t('loading')} />
+            ) : isPendingEmpty ? (
               <EmptyState icon="bi-check2-circle" title={t('pending.empty')} compact />
             ) : (
               <div className="admin-table-wrap">
@@ -334,7 +353,9 @@ export function AdminLocationsPage() {
             </span>
           </header>
           <div className="admin-panel__body">
-            {isActiveEmpty ? (
+            {activeLoading ? (
+              <PageLoading text={t('loading')} />
+            ) : isActiveEmpty ? (
               <EmptyState icon="bi-geo-alt" title={t('active.empty')} compact />
             ) : (
               <ul className="admin-locations-grid" role="list">

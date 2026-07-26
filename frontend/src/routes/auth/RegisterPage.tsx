@@ -35,6 +35,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { getResponseData, isHttpStatus } from '../../api/errors';
 import { useAuth } from '../../auth/AuthContext';
+import { AuthAlert } from '../../components/AuthAlert';
 import { AuthNavbar } from '../../components/AuthNavbar';
 import { Button } from '../../components/Button';
 import { H2 } from '../../components/H2';
@@ -240,12 +241,12 @@ export function RegisterPage() {
                 </div>
 
                 {submitError && (
-                  <div className="auth-alert auth-alert--danger mb-3" role="alert">
-                    <i className="bi bi-exclamation-triangle-fill auth-alert__icon" aria-hidden="true" />
-                    <div className="auth-alert__body">
-                      <span className="auth-alert__message">{submitError}</span>
-                    </div>
-                  </div>
+                  <AuthAlert
+                    variant="danger"
+                    iconClass="bi-exclamation-triangle-fill"
+                    message={submitError}
+                    className="mb-3"
+                  />
                 )}
 
                 <form onSubmit={handleSubmit} aria-label={t('title')} noValidate>

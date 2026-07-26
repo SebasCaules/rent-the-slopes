@@ -277,6 +277,27 @@
   transform: translateY(0) scale(1);
 }
 
+/* Anchor the menu to the RIGHT edge of the profile pill so it opens leftwards,
+   inwards from the viewport edge.
+
+   The `dropdown-menu-end` class on the markup is NOT enough: Bootstrap 5 keeps
+   the real declarations behind `.dropdown-menu-end[data-bs-popper]` (and
+   `.dropdown-menu[data-bs-popper]` for `top`), and `data-bs-popper` is written
+   by Bootstrap's JS/Popper — which this SPA never loads (the open state is
+   hand-rolled with `.show` in `Navbar.tsx`). The bare class only sets an unused
+   `--bs-position` custom property, so the menu used to fall at its *static*
+   position: left edge on the pill, growing rightwards and spilling past the
+   viewport. `.dropdown` is `position: relative`, so these offsets resolve
+   against the nav item.
+
+   Below the lg breakpoint the responsive block flips this back to `left: 0` and
+   `position: static` so the menu stays inside the collapsed panel. */
+.navbar .navbar-profile-menu {
+  top: 100%;
+  right: 0;
+  left: auto;
+}
+
 .navbar .navbar-menu {
   min-width: 14rem;
 }

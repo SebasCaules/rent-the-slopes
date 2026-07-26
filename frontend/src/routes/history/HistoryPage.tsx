@@ -23,10 +23,13 @@ import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '../../components/PageHeader';
 import { EmptyState } from '../../components/EmptyState';
+import { ErrorPage } from '../../components/ErrorPage';
+import { PageLoading } from '../../components/PageLoading';
 import { Pagination } from '../../components/Pagination';
 import { ProductCard } from '../../components/ProductCard';
 import type { ProductCardData } from '../../components/ProductCard';
 import { useDocumentTitle } from '../useDocumentTitle';
+import { errorPageProps } from '../../api/client';
 import { getCurrentUserId } from '../../api/queries/users';
 import { useCatalogLocations } from '../../api/queries/catalog';
 import type { CatalogLocationOption, CatalogProductDto } from '../../api/queries/catalog';
@@ -118,7 +121,12 @@ export function HistoryPage() {
   const page = Math.max(1, Number.parseInt(searchParams.get('page') ?? '1', 10) || 1);
 
   const userId = getCurrentUserId();
-  const { data, isLoading: isHistoryLoading } = useHistory(userId, page);
+  const {
+    data,
+    isLoading: isHistoryLoading,
+    isError: isHistoryError,
+    error: historyError,
+  } = useHistory(userId, page);
   const { data: locations = [] } = useCatalogLocations();
 
   const rows = toRows(data?.content);
@@ -130,6 +138,14 @@ export function HistoryPage() {
       productsById.set(row.productId, resolved);
     }
   });
+
+  // Aggregated guard (DS-02): the list query AND every per-row product resolution gate
+  // `<ErrorPage>` — unlike favorites, a resolved-or-not row here has no dedicated degraded
+  // state of its own, so a real failure must not be swallowed as a silently shorter list.
+  const isError = isHistoryError || productResults.some((result) => result.isError);
+  if (isError) {
+    return <ErrorPage {...(errorPageProps(historyError) ?? { code: 500 })} />;
+  }
 
   const isLoading = isHistoryLoading || productResults.some((result) => result.isLoading);
   const isEmpty = !isLoading && rows.length === 0;
@@ -150,7 +166,9 @@ export function HistoryPage() {
       <div className="container">
         <PageHeader title={t('title')} subtitle={t('subtitle')} countText={countText} />
 
-        {isEmpty ? (
+        {isLoading ? (
+          <PageLoading text={t('loading')} />
+        ) : isEmpty ? (
           <EmptyState
             icon="bi-clock-history"
             title={t('empty.title')}

@@ -33,6 +33,8 @@ import { TextInput } from '../../components/TextInput';
 import { Button } from '../../components/Button';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { ErrorPage } from '../../components/ErrorPage';
+import { PageLoading } from '../../components/PageLoading';
+import { useToast } from '../../components/ToastProvider';
 import { errorPageProps } from '../../api/client';
 import { fieldError, generalError, parseApiErrors } from '../../api/queries/users';
 import { useProductDetail } from '../../api/queries/productDetail';
@@ -127,6 +129,7 @@ export function AdminReportDetailPage() {
   const { t } = useTranslation('adminReportDetail');
   const { t: tCommon } = useTranslation('common');
   const { t: tProductCard } = useTranslation('productCard');
+  const { show: showToast } = useToast();
   const params = useParams<{ reportId: string }>();
   const reportId = params.reportId ? Number(params.reportId) : NaN;
 
@@ -156,13 +159,7 @@ export function AdminReportDetailPage() {
   }
 
   if (isLoading) {
-    return (
-      <section className="section-secondary">
-        <div className="container">
-          <p>{t('loading')}</p>
-        </div>
-      </section>
-    );
+    return <PageLoading text={t('loading')} />;
   }
 
   if (isError || !report) {
@@ -183,6 +180,10 @@ export function AdminReportDetailPage() {
     setResolveErrors({});
     try {
       await resolveMutation.mutateAsync({ resolution, reason: resolveReason.trim() || undefined });
+      showToast(
+        t(resolution === 'NO_ACTION' ? 'flash.rejected' : 'flash.resolved', { id: validReportId }),
+        'success',
+      );
     } catch (err) {
       const errors = parseApiErrors(err);
       setResolveErrors({
@@ -199,6 +200,7 @@ export function AdminReportDetailPage() {
       onSuccess: () => {
         setAskQuestion('');
         setConfirmAskOpen(false);
+        showToast(t('flash.questionSent', { id: validReportId }), 'success');
       },
       onError: (err) => {
         const errors = parseApiErrors(err);
@@ -283,7 +285,11 @@ export function AdminReportDetailPage() {
                 variant="primary"
                 size="md"
                 disabled={startReviewMutation.isPending}
-                onClick={() => startReviewMutation.mutate()}
+                onClick={() =>
+                  startReviewMutation.mutate(undefined, {
+                    onSuccess: () => showToast(t('flash.reviewStarted', { id: report.productId }), 'info'),
+                  })
+                }
               />
             </div>
           </div>

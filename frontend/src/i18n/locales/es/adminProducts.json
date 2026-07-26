@@ -2,6 +2,7 @@
   "title": "Moderación de productos",
   "subtitle": "Monitoreá publicaciones de productos, actualizá su estado y moderá el contenido del marketplace cuando sea necesario.",
   "panelCountAria": "Cantidad de resultados",
+  "loading": "Cargando…",
   "filters": {
     "panelTitle": "Filtros",
     "panelSubtitle": "Refiná los productos por estado, categoría o texto.",

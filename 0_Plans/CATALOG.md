@@ -1,9 +1,13 @@
 # Catálogo de Planes — `0_Plans/`
 
+> **Antes de entrar acá:** el mapa de qué archivo es LEGACY (Spring MVC/JSP) y qué es FINAL
+> (API REST + SPA) vive en [`MIGRATION.md`](../MIGRATION.md) en la raíz del repo, junto al
+> runner [`run.sh`](../run.sh). Este catálogo indexa los **planes**, no la estructura del código.
+>
 > Índice de los planes **vigentes**, por **tópico** → **tipo**.
 > Los planes de la app Spring MVC/JSP ya entregada están archivados en
 > [`legacy-plans/`](legacy-plans/CATALOG-legacy.md) y no se actualizan más.
-> Última actualización: **2026-07-25**.
+> Última actualización: **2026-07-26**.
 
 ## Reglas para crear un plan
 
@@ -34,28 +38,28 @@ Si aparece un tópico que ninguna de esas cubre (p. ej. `deploy/`), crear la car
 
 ## `rest-migration/` — Entrega final: migración a API REST + SPA
 
-> **Empezar por [`final/README.md`](rest-migration/final/README.md).** El set consolidado en
-> [`final/`](rest-migration/final/README.md) es el vigente; el ejecutor entra por el runbook
-> [`05`](rest-migration/final/05-execution-runbook.md) y el estado vivo del pipeline está en
-> [`final/EXEC_STATE.md`](rest-migration/final/EXEC_STATE.md).
+> **Empezar por [`PLAN_MAESTRO.md`](rest-migration/PLAN_MAESTRO.md).** Es el checklist único de todo lo que
+> falta (95 pasos en 5 tramos) + las guidelines duras inline + el estado verificado; los docs de
+> [`final/`](rest-migration/final/05-execution-runbook.md) son su material de referencia (contrato `00`,
+> endpoints `01 §5`, pantallas `04`, texto literal de cada paso `05`).
+> Absorbidos por el maestro y archivados en
+> [`legacy-plans/rest-migration/final-superseded/`](legacy-plans/rest-migration/final-superseded/README-archivo.md):
+> `final/README.md` (índice del set), `final/EXEC_STATE.md` (estado vivo) y `final/02-react-spa.md`.
 > El diseño previo (`plans/`, superseded 2026-07-02) quedó archivado en
 > [`legacy-plans/rest-migration/plans/`](legacy-plans/rest-migration/plans/00-index.md).
 
-### Operativa del repo
+### El plan maestro
 
 | Archivo | Tipo | Descripción |
 |---|---|---|
-| [plan_migracion-repo-github.md](rest-migration/plan_migracion-repo-github.md) | Doc (operativa) | **Migración del repo a GitHub** (ejecutada 2026-07-25, fases F-A→F-D): repo nuevo [`SebasCaules/rent-the-slopes`](https://github.com/SebasCaules/rent-the-slopes) con `main` = pipeline REST/SPA y `legacy-jsp` = app JSP congelada; `origin` sigue siendo el Bitbucket de la cátedra. Regla dura "Claude nunca commitea/pushea — entrega bloques bash copy-paste", manifiesto de purga FIN.1 (15 paths que mueren vs 9 que sobreviven) con previews `git rm -n`, y checklist final. Fases F-F/F-G pendientes hasta que cierre FIN.1 |
+| [PLAN_MAESTRO.md](rest-migration/PLAN_MAESTRO.md) | **Doc (índice ejecutable)** | **La entrada de la entrega final.** Consolida los 12 docs de `rest-migration/` en un checklist único: estado real verificado contra el código (backend 0 %, SPA completa con 1058 tests), guidelines duras del contrato (R1–R47) y de capas inline, los 95 pasos pendientes en 5 tramos (A backend infra · B rollout por ola · C desbloqueo del frontend + `CHECK-real` · D purga FIN.1 · E despliegue), 14 agujeros que ningún doc cubría, la deuda `S-nn` abierta, los gates con comandos, el histórico de los 78 pasos cerrados, las decisiones N0/D-nn y 15 conflictos detectados entre docs |
 
-### `final/` — set consolidado (VIGENTE)
+### `final/` — material de referencia del maestro (VIGENTE)
 
 | Archivo | Tipo | Descripción |
 |---|---|---|
-| [README.md](rest-migration/final/README.md) | Doc (índice) | Entrada del set final: los docs, orden de trabajo (contrato → backend fases 0-2 → olas backend⇄front en espejo), corte mínimo, decisiones de trabajo tomadas |
-| [EXEC_STATE.md](rest-migration/final/EXEC_STATE.md) | Doc (vivo) | **Estado vivo del pipeline**: qué olas/pasos están cerrados, decisiones N0-xx, gates verdes/rojos. Lo lee y actualiza toda sesión ejecutora |
 | [00-decisiones-y-convenciones.md](rest-migration/final/00-decisiones-y-convenciones.md) | Doc (contrato/SSOT) | **El contrato.** URNs/verbos/códigos, HATEOAS `_links`, paginación `Link`+`X-Total-Count`, auth stateless (tokens en `X-Access/Refresh-Token`, refresh single-use, refresh-by-retry), reset token-temporal, reglas por recurso, cache+file-revving, errores, testing. Orden de autoridad de fuentes + las 14 preguntas cerradas |
 | [01-backend-rest-api.md](rest-migration/final/01-backend-rest-api.md) | Feature/Doc | **Backend** teoría+pasos. Piezas reusables con refs reales (`ProductJpaDao` 1+1, 5 access handlers, 26 excepciones). Fase 0 infra Jersey 2.43 → Fase 1 JWT stateless → Fase 2 DTOs/HATEOAS/`ExceptionMapper`s/paginación/arco Bean-Validation → Fase 3 rollout en 5 olas. Checkpoints `curl` por fase |
-| [02-react-spa.md](rest-migration/final/02-react-spa.md) | Feature | **⚠️ Degradado a referencia conceptual (2026-07-25, F0 · G-04): ante conflicto mandan 05/00/04.** SPA React escalonado: módulo Maven `frontend` + Vite → cliente Axios+TanStack → auth → routing/deep-linking → migración pantalla-por-pantalla → i18n → cache → tests Vitest |
 | [03-frontend-design-system.md](rest-migration/final/03-frontend-design-system.md) | Doc (SSOT) | **Design system del front verificado contra el código**: tokens light+dark de `colors.css`, los 54 tags → componentes React con props, patrones JS/UX de paridad, i18n (1774 claves ×3 locales), a11y, y fix-list de 28 ítems |
 | [04-frontend-transfer-spec.md](rest-migration/final/04-frontend-transfer-spec.md) | Doc (spec) | **Transfer spec JSP→React pantalla por pantalla** (36 pantallas en 5 verticales): ruta, guard, componentes, endpoints, estado-en-URL, forms→`ErrorDto`, i18n, paridad no obvia, tests. + 12 estándares React duros + 27 decisiones D-01..D-27 |
 | [05-execution-runbook.md](rest-migration/final/05-execution-runbook.md) | Runbook | **El punto de entrada del ejecutor: 141 pasos atómicos** en 4 partes (B0-B2 infra/JWT/mappers · B3.0-B3.3 rollout por ola · S-A-S-E andamiaje SPA · S-F0-FIN pantallas+i18n+cache+tests), cada paso con toca/qué-hacer/done-test ejecutable/dependencias/rollback |
@@ -79,6 +83,8 @@ Si aparece un tópico que ninguna de esas cubre (p. ej. `deploy/`), crear la car
 
 | Archivo | Tipo | Descripción |
 |---|---|---|
+| [design-system/TODO_design-system.md](audits/design-system/TODO_design-system.md) | Dictamen (vigente) | **Auditoría de estandarización del design system en la SPA** (2026-07-26): ¿usan las 39 vistas y los 92 componentes los componentes canónicos del catálogo (`H1..H4`/`P`, `PageHeader`, `EmptyState`, `Button`, familia de modales)? 6 ejes auditados en paralelo + verificación adversarial. **20 hallazgos DS-01..DS-20** (6 ALTOS) + plan de ataque en 5 tramos ordenado por riesgo de regresión visual. Los 2 candidatos refutados por fidelidad de port están en su §Apéndice C y en `ADJUDICACIONES.md` |
+| [design-system/EXEC_STATE.md](audits/design-system/EXEC_STATE.md) | Doc (bitácora) | **Ejecución del dictamen DS (2026-07-26, CERRADA):** 20/20 hallazgos en 5 olas verificadas + auditoría final adversarial; decisiones N0-1..N0-7, gates (1058 tests, i18n ×3, build) y deuda S-27..S-30 derivada |
 | [ADJUDICACIONES.md](audits/ADJUDICACIONES.md) | Doc (vivo) | **Registro de falsos positivos ya cerrados.** Todo prompt de sub-agente auditor debe incluirlo para no re-litigar lo adjudicado (p. ej. CSRF disabled → `docs/security.md`). Citado por `CLAUDE.md` |
 | [AUDIT_GUIDE.md](audits/AUDIT_GUIDE.md) | Doc (canónico) | Guía de cómo escribir un dictamen / changelog. Formato obligatorio para toda auditoría nueva |
 | [README.md](audits/README.md) | Doc (índice) | Cómo navegar las auditorías (vigentes y archivadas) |

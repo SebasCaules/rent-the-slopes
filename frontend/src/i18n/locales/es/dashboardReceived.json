@@ -1,5 +1,6 @@
 {
   "title": "Reservas recibidas",
+  "loading": "Cargando…",
   "subtitle": "Gestioná las solicitudes de reserva sobre tus productos y filtralas por estado.",
   "sidebarTitle": "Estado de las reservas",
   "tab": {

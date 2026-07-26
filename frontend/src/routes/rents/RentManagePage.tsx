@@ -18,14 +18,16 @@
 // navegación a paneles de pasos históricos en esta iteración.
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { H1 } from '../../components/H1';
+import { H4 } from '../../components/H4';
 import { P } from '../../components/P';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorPage } from '../../components/ErrorPage';
 import { Lightbox } from '../../components/Lightbox';
+import { PageLoading } from '../../components/PageLoading';
 import { ProductCard } from '../../components/ProductCard';
 import type { ProductCardData } from '../../components/ProductCard';
 import { ProductAttribute } from '../../components/ProductAttribute';
@@ -42,6 +44,7 @@ import { fieldError, generalError, getCurrentUserId, parseApiErrors, usePostImag
 import { useToast } from '../../components/ToastProvider';
 import { rentActionPatchBody } from '../../lib/rentActions';
 import type { RentActionKind, RentRole } from '../../lib/rentActions';
+import { cx } from '../../lib/cx';
 import { isRentStatusCompleted, isRentStatusFinal, CURRENCY_SLUG } from '../../lib/domain';
 import type { Currency } from '../../lib/domain';
 
@@ -143,13 +146,7 @@ export function RentManagePage() {
   }
 
   if (isLoading) {
-    return (
-      <section className="section-secondary">
-        <div className="container">
-          <p>{t('loading')}</p>
-        </div>
-      </section>
-    );
+    return <PageLoading text={t('loading')} />;
   }
 
   if (isError || !rent) {
@@ -191,20 +188,37 @@ export function RentManagePage() {
       {finalizedBanner ? (
         <section className="section-secondary section-secondary--compact">
           <div className="container">
-            <div className="reserve-card rounded-3 shadow-sm p-4 mb-4 text-center">
-              <span className="text text-meta text-color-slate-500">{t('finalized.eyebrow')}</span>
-              <H1 text={t('finalized.title', { name: rent.providerFullName })} className="mb-2" />
-              <P text={t('finalized.body', { name: rent.providerFullName })} className="mb-3" />
-              <Button text={t('finalized.cta')} variant="primary" to={`/rents/${rent.id}/review`} />
-            </div>
+            <section className="rent-finalized" role="region" aria-label={t('finalized.eyebrow')}>
+              <div className="rent-finalized__seal" aria-hidden="true">
+                <i className="bi bi-patch-check-fill" />
+              </div>
+              <div className="rent-finalized__content">
+                <span className="rent-finalized__eyebrow">
+                  <span className="rent-finalized__dot" aria-hidden="true" />
+                  {t('finalized.eyebrow')}
+                </span>
+                <p className="rent-finalized__title">{t('finalized.title', { name: rent.providerFullName })}</p>
+                <p className="rent-finalized__body">{t('finalized.body', { name: rent.providerFullName })}</p>
+              </div>
+              <Link to={`/rents/${rent.id}/review`} className="rent-finalized__cta">
+                <span>{t('finalized.cta')}</span>
+                <i className="bi bi-arrow-right rent-finalized__cta-arrow" aria-hidden="true" />
+              </Link>
+            </section>
           </div>
         </section>
       ) : null}
 
       <section className="section-secondary rent-manage">
         <div className="container">
-          <H1 text={t('title')} className="mb-2" />
-          <P text={isProvider ? t('subtitle.provider') : t('subtitle.renter')} className="mb-4" />
+          <div className="rent-manage__hero mb-4">
+            <H1 text={t('title')} className="rent-manage__title mb-2" />
+            <P
+              text={isProvider ? t('subtitle.provider') : t('subtitle.renter')}
+              color="slate-600"
+              className="rent-manage__subtitle"
+            />
+          </div>
 
           <div className="row g-4">
             <div className="col-12 col-lg-8">
@@ -228,12 +242,12 @@ export function RentManagePage() {
 
               <div className="row g-4 mb-4">
                 <div className="col-12 col-md-6">
-                  <h2 className="text text-h4 mb-2">{t('renter.section')}</h2>
+                  <H4 text={t('renter.section')} className="mb-2" />
                   <ProductAttribute iconClass="bi-person" label={t('renter.fullName')} value={rent.renterFullName} className="mb-2" />
                   <ProductAttribute iconClass="bi-envelope" label={t('renter.email')} value={rent.renterEmail} />
                 </div>
                 <div className="col-12 col-md-6">
-                  <h2 className="text text-h4 mb-2">{t('provider.section')}</h2>
+                  <H4 text={t('provider.section')} className="mb-2" />
                   <ProductAttribute iconClass="bi-person" label={t('provider.fullName')} value={rent.providerFullName} className="mb-2" />
                   <ProductAttribute iconClass="bi-envelope" label={t('provider.email')} value={rent.providerEmail} className="mb-2" />
                   {rent.providerAddress ? (
@@ -243,7 +257,7 @@ export function RentManagePage() {
               </div>
 
               <div className="mb-4">
-                <h2 className="text text-h4 mb-2">{t('booking.section')}</h2>
+                <H4 text={t('booking.section')} className="mb-2" />
                 <div className="row g-2">
                   <div className="col-6 col-md-4">
                     <ProductAttribute iconClass="bi-calendar-event" label={t('booking.from')} value={formatDisplayDate(rent.from)} />
@@ -392,11 +406,19 @@ export function RentManagePage() {
                 />
               </div>
 
-              <div className="mb-4">
-                <div className="d-flex align-items-center gap-2 mb-3">
-                  <span className="text text-meta text-color-slate-500">{t('review.footer.eyebrow')}</span>
-                </div>
-                <h2 className="text text-h3 mb-3">{t('review.footer.title')}</h2>
+              <section
+                className={cx('rent-review', 'surface-card', review ? 'rent-review--filled' : 'rent-review--empty')}
+                aria-labelledby="rentReviewTitle"
+              >
+                <header className="rent-review__head">
+                  <span className="rent-review__eyebrow">
+                    <span className="rent-review__dot" aria-hidden="true" />
+                    {t('review.footer.eyebrow')}
+                  </span>
+                  <h3 id="rentReviewTitle" className="rent-review__title">
+                    {t('review.footer.title')}
+                  </h3>
+                </header>
                 {review ? (
                   <>
                     <ReviewCard
@@ -448,7 +470,7 @@ export function RentManagePage() {
                     compact
                   />
                 )}
-              </div>
+              </section>
 
               {reviewPhotoUrls.length > 0 ? (
                 <Lightbox

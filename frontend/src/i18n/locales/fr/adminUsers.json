@@ -1,6 +1,8 @@
 {
   "title": "Gestion des utilisateurs",
   "subtitle": "Invitez des administrateurs, gérez les rôles, activez ou désactivez des comptes, suggérez des réinitialisations de mot de passe et recherchez des utilisateurs par nom ou email.",
+  "loading": "Chargement…",
+  "passwordResetSent": "Mail de réinitialisation envoyé à l'utilisateur n°{{id}}.",
   "search": {
     "label": "Rechercher par email ou nom",
     "placeholder": "Rechercher par email, prénom ou nom",
@@ -13,7 +15,8 @@
     "button": "Inviter un admin",
     "formatError": "Entrez une adresse email valide.",
     "flashPromoted": "L'utilisateur ayant l'email {{email}} a été promu administrateur.",
-    "flashInvited": "Nous avons envoyé une invitation à {{email}} pour créer son compte administrateur."
+    "flashInvited": "Nous avons envoyé une invitation à {{email}} pour créer son compte administrateur.",
+    "flashAlready": "L'email {{email}} appartient déjà à un administrateur."
   },
   "list": {
     "title": "Utilisateurs enregistrés",
@@ -67,13 +70,15 @@
     "reasonHelp": "Si vous le remplissez, il sera enregistré dans le journal de modération et pourra être partagé avec l'utilisateur.",
     "charCountSuffix": "caractères",
     "confirm": "Confirmer la désactivation",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "flashSuccess": "L'utilisateur n°{{id}} a été désactivé."
   },
   "reactivate": {
     "title": "Réactiver l'utilisateur",
     "intro": "Vous allez réactiver ce compte. L'utilisateur pourra à nouveau se connecter.",
     "confirm": "Réactiver",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "flashSuccess": "L'utilisateur n°{{id}} a été réactivé."
   },
   "reset": {
     "title": "Réinitialiser le mot de passe",

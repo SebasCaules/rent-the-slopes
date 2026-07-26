@@ -10,6 +10,7 @@
 // nativo detrás de tiles estilizadas (accesible vía teclado, `role="radiogroup"` implícito por
 // los `<input type="radio">`).
 import { useState } from 'react';
+import { Modal } from './Modal';
 import { DateRangePicker } from './DateRangePicker';
 import type { DateRangePickerMessages, DateRangeValue } from './DateRangePicker';
 import type { IsoRange, PriceSegment } from '../lib/calendarShared';
@@ -127,137 +128,122 @@ export function ReservationModal({
   const showQuote = !!quote && quote.total > 0;
 
   return (
-    <>
-      <div
-        className="modal fade show d-block"
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="reservationModalLabel"
-      >
-        <div className="modal-dialog modal-dialog-centered">
-          <div className="modal-content">
-            <div className="modal-header">
-              <h5 className="modal-title" id="reservationModalLabel">
-                {title}
-              </h5>
-              <button type="button" className="btn-close" aria-label={closeLabel} onClick={onClose} />
-            </div>
+    <Modal
+      open={open}
+      onClose={onClose}
+      variant="header"
+      title={title}
+      closeLabel={closeLabel}
+      footer={
+        <>
+          <button type="button" className="btn btn-custom btn-secondary-custom btn-md-custom" onClick={onClose}>
+            {cancelText}
+          </button>
+          <button
+            type="button"
+            className="btn btn-custom btn-primary-custom btn-md-custom"
+            disabled={submitting}
+            onClick={handleSubmit}
+          >
+            {submitting ? sendingText : confirmText}
+          </button>
+        </>
+      }
+    >
+      <p className="reservation-modal__subtitle">
+        {subtitle} <span className="reservation-modal__product-title">{productTitle}</span>
+      </p>
 
-            <div className="modal-body">
-              <p className="reservation-modal__subtitle">
-                {subtitle} <span className="reservation-modal__product-title">{productTitle}</span>
-              </p>
-
-              <div className="mb-3">
-                <DateRangePicker
-                  id="modalDateRange"
-                  label={rentDatesLabel}
-                  placeholder={rentDatesPlaceholder}
-                  value={dateRange}
-                  onChange={onDateRangeChange}
-                  blockedRanges={blockedRanges}
-                  genericBlocked
-                  defaultPrice={defaultPrice}
-                  specialPrices={specialPrices}
-                  currencySymbol={currencySymbol}
-                  messages={calendarMessages}
-                  className="calendar-picker--modal"
-                />
-                {localDatesError || serverDatesError ? (
-                  <p className="publish-field__error">{serverDatesError ?? datesRequiredError}</p>
-                ) : null}
-              </div>
-
-              {pickupSpots.length > 0 ? (
-                <div className="mb-3 publish-field">
-                  <label className="publish-field__label">{pickupSpotLabel}</label>
-                  {singleSpot ? (
-                    <div className="modal-pickup-spots">
-                      <div className="modal-pickup-spot modal-pickup-spot--single">
-                        <span className="modal-pickup-spot__indicator" aria-hidden="true">
-                          <i className="bi bi-check-lg" />
-                        </span>
-                        <span className="modal-pickup-spot__body">
-                          <span className="modal-pickup-spot__desc">
-                            <i className="bi bi-geo-alt-fill modal-pickup-spot__pin" aria-hidden="true" />
-                            {singleSpot.description}
-                          </span>
-                          {singleSpot.availabilityFrom ? (
-                            <span className="modal-pickup-spot__schedule">
-                              <i className="bi bi-clock" aria-hidden="true" />
-                              {scheduleText(singleSpot.availabilityFrom, singleSpot.availabilityTo ?? '')}
-                            </span>
-                          ) : null}
-                        </span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="modal-pickup-spots" role="radiogroup" aria-label={pickupSpotLabel}>
-                      {pickupSpots.map((spot) => (
-                        <label key={spot.id} className="modal-pickup-spot modal-pickup-spot--radio">
-                          <input
-                            type="radio"
-                            name="pickupSpotId"
-                            className="modal-pickup-spot__radio"
-                            value={String(spot.id)}
-                            checked={pickupSpotId === String(spot.id)}
-                            onChange={(e) => onPickupSpotChange(e.target.value)}
-                          />
-                          <span className="modal-pickup-spot__indicator" aria-hidden="true">
-                            <i className="bi bi-check-lg" />
-                          </span>
-                          <span className="modal-pickup-spot__body">
-                            <span className="modal-pickup-spot__desc">
-                              <i className="bi bi-geo-alt-fill modal-pickup-spot__pin" aria-hidden="true" />
-                              {spot.description}
-                            </span>
-                            {spot.availabilityFrom ? (
-                              <span className="modal-pickup-spot__schedule">
-                                <i className="bi bi-clock" aria-hidden="true" />
-                                {scheduleText(spot.availabilityFrom, spot.availabilityTo ?? '')}
-                              </span>
-                            ) : null}
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                  )}
-                  {serverPickupSpotError ? <p className="publish-field__error">{serverPickupSpotError}</p> : null}
-                </div>
-              ) : null}
-
-              {showQuote ? (
-                <PriceSummary
-                  label={totalLabel}
-                  pricePerDay={perDay != null ? perDay.toFixed(2) : undefined}
-                  totalDays={String(totalDays)}
-                  totalPrice={quote!.total.toFixed(2)}
-                  currencySymbol={currencySymbol}
-                  perDayLabel={perDayLabel}
-                  totalDaysLabel={totalDaysLabel}
-                  className="mb-3"
-                />
-              ) : null}
-            </div>
-
-            <div className="modal-footer">
-              <button type="button" className="btn btn-custom btn-secondary-custom btn-md-custom" onClick={onClose}>
-                {cancelText}
-              </button>
-              <button
-                type="button"
-                className="btn btn-custom btn-primary-custom btn-md-custom"
-                disabled={submitting}
-                onClick={handleSubmit}
-              >
-                {submitting ? sendingText : confirmText}
-              </button>
-            </div>
-          </div>
-        </div>
+      <div className="mb-3">
+        <DateRangePicker
+          id="modalDateRange"
+          label={rentDatesLabel}
+          placeholder={rentDatesPlaceholder}
+          value={dateRange}
+          onChange={onDateRangeChange}
+          blockedRanges={blockedRanges}
+          genericBlocked
+          defaultPrice={defaultPrice}
+          specialPrices={specialPrices}
+          currencySymbol={currencySymbol}
+          messages={calendarMessages}
+          className="calendar-picker--modal"
+        />
+        {localDatesError || serverDatesError ? (
+          <p className="publish-field__error">{serverDatesError ?? datesRequiredError}</p>
+        ) : null}
       </div>
-      <div className="modal-backdrop fade show" />
-    </>
+
+      {pickupSpots.length > 0 ? (
+        <div className="mb-3 publish-field">
+          <label className="publish-field__label">{pickupSpotLabel}</label>
+          {singleSpot ? (
+            <div className="modal-pickup-spots">
+              <div className="modal-pickup-spot modal-pickup-spot--single">
+                <span className="modal-pickup-spot__indicator" aria-hidden="true">
+                  <i className="bi bi-check-lg" />
+                </span>
+                <span className="modal-pickup-spot__body">
+                  <span className="modal-pickup-spot__desc">
+                    <i className="bi bi-geo-alt-fill modal-pickup-spot__pin" aria-hidden="true" />
+                    {singleSpot.description}
+                  </span>
+                  {singleSpot.availabilityFrom ? (
+                    <span className="modal-pickup-spot__schedule">
+                      <i className="bi bi-clock" aria-hidden="true" />
+                      {scheduleText(singleSpot.availabilityFrom, singleSpot.availabilityTo ?? '')}
+                    </span>
+                  ) : null}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="modal-pickup-spots" role="radiogroup" aria-label={pickupSpotLabel}>
+              {pickupSpots.map((spot) => (
+                <label key={spot.id} className="modal-pickup-spot modal-pickup-spot--radio">
+                  <input
+                    type="radio"
+                    name="pickupSpotId"
+                    className="modal-pickup-spot__radio"
+                    value={String(spot.id)}
+                    checked={pickupSpotId === String(spot.id)}
+                    onChange={(e) => onPickupSpotChange(e.target.value)}
+                  />
+                  <span className="modal-pickup-spot__indicator" aria-hidden="true">
+                    <i className="bi bi-check-lg" />
+                  </span>
+                  <span className="modal-pickup-spot__body">
+                    <span className="modal-pickup-spot__desc">
+                      <i className="bi bi-geo-alt-fill modal-pickup-spot__pin" aria-hidden="true" />
+                      {spot.description}
+                    </span>
+                    {spot.availabilityFrom ? (
+                      <span className="modal-pickup-spot__schedule">
+                        <i className="bi bi-clock" aria-hidden="true" />
+                        {scheduleText(spot.availabilityFrom, spot.availabilityTo ?? '')}
+                      </span>
+                    ) : null}
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
+          {serverPickupSpotError ? <p className="publish-field__error">{serverPickupSpotError}</p> : null}
+        </div>
+      ) : null}
+
+      {showQuote ? (
+        <PriceSummary
+          label={totalLabel}
+          pricePerDay={perDay != null ? perDay.toFixed(2) : undefined}
+          totalDays={String(totalDays)}
+          totalPrice={quote!.total.toFixed(2)}
+          currencySymbol={currencySymbol}
+          perDayLabel={perDayLabel}
+          totalDaysLabel={totalDaysLabel}
+          className="mb-3"
+        />
+      ) : null}
+    </Modal>
   );
 }

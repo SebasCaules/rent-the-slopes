@@ -1,6 +1,7 @@
 {
   "title": "My favorites",
   "subtitle": "Products you saved to revisit later.",
+  "loading": "Loading…",
   "empty": {
     "title": "No favorites yet",
     "desc": "You haven't saved any products yet.",

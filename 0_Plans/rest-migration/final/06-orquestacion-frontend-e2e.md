@@ -3,7 +3,21 @@
 > Escrito 2026-07-25 (Fable 5) sobre un scan verificado del repo (5 agentes, evidencia por archivo).
 > Este doc NO reemplaza al runbook [05-execution-runbook.md](05-execution-runbook.md) — define **cómo ejecutarlo
 > multi-sesión y multi-modelo**, y qué gaps hay que cerrar antes (Fase 0 de reconciliación).
-> Complementa el set final (00-05). Registrado en [CATALOG.md](../../CATALOG.md).
+> Registrado en [CATALOG.md](../../CATALOG.md).
+>
+> ---
+>
+> **⚠ Estado (2026-07-26): el tramo que describe este doc YA SE EJECUTÓ.** Las fases `F0`–`F7` están cerradas
+> (36 pantallas + i18n + cache + tests, auditoría final en verde). Sirve como **plantilla del método** —
+> jerarquía N0/N1/N2/N2v, ciclo build→verify adversarial, `CHECK-mock` vs `CHECK-real`, presupuestos en tokens —
+> para re-instanciarlo en el tramo **backend**, no como plan a seguir al pie de la letra.
+>
+> Dos referencias de este doc quedaron obsoletas: **`EXEC_STATE.md`** — donde se lee como instrucción operativa
+> ya fue reapuntado al maestro; donde queda es relato histórico de cómo se ejecutó (el estado ahora son los checkboxes de
+> [`PLAN_MAESTRO.md`](../PLAN_MAESTRO.md); el archivo está en
+> [`legacy-plans/rest-migration/final-superseded/`](../../legacy-plans/rest-migration/final-superseded/README-archivo.md))
+> y el **branch `rest-migration`**, que ya no existe: se pusheó como `github/main` y todo el trabajo vive en `main`.
+> Qué falta hacer y bajo qué reglas: [`PLAN_MAESTRO.md`](../PLAN_MAESTRO.md).
 
 ---
 
@@ -29,7 +43,7 @@ Una fila por gap. Todo esto es pre-condición del pipeline de §4; nada requiere
 | G-01 | El runbook manda crear desde cero componentes que ya existen en el port (universos paralelos). | Escribir **anexo de reconciliación** por componente: los pasos S-F0.0/S-F1.0/S-F2.0/S-F3.0 pasan de "(crear)" a "(adaptar desde `rts-react`)", con el delta exacto por componente: props de texto → `useTranslation`, `href` string → `<Link>` de react-router, forms → wiring `ErrorDto`, enums propios → `domain.ts` (D-01), ThemeToggle + localStorage (`rts-theme`), calendarios con variante floating-portal, RentStatusBadge con fallback. |
 | G-02 | El port está untracked — riesgo de pérdida total. | Commitear fuentes de `.design-sync/` (components, previews, config, NOTES, conventions, PORT_GUIDE) + `.gitignore` + `0_Plans/design-sync/`. |
 | G-03 | No hay branch/worktree de la migración y el repo tiene sesiones concurrentes. | Crear branch `rest-migration` desde `main`; todo el pipeline vive ahí; merges a `main` por ola cerrada. |
-| G-04 | [02-react-spa.md](02-react-spa.md) quedó stale vs 05 (base Vite fija vs condicional D-27, `/locations/request` en ola distinta, storage semi-abierto, tabla de pantallas incompleta, sin FIN). | Degradar 02 a "referencia conceptual" con banner al tope ("ante conflicto manda 05"), o parchear los 4 puntos. Recomendado: banner (barato, sin riesgo de nueva divergencia). |
+| G-04 | [02-react-spa.md](../../legacy-plans/rest-migration/final-superseded/02-react-spa.md) quedó stale vs 05 (base Vite fija vs condicional D-27, `/locations/request` en ola distinta, storage semi-abierto, tabla de pantallas incompleta, sin FIN). | Degradar 02 a "referencia conceptual" con banner al tope ("ante conflicto manda 05"), o parchear los 4 puntos. Recomendado: banner (barato, sin riesgo de nueva divergencia). |
 | G-05 | Inconsistencia interna de 05: `ErrorPage` se crea en S-E.4 (`routes/`) y de nuevo en S-F0.8 (`components/`). | Parche a 05: S-F0.8 referencia el de S-E.4; un solo path. |
 | G-06 | Discrepancia de contrato abierta en 04 V4: accept-payment usa `{status: ACTIVE}` pero `RentStatus` no tiene `ACTIVE` (es `PAYMENT_ACCEPTED`). | Cerrarla en 00/01 §5 + 04 antes de la Ola 2 (no bloquea Olas 0-1). |
 | G-07 | Archivos fantasma: `_CHANGELOG-fable5.md`, `_ANEXO-endpoints-inventory.md` y `SESSION_fable5-hardening.md` están referenciados por README y CATALOG pero **no existen** ni en working tree ni en git history. | Quitar las referencias o reconstruir el anexo de endpoints (el único con valor operativo: cruza los 96 endpoints contra 01 §5). |
@@ -79,7 +93,7 @@ misma jerarquía en sesiones paralelas propias (mismo `EXEC_STATE.md`, prefijo B
 
 La memoria persistente del pipeline son **dos archivos + git**, no el contexto de ninguna sesión:
 
-1. **`EXEC_STATE.md`** (en esta carpeta) — una fila por paso del runbook:
+1. **El registro de estado** (hoy: los checkboxes de [`PLAN_MAESTRO.md`](../PLAN_MAESTRO.md); en su momento `EXEC_STATE.md`) — una entrada por paso del runbook:
    `| paso | estado (TODO/DOING/DONE/BLOCKED) | commit | notas/bloqueo |`.
    Toda sesión lo lee ANTES de tocar nada y lo actualiza al cerrar cada paso (no al final de la sesión: si la sesión
    muere, el estado queda fiel). Los BLOCKED llevan la pregunta exacta y quién la resuelve (N1 u N0).
@@ -92,12 +106,12 @@ Plantilla del prompt de reanudación (lo único que se pega en la sesión Opus n
 
 ```
 Sos el orquestador (Opus 5) de la fase <FN> de la migración frontend de Rent The Slopes.
-1. Leé 0_Plans/rest-migration/final/README.md, 06-orquestacion-frontend-e2e.md (§3-6) y EXEC_STATE.md.
+1. Leé 0_Plans/rest-migration/PLAN_MAESTRO.md y 06-orquestacion-frontend-e2e.md (§3-6).
 2. Tu alcance EXCLUSIVO: los pasos <S-X.*> del runbook 05 marcados TODO/DOING. No toques pasos de otras fases.
 3. Ejecutá con el Workflow tool según el esqueleto de 06 §6: workers Sonnet 5 por componente/pantalla con
    worktree isolation, verificador adversarial por pantalla, done-test del runbook antes de marcar DONE.
-4. Workers no deciden contrato: BLOCKED → resolvés vos con 00/04, o lo anotás en EXEC_STATE para N0.
-5. Presupuesto: <N>M tokens. Al 80% o al terminar: actualizá EXEC_STATE, commiteá (mensajes de una línea),
+4. Workers no deciden contrato: BLOCKED → resolvés vos con 00/04, o lo anotás en el PLAN_MAESTRO para N0.
+5. Presupuesto: <N>M tokens. Al 80% o al terminar: actualizá el PLAN_MAESTRO, commiteá (mensajes de una línea),
    corré /handoff apuntando a la fase siguiente.
 Contexto previo: HANDOFF_<fase-anterior>.md.
 ```
@@ -123,7 +137,7 @@ const res = await pipeline(PANTALLAS, // una pantalla avanza a verify sin espera
   (r, p) => agent(verifyPrompt(p),    // adversarial: intenta REFUTAR el cumplimiento de los 12 estándares
              { model: 'sonnet', effort: 'high', label: `verify:${p.ruta}`, phase: 'Verify', schema: VERDICT }))
 
-// rojas → segunda vuelta con el veredicto como input; verdes → integrar, done-test, EXEC_STATE, commit
+// rojas → segunda vuelta con el veredicto como input; verdes → integrar, done-test, PLAN_MAESTRO, commit
 // cierre: CHECK-mock de la ola (build + tests + smoke manual de rutas) → /handoff
 ```
 
@@ -137,5 +151,5 @@ quien construyó; los done-tests del runbook son la definición de DONE, no el v
 - Las 36 pantallas en verde contra MSW + `CHECK-real` de cada ola contra la API real.
 - `mvn clean package` produce el WAR con la SPA (assets hasheados) — R46 del contrato.
 - Tests Vitest obligatorios verdes (R45) + suite backend intacta.
-- `EXEC_STATE.md` sin TODO/BLOCKED en S-*; FIN.1 (purga JSP) ejecutado solo con backend completo.
+- El registro de estado sin pasos pendientes en S-*; FIN.1 (purga JSP) ejecutado solo con backend completo.
 - Auditoría F7 sin hallazgos altos abiertos.

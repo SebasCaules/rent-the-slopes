@@ -30,8 +30,11 @@ import { RentDashboardView } from '../../components/RentDashboardView';
 import type { RentTab } from '../../components/RentTabs';
 import { RentCard } from '../../components/RentCard';
 import type { RentCardData } from '../../components/RentCard';
+import { PageLoading } from '../../components/PageLoading';
+import { ErrorPage } from '../../components/ErrorPage';
 import { useToast } from '../../components/ToastProvider';
 import { useDocumentTitle } from '../useDocumentTitle';
+import { errorPageProps } from '../../api/client';
 import { useCatalogLocations } from '../../api/queries/catalog';
 import type { CatalogLocationOption } from '../../api/queries/catalog';
 import {
@@ -121,7 +124,12 @@ export function ReceivedDashboardPage() {
   const requestedPage = Math.max(1, Number.parseInt(searchParams.get('receivedPage') ?? '1', 10) || 1);
   const contentPage = isActivas ? 1 : requestedPage;
 
-  const { data, isLoading: isContentLoading } = useReceivedDashboardPage(filter, contentPage);
+  const {
+    data,
+    isLoading: isContentLoading,
+    isError: isContentError,
+    error: contentError,
+  } = useReceivedDashboardPage(filter, contentPage);
   const tabCounts = useReceivedDashboardTabCounts();
   const { data: locations = [] } = useCatalogLocations();
 
@@ -155,6 +163,17 @@ export function ReceivedDashboardPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hadStateError]);
+
+  // A failed fetch must not be indistinguishable from "no rents at all" — it renders
+  // `ErrorPage`, never the empty state (DS-02). The guard aggregates the content query and the
+  // 4 tab-count queries (`useReceivedDashboardTabCounts` surfaces them via its `combine`).
+  if (isContentError || tabCounts.isError) {
+    return <ErrorPage {...(errorPageProps(contentError ?? tabCounts.error) ?? { code: 500 })} />;
+  }
+
+  if (isContentLoading) {
+    return <PageLoading text={t('loading')} />;
+  }
 
   function handleFilterSelect(slug: string): void {
     const next = new URLSearchParams(searchParams);

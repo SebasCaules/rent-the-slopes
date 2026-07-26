@@ -1,6 +1,8 @@
 {
   "title": "Gestión de usuarios",
   "subtitle": "Invitá administradores, gestioná roles, activá o desactivá cuentas, sugerí restablecimientos de contraseña y buscá usuarios por nombre o email.",
+  "loading": "Cargando…",
+  "passwordResetSent": "Mail de reseteo enviado al usuario #{{id}}.",
   "search": {
     "label": "Buscar por email o nombre",
     "placeholder": "Buscar por email, nombre o apellido",
@@ -13,7 +15,8 @@
     "button": "Invitar admin",
     "formatError": "Ingresá un email válido.",
     "flashPromoted": "El usuario con email {{email}} fue promovido a administrador.",
-    "flashInvited": "Le enviamos una invitación a {{email}} para que cree su cuenta de administrador."
+    "flashInvited": "Le enviamos una invitación a {{email}} para que cree su cuenta de administrador.",
+    "flashAlready": "El email {{email}} ya pertenece a un administrador."
   },
   "list": {
     "title": "Usuarios registrados",
@@ -67,13 +70,15 @@
     "reasonHelp": "Si lo completás, queda registrado en el log de moderación y puede usarse para responderle al usuario.",
     "charCountSuffix": "caracteres",
     "confirm": "Confirmar desactivación",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "flashSuccess": "El usuario #{{id}} fue desactivado."
   },
   "reactivate": {
     "title": "Reactivar usuario",
     "intro": "Vas a reactivar esta cuenta. El usuario va a poder iniciar sesión otra vez.",
     "confirm": "Reactivar",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "flashSuccess": "El usuario #{{id}} fue reactivado."
   },
   "reset": {
     "title": "Resetear contraseña",

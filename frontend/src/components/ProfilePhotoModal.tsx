@@ -2,9 +2,11 @@
 // del catálogo de componentes genéricos: preview `FileReader` + guard de 10 MB
 // que limpia la selección + barra de progreso simulada (intervalo hasta 90%,
 // no es progreso real de upload — mismo comportamiento cosmético que el JSP).
+// Shell delegado a `Modal` (DS-03/DS-04/DS-05) — variant="header".
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Modal } from './Modal';
 
 const MAX_SIZE_BYTES = 10 * 1024 * 1024;
 const PROGRESS_STEP_MS = 150;
@@ -100,76 +102,67 @@ export function ProfilePhotoModal({
   const canSubmit = file != null && !sizeError && !submitting;
 
   return (
-    <>
-      <div className="modal fade profile-modal show d-block" tabIndex={-1} role="dialog" aria-modal="true">
-        <div className="modal-dialog modal-dialog-centered">
-          <div className="modal-content border-0 shadow-lg rounded-4">
-            <div className="modal-header border-0 pb-0">
-              <h5 className="modal-title">{t('photo.modalTitle')}</h5>
-              <button
-                type="button"
-                className="btn-close"
-                aria-label={t('modal.close')}
-                onClick={onClose}
-              />
-            </div>
-            <div className="modal-body">
-              <div className="profile-modal__preview">
-                {previewUrl ? (
-                  <img src={previewUrl} alt={t('photo.altPreview')} />
-                ) : currentImageUrl ? (
-                  <img src={currentImageUrl} alt={t('photo.altModalCurrent')} />
-                ) : (
-                  <i className="bi bi-person-fill" aria-hidden="true" />
-                )}
-              </div>
-
-              <label htmlFor="profile-photo-input" className="profile-upload-zone mb-2">
-                <i className="bi bi-cloud-arrow-up-fill profile-upload-zone__icon" aria-hidden="true" />
-                <p className="profile-upload-zone__text">
-                  <strong>{t('photo.choose')}</strong>
-                  <br />
-                  <span>{t('photo.hint')}</span>
-                </p>
-                <input
-                  id="profile-photo-input"
-                  type="file"
-                  className="form-control profile-upload-zone__input"
-                  accept="image/png,image/jpeg"
-                  onChange={handleFileChange}
-                />
-              </label>
-              {sizeError && <p className="profile-field__error">{t('photo.sizeError')}</p>}
-              {serverError && !sizeError && <p className="profile-field__error">{serverError}</p>}
-
-              <div className={`profile-upload-progress${submitting ? ' is-active' : ''}`}>
-                <div
-                  className="profile-upload-progress__bar"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-            </div>
-            <div className="modal-footer border-0">
-              <button
-                type="button"
-                className="btn btn-custom btn-secondary-custom btn-md-custom"
-                onClick={onClose}
-              >
-                {t('modal.cancel')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-custom btn-primary-custom btn-md-custom"
-                disabled={!canSubmit}
-                onClick={() => void handleSubmit()}
-              >
-                {t('modal.save')}
-              </button>
-            </div>
-          </div>
-        </div>
+    <Modal
+      open={open}
+      onClose={onClose}
+      variant="header"
+      className="profile-modal"
+      contentClassName="border-0 shadow-lg rounded-4"
+      headerClassName="border-0 pb-0"
+      footerClassName="border-0"
+      title={t('photo.modalTitle')}
+      closeLabel={t('modal.close')}
+      footer={
+        <>
+          <button
+            type="button"
+            className="btn btn-custom btn-secondary-custom btn-md-custom"
+            onClick={onClose}
+          >
+            {t('modal.cancel')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-custom btn-primary-custom btn-md-custom"
+            disabled={!canSubmit}
+            onClick={() => void handleSubmit()}
+          >
+            {t('modal.save')}
+          </button>
+        </>
+      }
+    >
+      <div className="profile-modal__preview">
+        {previewUrl ? (
+          <img src={previewUrl} alt={t('photo.altPreview')} />
+        ) : currentImageUrl ? (
+          <img src={currentImageUrl} alt={t('photo.altModalCurrent')} />
+        ) : (
+          <i className="bi bi-person-fill" aria-hidden="true" />
+        )}
       </div>
-      <div className="modal-backdrop fade show" />
-    </>
+
+      <label htmlFor="profile-photo-input" className="profile-upload-zone mb-2">
+        <i className="bi bi-cloud-arrow-up-fill profile-upload-zone__icon" aria-hidden="true" />
+        <p className="profile-upload-zone__text">
+          <strong>{t('photo.choose')}</strong>
+          <br />
+          <span>{t('photo.hint')}</span>
+        </p>
+        <input
+          id="profile-photo-input"
+          type="file"
+          className="form-control profile-upload-zone__input"
+          accept="image/png,image/jpeg"
+          onChange={handleFileChange}
+        />
+      </label>
+      {sizeError && <p className="profile-field__error">{t('photo.sizeError')}</p>}
+      {serverError && !sizeError && <p className="profile-field__error">{serverError}</p>}
+
+      <div className={`profile-upload-progress${submitting ? ' is-active' : ''}`}>
+        <div className="profile-upload-progress__bar" style={{ width: `${progress}%` }} />
+      </div>
+    </Modal>
   );
 }

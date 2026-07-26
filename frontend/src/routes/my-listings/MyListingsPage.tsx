@@ -19,6 +19,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '../../components/PageHeader';
 import { EmptyState } from '../../components/EmptyState';
+import { ErrorPage } from '../../components/ErrorPage';
+import { PageLoading } from '../../components/PageLoading';
 import { Pagination } from '../../components/Pagination';
 import { ProductCard } from '../../components/ProductCard';
 import type { ProductCardStatus } from '../../components/ProductCard';
@@ -26,6 +28,7 @@ import { ConfirmModal } from '../../components/ConfirmModal';
 import { Button } from '../../components/Button';
 import { MyListingsInboxLink } from '../../components/MyListingsInboxLink';
 import { useToast } from '../../components/ToastProvider';
+import { errorPageProps } from '../../api/client';
 import {
   useMyListings,
   useReportsAwaitingCount,
@@ -53,12 +56,19 @@ export function MyListingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const page = Math.max(1, Number.parseInt(searchParams.get('page') ?? '1', 10) || 1);
 
-  const { data, isLoading } = useMyListings(page);
+  const { data, isLoading, isError, error } = useMyListings(page);
   const { data: reportsAwaitingCount = 0 } = useReportsAwaitingCount();
   const updateStatus = useUpdateProductStatus();
   const deleteProduct = useDeleteProduct();
 
   const [modal, setModal] = useState<ModalState>(null);
+
+  // DS-02: only the own-listings query gates `<ErrorPage>` — `reportsAwaitingCount` is an
+  // auxiliary banner counter that already degrades gracefully to 0 and must not take down
+  // the whole listings page if it alone fails.
+  if (isError) {
+    return <ErrorPage {...(errorPageProps(error) ?? { code: 500 })} />;
+  }
 
   function handleNavigatePage(url: string): void {
     const target = new URL(url, window.location.origin);
@@ -149,7 +159,9 @@ export function MyListingsPage() {
           </div>
         ) : null}
 
-        {isEmpty ? (
+        {isLoading ? (
+          <PageLoading text={t('loading')} />
+        ) : isEmpty ? (
           <EmptyState
             icon="bi-bag-x"
             title={t('empty.title')}
@@ -264,6 +276,7 @@ export function MyListingsPage() {
           cancelText={t('delete.cancel')}
           iconClass="bi bi-trash"
           iconTone="danger"
+          confirmVariant="danger"
         />
       ) : null}
     </section>

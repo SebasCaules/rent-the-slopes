@@ -2,7 +2,7 @@
 
 > **Qué es esto.** La especificación de **qué debe reproducir exactamente la SPA React** por cada pantalla del frontend actual — el "qué se traslada al futuro". Cada sección de pantalla fue escrita leyendo el JSP y el controller reales completos y **verificada adversarialmente** contra el repo (HEAD `128d2778`), el contrato de endpoints ([`01 §5`](01-backend-rest-api.md)) y el catálogo de componentes ([`03 §4`](03-frontend-design-system.md)). Un dev React construye cada pantalla desde su sección **sin abrir el JSP**.
 >
-> **Cómo se relaciona con el resto del set:** [`02-react-spa.md`](02-react-spa.md) da el andamiaje (fases A–I: build, cliente API, auth, routing); este doc da el **contenido** de la Fase F (pantalla por pantalla). [`03-frontend-design-system.md`](03-frontend-design-system.md) da los componentes y tokens que estas specs citan. [`05-execution-runbook.md`](05-execution-runbook.md) secuencia todo en pasos atómicos.
+> **Cómo se relaciona con el resto del set:** [`02-react-spa.md`](../../legacy-plans/rest-migration/final-superseded/02-react-spa.md) da el andamiaje (fases A–I: build, cliente API, auth, routing); este doc da el **contenido** de la Fase F (pantalla por pantalla). [`03-frontend-design-system.md`](03-frontend-design-system.md) da los componentes y tokens que estas specs citan. [`05-execution-runbook.md`](05-execution-runbook.md) secuencia todo en pasos atómicos.
 >
 > **Toda "open question" que aparezca inline en las verticales está RESUELTA en §2 (Decisiones de integración)** — la mención inline queda como contexto de dónde salió la duda; la decisión de §2 manda.
 

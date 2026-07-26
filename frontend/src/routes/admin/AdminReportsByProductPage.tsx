@@ -35,6 +35,7 @@ import { TextInput } from '../../components/TextInput';
 import { Button } from '../../components/Button';
 import { Pagination } from '../../components/Pagination';
 import { ErrorPage } from '../../components/ErrorPage';
+import { PageLoading } from '../../components/PageLoading';
 import { errorPageProps } from '../../api/client';
 import { useToast } from '../../components/ToastProvider';
 import { useProductDetail } from '../../api/queries/productDetail';
@@ -102,13 +103,7 @@ export function AdminReportsByProductPage() {
   }
 
   if (productLoading) {
-    return (
-      <section className="section-secondary">
-        <div className="container">
-          <p>{t('loading')}</p>
-        </div>
-      </section>
-    );
+    return <PageLoading text={t('loading')} />;
   }
 
   if (productIsError || !product) {

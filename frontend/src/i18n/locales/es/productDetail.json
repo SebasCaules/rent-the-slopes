@@ -137,6 +137,7 @@
   },
   "reviews": {
     "sectionTitle": "Reseñas",
+    "loadError": "No pudimos cargar las reseñas.",
     "empty": {
       "title": "Sin reseñas todavía",
       "desc": "Este producto aún no tiene reseñas."

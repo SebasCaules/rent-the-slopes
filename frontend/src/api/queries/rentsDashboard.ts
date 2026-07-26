@@ -95,6 +95,9 @@ export interface RentDashboardTabCounts {
   /** Grand total across every tab — decides "no rents at all" and feeds the `counter.filtered` noun pluralization (mirrors `RentDashboardView.totalCount`, NOT the selected tab's count). */
   totalCount: number;
   isLoading: boolean;
+  /** True when any of the 4 per-tab requests failed — the page-level DS-02 guard aggregates this. */
+  isError: boolean;
+  error: unknown;
 }
 
 /**
@@ -116,6 +119,8 @@ export function useRentDashboardTabCounts(role: RentDashboardRole): RentDashboar
         counts,
         totalCount: RENT_DASHBOARD_FILTER_SLUGS.reduce((sum, filter) => sum + counts[filter], 0),
         isLoading: results.some((r) => r.isLoading),
+        isError: results.some((r) => r.isError),
+        error: results.find((r) => r.error != null)?.error,
       };
     },
   });

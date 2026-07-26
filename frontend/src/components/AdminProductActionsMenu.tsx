@@ -180,6 +180,7 @@ export function AdminProductActionsMenu({
         cancelText={pauseCancelText}
         iconClass="bi bi-pause-circle"
         iconTone="danger"
+        confirmVariant="danger"
       />
       <ConfirmModal
         open={confirming === 'delete'}
@@ -194,6 +195,7 @@ export function AdminProductActionsMenu({
         cancelText={deleteCancelText}
         iconClass="bi bi-trash"
         iconTone="danger"
+        confirmVariant="danger"
       />
     </div>
   );

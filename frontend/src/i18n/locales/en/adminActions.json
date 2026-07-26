@@ -1,6 +1,7 @@
 {
   "title": "Admin actions log",
   "subtitle": "Every admin action is logged with timestamp, responsible admin and reason.",
+  "loading": "Loading…",
   "column": {
     "date": "Date",
     "admin": "Admin",

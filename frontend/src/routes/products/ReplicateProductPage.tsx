@@ -35,6 +35,7 @@ import { H1 } from '../../components/H1';
 import { P } from '../../components/P';
 import { Button } from '../../components/Button';
 import { ErrorPage } from '../../components/ErrorPage';
+import { PageLoading } from '../../components/PageLoading';
 import { ProductImagesSection } from '../../components/ProductImagesSection';
 import { ProductBasicFields } from '../../components/ProductBasicFields';
 import { ProductPricingFields } from '../../components/ProductPricingFields';
@@ -145,13 +146,7 @@ export function ReplicateProductPage() {
   }
 
   if (sourceProductQuery.isLoading || !sourceProductQuery.data || locationsQuery.isLoading || !locationsQuery.data) {
-    return (
-      <section className="section-secondary">
-        <div className="container text-center">
-          <p aria-busy="true">{t('loading')}</p>
-        </div>
-      </section>
-    );
+    return <PageLoading text={t('loading')} />;
   }
 
   const sourceProduct = sourceProductQuery.data;
@@ -465,7 +460,7 @@ function ReplicateProductForm({ sourceId, sourceProduct, locations }: ReplicateP
                 error: fieldErrors.condition,
                 options: conditionOptions,
               }}
-              locationRequestHref="/locations/request"
+              locationRequestTo="/locations/request"
               messages={{
                 sectionTitle: t('form.section.details'),
                 labelTitle: t('form.label.title'),
@@ -521,7 +516,7 @@ function ReplicateProductForm({ sourceId, sourceProduct, locations }: ReplicateP
               onAcceptsBankTransferChange={setAcceptsBankTransfer}
               acceptsCashError={fieldErrors.acceptsCash}
               acceptsBankTransferError={fieldErrors.acceptsBankTransfer}
-              profileHref="/profile"
+              profileTo="/profile"
               messages={{
                 paymentSection: t('product.payment.section'),
                 paymentIntro: t('product.payment.intro'),
@@ -544,7 +539,7 @@ function ReplicateProductForm({ sourceId, sourceProduct, locations }: ReplicateP
               onAddNewSpot={addNewSpot}
               onRemoveNewSpot={removeNewSpot}
               newSpotsError={fieldErrors.newSpots}
-              profileHref="/profile"
+              profileTo="/profile"
               messages={{
                 pickupSpotsSection: t('product.pickupSpots.section'),
                 pickupSpotsIntro: t('product.pickupSpots.intro'),

@@ -13,10 +13,12 @@
 //   defaults hardcodeados en español, sin importar el locale activo del caller. Ahora el modal
 //   las acepta y las reenvía tal cual a cada card (mismo patrón que `showProductColumn`).
 //
-// Sin portal ni foco atrapado (mismo patrón ya establecido en `ConfirmModal`/`FeedbackModal` de
-// este proyecto): `open=false` no renderiza nada; `open=true` monta el markup de Bootstrap modal
-// "a mano" (`.modal.fade.show.d-block` + `.modal-backdrop`), sin depender del JS de Bootstrap.
+// Shares the `Modal` shell (`variant="header"`, `size="lg"`, `scrollable`) for Escape/backdrop
+// close, scroll-lock and focus-trap (DS-04/DS-05); the cover/avatar + heading block is passed via
+// `Modal`'s `header` slot, with this component's own `useId()` as `labelledById` so the dialog
+// keeps its accessible name (see `Modal`'s JSDoc for that slot's contract).
 import { useId } from 'react';
+import { Modal } from './Modal';
 import { AdminReportItem, type ReportData } from './AdminReportItem';
 
 export interface AdminReportsListModalProps {
@@ -72,63 +74,56 @@ export function AdminReportsListModal({
   viewDetailLabel,
 }: AdminReportsListModalProps) {
   const labelId = useId();
-
-  if (!open) {
-    return null;
-  }
+  const handleClose = onClose ?? (() => {});
 
   return (
-    <>
-      <div
-        className="modal fade show d-block admin-reports-modal"
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={labelId}
-      >
-        <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
-          <div className="modal-content border-0 shadow-lg rounded-4">
-            <div className="modal-header admin-reports-modal__header">
-              {headerCoverImageUrl ? (
-                <img className="admin-reports-modal__cover" src={headerCoverImageUrl} alt="" />
-              ) : headerAvatarUrl ? (
-                <img className="admin-reports-modal__avatar" src={headerAvatarUrl} alt="" />
-              ) : null}
-              <div className="admin-reports-modal__heading">
-                <h5 className="modal-title admin-reports-modal__title" id={labelId}>
-                  <i className="bi bi-flag" aria-hidden="true" />
-                  {title}
-                </h5>
-                {subtitle && <p className="admin-reports-modal__subtitle">{subtitle}</p>}
-              </div>
-              <button type="button" className="btn-close" aria-label={closeLabel} onClick={onClose} />
-            </div>
-
-            <div className="modal-body admin-reports-modal__body">
-              {reports.length === 0 ? (
-                <p className="admin-reports-modal__empty">{emptyLabel}</p>
-              ) : (
-                <ul className="admin-report-item-list">
-                  {reports.map((report) => (
-                    <AdminReportItem
-                      key={report.id}
-                      report={report}
-                      showProduct={showProductColumn}
-                      detailTo={reportTo?.(report.id)}
-                      productLabel={productLabel}
-                      reporterLabel={reporterLabel}
-                      reasonRowLabel={reasonRowLabel}
-                      commentsLabel={commentsLabel}
-                      viewDetailLabel={viewDetailLabel}
-                    />
-                  ))}
-                </ul>
-              )}
-            </div>
+    <Modal
+      open={open}
+      onClose={handleClose}
+      variant="header"
+      size="lg"
+      scrollable
+      labelledById={labelId}
+      className="admin-reports-modal"
+      contentClassName="border-0 shadow-lg rounded-4"
+      headerClassName="admin-reports-modal__header"
+      closeLabel={closeLabel}
+      header={
+        <>
+          {headerCoverImageUrl ? (
+            <img className="admin-reports-modal__cover" src={headerCoverImageUrl} alt="" />
+          ) : headerAvatarUrl ? (
+            <img className="admin-reports-modal__avatar" src={headerAvatarUrl} alt="" />
+          ) : null}
+          <div className="admin-reports-modal__heading">
+            <h5 className="modal-title admin-reports-modal__title" id={labelId}>
+              <i className="bi bi-flag" aria-hidden="true" />
+              {title}
+            </h5>
+            {subtitle && <p className="admin-reports-modal__subtitle">{subtitle}</p>}
           </div>
-        </div>
-      </div>
-      <div className="modal-backdrop fade show" />
-    </>
+        </>
+      }
+    >
+      {reports.length === 0 ? (
+        <p className="admin-reports-modal__empty">{emptyLabel}</p>
+      ) : (
+        <ul className="admin-report-item-list">
+          {reports.map((report) => (
+            <AdminReportItem
+              key={report.id}
+              report={report}
+              showProduct={showProductColumn}
+              detailTo={reportTo?.(report.id)}
+              productLabel={productLabel}
+              reporterLabel={reporterLabel}
+              reasonRowLabel={reasonRowLabel}
+              commentsLabel={commentsLabel}
+              viewDetailLabel={viewDetailLabel}
+            />
+          ))}
+        </ul>
+      )}
+    </Modal>
   );
 }

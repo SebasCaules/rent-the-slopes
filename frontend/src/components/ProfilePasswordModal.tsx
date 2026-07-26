@@ -2,8 +2,10 @@
 // (current/new/confirm), validación cliente espejo de `ChangePasswordForm`
 // (`@NotBlank`, `@Size(min=8,max=100)`, `@NewPasswordMatch`) antes de pegarle al
 // server; los errores 400 del server (por `field`) los pasa el caller.
+// Shell delegado a `Modal` (DS-03/DS-04/DS-05) — variant="header".
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Modal } from './Modal';
 import { TextInput } from './TextInput';
 
 const MIN_LENGTH = 8;
@@ -82,81 +84,75 @@ export function ProfilePasswordModal({
   const confirmError = serverErrors?.confirmPassword ?? clientErrors.confirmPassword;
 
   return (
-    <>
-      <div className="modal fade profile-modal show d-block" tabIndex={-1} role="dialog" aria-modal="true">
-        <div className="modal-dialog modal-dialog-centered">
-          <div className="modal-content border-0 shadow-lg rounded-4">
-            <div className="modal-header border-0 pb-0">
-              <h5 className="modal-title">{t('password.modalTitle')}</h5>
-              <button
-                type="button"
-                className="btn-close"
-                aria-label={t('modal.close')}
-                onClick={onClose}
-              />
-            </div>
-            <div className="modal-body">
-              <TextInput
-                id="profile-cpw-current"
-                label={t('password.current')}
-                type="password"
-                autoComplete="current-password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                error={currentError}
-                passwordShowLabel={t('password.show')}
-                passwordHideLabel={t('password.hide')}
-              />
-              <TextInput
-                id="profile-cpw-new"
-                label={t('password.new')}
-                type="password"
-                autoComplete="new-password"
-                maxLength={MAX_LENGTH}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                error={newError}
-                passwordRules
-                ruleMinLabel={t('password.rulesMin')}
-                passwordShowLabel={t('password.show')}
-                passwordHideLabel={t('password.hide')}
-              />
-              <TextInput
-                id="profile-cpw-confirm"
-                label={t('password.confirm')}
-                type="password"
-                autoComplete="new-password"
-                maxLength={MAX_LENGTH}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                error={confirmError}
-                matchValue={newPassword}
-                ruleMatchLabel={t('password.rulesMatch')}
-                passwordShowLabel={t('password.show')}
-                passwordHideLabel={t('password.hide')}
-              />
-            </div>
-            <div className="modal-footer border-0">
-              <button
-                type="button"
-                className="btn btn-custom btn-secondary-custom btn-md-custom"
-                onClick={onClose}
-              >
-                {t('modal.cancel')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-custom btn-primary-custom btn-md-custom"
-                disabled={submitting}
-                onClick={() => void handleSubmit()}
-              >
-                {t('modal.save')}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="modal-backdrop fade show" />
-    </>
+    <Modal
+      open={open}
+      onClose={onClose}
+      variant="header"
+      className="profile-modal"
+      contentClassName="border-0 shadow-lg rounded-4"
+      headerClassName="border-0 pb-0"
+      footerClassName="border-0"
+      title={t('password.modalTitle')}
+      closeLabel={t('modal.close')}
+      footer={
+        <>
+          <button
+            type="button"
+            className="btn btn-custom btn-secondary-custom btn-md-custom"
+            onClick={onClose}
+          >
+            {t('modal.cancel')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-custom btn-primary-custom btn-md-custom"
+            disabled={submitting}
+            onClick={() => void handleSubmit()}
+          >
+            {t('modal.save')}
+          </button>
+        </>
+      }
+    >
+      <TextInput
+        id="profile-cpw-current"
+        label={t('password.current')}
+        type="password"
+        autoComplete="current-password"
+        value={currentPassword}
+        onChange={(e) => setCurrentPassword(e.target.value)}
+        error={currentError}
+        passwordShowLabel={t('password.show')}
+        passwordHideLabel={t('password.hide')}
+      />
+      <TextInput
+        id="profile-cpw-new"
+        label={t('password.new')}
+        type="password"
+        autoComplete="new-password"
+        maxLength={MAX_LENGTH}
+        value={newPassword}
+        onChange={(e) => setNewPassword(e.target.value)}
+        error={newError}
+        passwordRules
+        ruleMinLabel={t('password.rulesMin')}
+        passwordShowLabel={t('password.show')}
+        passwordHideLabel={t('password.hide')}
+      />
+      <TextInput
+        id="profile-cpw-confirm"
+        label={t('password.confirm')}
+        type="password"
+        autoComplete="new-password"
+        maxLength={MAX_LENGTH}
+        value={confirmPassword}
+        onChange={(e) => setConfirmPassword(e.target.value)}
+        error={confirmError}
+        matchValue={newPassword}
+        ruleMatchLabel={t('password.rulesMatch')}
+        passwordShowLabel={t('password.show')}
+        passwordHideLabel={t('password.hide')}
+      />
+    </Modal>
   );
 }

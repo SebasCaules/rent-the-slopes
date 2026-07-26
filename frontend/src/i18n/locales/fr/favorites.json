@@ -1,6 +1,7 @@
 {
   "title": "Mes favoris",
   "subtitle": "Produits que vous avez sauvegardés pour consulter plus tard.",
+  "loading": "Chargement…",
   "empty": {
     "title": "Aucun favori",
     "desc": "Vous n'avez pas encore sauvegardé de produits.",

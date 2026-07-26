@@ -194,3 +194,26 @@ describe('ReservationModal', () => {
     expect(screen.getByText('Total')).toBeInTheDocument();
   });
 });
+
+describe('ReservationModal — multiple instances mounted at once', () => {
+  it('assigns each mounted instance a distinct aria-labelledby (no fixed id collision)', () => {
+    // 1. Arrange / 2. Exercise
+    const { container } = render(
+      <>
+        <ReservationModal {...baseProps} title="Reservar A" />
+        <ReservationModal {...baseProps} title="Reservar B" />
+      </>,
+    );
+
+    // 3. Assert
+    const dialogs = container.querySelectorAll('[role="dialog"][aria-modal="true"]');
+    expect(dialogs).toHaveLength(2);
+    const labelledByIds = Array.from(dialogs).map((el) => el.getAttribute('aria-labelledby'));
+    expect(labelledByIds[0]).not.toBe('');
+    expect(labelledByIds[1]).not.toBe('');
+    expect(new Set(labelledByIds).size).toBe(2);
+
+    const titleIds = Array.from(container.querySelectorAll('.modal-title')).map((el) => el.id);
+    expect(titleIds).toEqual(labelledByIds);
+  });
+});

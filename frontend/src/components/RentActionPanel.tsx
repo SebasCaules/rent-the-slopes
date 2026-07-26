@@ -977,6 +977,7 @@ export function RentActionPanel({
         cancelText={confirmCancelBtnText}
         iconClass={respondAction === 'accept' ? 'bi bi-check-circle-fill' : 'bi bi-x-circle-fill'}
         iconTone={respondAction === 'accept' ? 'success' : 'danger'}
+        confirmVariant={respondAction === 'accept' ? 'primary' : 'danger'}
         onClose={() => setRespondAction(null)}
         onConfirm={() => {
           const action = respondAction;
@@ -992,6 +993,7 @@ export function RentActionPanel({
         cancelText={confirmCancelBtnText}
         iconClass="bi bi-exclamation-circle-fill"
         iconTone="danger"
+        confirmVariant="danger"
         onClose={() => setCancelOpen(false)}
         onConfirm={() => {
           setCancelOpen(false);
@@ -1018,6 +1020,7 @@ export function RentActionPanel({
         cancelText={confirmCancelBtnText}
         iconClass="bi bi-x-circle-fill"
         iconTone="danger"
+        confirmVariant="danger"
         onClose={() => setCancelPaymentOpen(false)}
         onConfirm={() => {
           setCancelPaymentOpen(false);
@@ -1038,10 +1041,13 @@ export function RentActionPanel({
         }}
       />
 
-      {/* FX-13: result modal composes FeedbackModal (no hand-rolled third modal shell). */}
+      {/* FX-13: result modal composes FeedbackModal (no hand-rolled third modal shell).
+          staticBackdrop: the legacy result modal was `data-bs-backdrop="static"` with no corner X
+          (rent-action-panel.tag:727) — one of the 4 non-dismissible sites DS-04 names. */}
       <FeedbackModal
         open={responded === 'accepted' || responded === 'rejected'}
         onClose={onDismissResult}
+        staticBackdrop
         iconClass={responded === 'accepted' ? 'bi bi-check-circle-fill' : 'bi bi-x-circle-fill'}
         iconTone={responded === 'accepted' ? 'success' : 'danger'}
         title={responded === 'accepted' ? resultAcceptedTitleText : resultRejectedTitleText}

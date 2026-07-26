@@ -3,17 +3,28 @@
 // `replicate/replicateProduct.jsp`) + `assets/js/price-conflict-modal.js`. En el JSP
 // original: al guardar, si algún precio especial tiene el mismo monto que el nuevo
 // precio por defecto, el submit se intercepta y este modal pregunta si se eliminan los
-// precios especiales conflictivos y se guarda igual. Reusa la base sin-Bootstrap-JS de
-// `ConfirmModal` (`open` prop controla el render, `03 §4` — ningún componente de este
-// batch usa `bootstrap.Modal`) con el layout específico de `.price-conflict__*` (default
-// price + lista de conflictos + footnote), en vez de reusar `ConfirmModal` directo
-// (layout distinto: lista numerada de conflictos que `ConfirmModal.body` no modela).
+// precios especiales conflictivos y se guarda igual.
+//
+// Migrado al shell compartido `Modal` (DS-03/DS-04/DS-05,
+// `0_Plans/audits/design-system/TODO_design-system.md`): `variant="feedback"` — mismo
+// layout tinted-icon-circle + título + body + footer que ya usan `ConfirmModal`/
+// `FeedbackModal`. `dismissible={false}` — éste es 1 de los 2 sitios (con
+// `IdentityConflictModal`) que el legacy marcaba `data-bs-backdrop="static"` (DS-04). El
+// subtítulo, el banner de precio por defecto, la lista de conflictos y el footnote van
+// todos como `children` dentro del único slot de body que expone el shell (mismo patrón
+// que `ConfirmModal.body`/`FeedbackModal.body`, que ya aceptan contenido arbitrario ahí);
+// la consecuencia de diseño es que esas piezas heredan el `text-center` del wrapper de
+// `Modal` — inocuo acá porque son todas `display:flex` con su propia alineación
+// (`styles/rts/modals.css` `.price-conflict__*`), no dependen de `text-align`. El legacy
+// tenía el subtítulo y el resto (banner/lista/footnote) en DOS divs separados con padding
+// propio (`px-4 pt-3 pb-2` / `px-4 pt-3 pb-0`), dejando un gap aditivo de 1.5rem entre
+// ambos; acá se reproduce con `mb-2` en el subtítulo + `pt-3` en el wrapper del resto
+// (margin y padding en cajas distintas, no colapsan entre sí).
 //
 // Los labels de cada fila llegan pre-formateados por el caller (mismo patrón que
 // `ReviewCard.dateText`/`PriceSummary`: las vistas no calculan ni formatean — eso es
 // responsabilidad de la pantalla, vía el helper de fechas/montos que corresponda).
-import { useId } from 'react';
-import { cx } from '../lib/cx';
+import { Modal } from './Modal';
 
 /** One special-price row that conflicts with the new default price. */
 export interface PriceConflictRow {
@@ -71,99 +82,83 @@ export function PriceConflictModal({
   confirmText = 'Eliminar conflictivos y guardar',
   closeAriaLabel = 'Cerrar',
 }: PriceConflictModalProps) {
-  const labelId = useId();
-
-  if (!open) {
-    return null;
-  }
+  const handleClose = onClose ?? (() => {});
 
   return (
-    <>
-      <div
-        className="modal fade show d-block"
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={labelId}
-      >
-        <div className="modal-dialog modal-dialog-centered">
-          <div className="modal-content border-0 shadow-lg rounded-4 position-relative">
-            <button
-              type="button"
-              className="btn-close position-absolute modal-close-corner"
-              aria-label={closeAriaLabel}
-              onClick={onClose}
-            />
+    <Modal
+      open={open}
+      onClose={handleClose}
+      dismissible={false}
+      variant="feedback"
+      icon={{ className: 'bi bi-exclamation-triangle', tone: 'danger' }}
+      title={title}
+      closeLabel={closeAriaLabel}
+      titleClassName="mb-0"
+      bodyClassName="mb-0"
+      footerClassName="gap-2 flex-wrap"
+      footer={
+        <>
+          <button
+            type="button"
+            className="btn btn-custom btn-secondary-custom btn-md-custom"
+            onClick={handleClose}
+          >
+            {cancelText}
+          </button>
+          <button
+            type="button"
+            className="btn btn-custom btn-primary-custom btn-md-custom"
+            onClick={onConfirm}
+          >
+            {confirmText}
+          </button>
+        </>
+      }
+    >
+      {/* Legacy (`editProduct.jsp:129-158`) split the subtitle and this block into two separate
+          `.modal-content` children — `px-4 pt-3 pb-2 text-center` (subtitle) then a SEPARATE
+          `px-4 pt-3 pb-0` (banner/list/footnote, no text-center) — an additive 1.5rem gap
+          (subtitle's pb-2 + this block's pt-3) between them. The shared `Modal` shell only exposes
+          one feedback-body wrapper, so that second padded div is gone; `mb-2` on the subtitle +
+          `pt-3` here (margin and padding on different boxes, so they don't collapse) reproduces
+          the same 1.5rem without needing a `bodyClassName` change to the shell. */}
+      <p className="mb-2">{subtitle}</p>
 
-            <div className="px-4 pt-4 pb-0 text-center">
-              <div className={cx('feedback-modal__icon', 'feedback-modal__icon--danger', 'mb-3')}>
-                <i className="bi bi-exclamation-triangle feedback-modal__icon-glyph feedback-modal__icon-glyph--danger" />
-              </div>
-              <h5 className="feedback-modal__title mb-0" id={labelId}>
-                {title}
-              </h5>
-            </div>
-
-            <div className="px-4 pt-3 pb-2 text-center">
-              <p className="feedback-modal__body mb-0">{subtitle}</p>
-            </div>
-
-            <div className="px-4 pt-3 pb-0">
-              <div className="price-conflict__default">
-                <span className="price-conflict__default-label">{defaultLabel}</span>
-                <span className="price-conflict__default-amount">
-                  <span>{currencySymbol}</span>&nbsp;<span>{defaultAmountLabel}</span>
-                </span>
-              </div>
-
-              <div className="price-conflict__heading">
-                <span className="price-conflict__heading-label">{conflictsLabel}</span>
-                <span className="price-conflict__heading-count">{conflicts.length}</span>
-              </div>
-
-              <ol className="price-conflict__list">
-                {conflicts.map((row, i) => (
-                  <li className="price-conflict__row" key={i}>
-                    <span className="price-conflict__row-range">
-                      <span>{row.fromLabel}</span>
-                      <span className="price-conflict__row-arrow" aria-hidden="true">
-                        {rangeJoin}
-                      </span>
-                      <span>{row.toLabel}</span>
-                    </span>
-                    <span className="price-conflict__row-amount">
-                      <span>{currencySymbol}</span>&nbsp;<span>{row.amountLabel}</span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-
-              <p className="price-conflict__footnote">
-                <i className="bi bi-info-circle" aria-hidden="true" />
-                <span>{footnote}</span>
-              </p>
-            </div>
-
-            <div className="d-flex justify-content-center gap-2 flex-wrap px-4 pb-4 pt-2">
-              <button
-                type="button"
-                className="btn btn-custom btn-secondary-custom btn-md-custom"
-                onClick={onClose}
-              >
-                {cancelText}
-              </button>
-              <button
-                type="button"
-                className="btn btn-custom btn-primary-custom btn-md-custom"
-                onClick={onConfirm}
-              >
-                {confirmText}
-              </button>
-            </div>
-          </div>
+      <div className="pt-3">
+        <div className="price-conflict__default">
+          <span className="price-conflict__default-label">{defaultLabel}</span>
+          <span className="price-conflict__default-amount">
+            <span>{currencySymbol}</span>&nbsp;<span>{defaultAmountLabel}</span>
+          </span>
         </div>
+
+        <div className="price-conflict__heading">
+          <span className="price-conflict__heading-label">{conflictsLabel}</span>
+          <span className="price-conflict__heading-count">{conflicts.length}</span>
+        </div>
+
+        <ol className="price-conflict__list">
+          {conflicts.map((row, i) => (
+            <li className="price-conflict__row" key={i}>
+              <span className="price-conflict__row-range">
+                <span>{row.fromLabel}</span>
+                <span className="price-conflict__row-arrow" aria-hidden="true">
+                  {rangeJoin}
+                </span>
+                <span>{row.toLabel}</span>
+              </span>
+              <span className="price-conflict__row-amount">
+                <span>{currencySymbol}</span>&nbsp;<span>{row.amountLabel}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+
+        <p className="price-conflict__footnote">
+          <i className="bi bi-info-circle" aria-hidden="true" />
+          <span>{footnote}</span>
+        </p>
       </div>
-      <div className="modal-backdrop fade show" />
-    </>
+    </Modal>
   );
 }

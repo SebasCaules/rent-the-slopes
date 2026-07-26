@@ -6,6 +6,12 @@
     "more": "Ver más",
     "less": "Ver menos"
   },
+  "flash": {
+    "resolved": "Reporte #{{id}} resuelto.",
+    "rejected": "Reporte #{{id}} rechazado.",
+    "reviewStarted": "Investigación iniciada sobre el producto #{{id}}.",
+    "questionSent": "Pregunta enviada al proveedor del reporte #{{id}}."
+  },
   "status": {
     "PENDING": "Pendiente",
     "RESOLVED": "Resuelto",

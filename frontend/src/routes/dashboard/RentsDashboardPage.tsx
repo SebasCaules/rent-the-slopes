@@ -35,8 +35,11 @@ import { RentDashboardView } from '../../components/RentDashboardView';
 import type { RentTab } from '../../components/RentTabs';
 import { RentCard } from '../../components/RentCard';
 import type { RentCardData } from '../../components/RentCard';
+import { PageLoading } from '../../components/PageLoading';
+import { ErrorPage } from '../../components/ErrorPage';
 import { useToast } from '../../components/ToastProvider';
 import { useDocumentTitle } from '../useDocumentTitle';
+import { errorPageProps } from '../../api/client';
 import {
   RENT_DASHBOARD_FILTER_SLUGS,
   rentDashboardFilterFromSlugOrDefault,
@@ -97,8 +100,19 @@ export function RentsDashboardPage() {
   const rawPage = Number.parseInt(searchParams.get('page') ?? '1', 10);
   const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
 
-  const { data, isLoading: contentLoading } = useRentsDashboardPage('renter', filter, page);
-  const { counts, totalCount: grandTotal, isLoading: countsLoading } = useRentDashboardTabCounts('renter');
+  const {
+    data,
+    isLoading: contentLoading,
+    isError: isContentError,
+    error: contentError,
+  } = useRentsDashboardPage('renter', filter, page);
+  const {
+    counts,
+    totalCount: grandTotal,
+    isLoading: countsLoading,
+    isError: isCountsError,
+    error: countsError,
+  } = useRentDashboardTabCounts('renter');
   const { data: locations = [] } = useCatalogLocations();
 
   // Consume `?rentStateError=true` exactly once, then strip it from the URL so a refresh
@@ -158,6 +172,17 @@ export function RentsDashboardPage() {
       ) as Partial<Record<RentStatus, Record<'renter' | 'provider', string>>>,
     [tRentCard],
   );
+
+  // A failed fetch must not be indistinguishable from "no rents at all" — it renders
+  // `ErrorPage`, never the empty state (DS-02). The guard aggregates the content query and the
+  // 4 tab-count queries (`useRentDashboardTabCounts` surfaces them via its `combine`).
+  if (isContentError || isCountsError) {
+    return <ErrorPage {...(errorPageProps(contentError ?? countsError) ?? { code: 500 })} />;
+  }
+
+  if (contentLoading) {
+    return <PageLoading text={t('loading')} />;
+  }
 
   function toCardData(rent: RentDto): RentCardData {
     return {

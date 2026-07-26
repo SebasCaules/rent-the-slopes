@@ -2,11 +2,11 @@
 #
 # Levanta un servidor estático local y abre la Swagger UI de la API REST propuesta.
 #
-# Sirve la carpeta rest-migration/ (NO solo swagger-ui/) a propósito: así el link
-# al documento de diseño (../plans/API_DOCUMENTATION.md) resuelve. Swagger UI hace
-# fetch del openapi.yaml, por eso necesita servirse (no anda con doble-clic file://).
+# Sirve la carpeta rest-migration/ (NO solo swagger-ui/) a propósito: así los links
+# relativos a los documentos de diseño de final/ resuelven. Swagger UI hace fetch
+# del openapi.yaml, por eso necesita servirse (no anda con doble-clic file://).
 #
-# Uso:
+# Uso (o su atajo desde la raíz: ./run.sh swagger):
 #   ./run-swagger.sh            # puerto 9090
 #   ./run-swagger.sh 8081       # puerto custom
 #   PAW_NO_OPEN=1 ./run-swagger.sh   # no abre el navegador (solo sirve)

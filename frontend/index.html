@@ -13,10 +13,21 @@
         document.documentElement.setAttribute('data-theme', t);
       })();
     </script>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- El favicon de la marca, el mismo que sirve el JSP (`head.jsp:77` →
+         `/assets/favicon.ico`): `public/favicon.ico` es byte-idéntico a
+         `webapp/src/main/webapp/assets/favicon.ico`. Path absoluto a propósito —
+         Vite le antepone el `base` en el build de prod (D-27), igual que al
+         resto de los assets: queda `/paw-2026a-10/favicon.ico`. -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;450;600;650;700;750;800&display=swap" rel="stylesheet">
+    <!-- Manrope NO se carga, a propósito. `typography.css` la declara primera en el stack
+         de `.text`, pero el JSP nunca la sirvió (`head.jsp` no tiene link ni @font-face),
+         así que la app entregada siempre renderizó con el fallback: `.text` (títulos) en
+         Avenir Next y el resto en la fuente del sistema vía Bootstrap. La SPA mantiene ese
+         mismo render — es el requisito de paridad visual con la app legacy.
+         Esto REVIERTE la decisión D-26 (`04-frontend-transfer-spec.md`), que había agregado
+         un <link> de Google Fonts acá; el propio D-26 contempla la vuelta atrás
+         ("si en la demo se prefiere el fallback, basta quitar el link"). -->
     <title>Rent The Slopes</title>
   </head>
   <body>

@@ -37,6 +37,8 @@ import { OnboardingShell } from '../../components/OnboardingShell';
 import { TextInput } from '../../components/TextInput';
 import { TimeWheel } from '../../components/TimeWheel';
 import { Button } from '../../components/Button';
+import { ErrorPage } from '../../components/ErrorPage';
+import { PageLoading } from '../../components/PageLoading';
 import { useAuth } from '../../auth/AuthContext';
 import { useDocumentTitle } from '../useDocumentTitle';
 import {
@@ -48,6 +50,7 @@ import {
 } from '../../api/queries/users';
 import type { MissingProfileField } from '../../api/queries/users';
 import { useCreatePickupSpot, toApiTime } from '../../api/queries/pickupSpots';
+import { errorPageProps } from '../../api/client';
 
 const DESCRIPTION_MAX_LENGTH = 200;
 
@@ -73,7 +76,7 @@ export function PickupSpotOnboardingPage() {
   const navigate = useNavigate();
 
   const userId = getCurrentUserId();
-  const { data: selfUser, isLoading, isError } = useSelfUser(userId);
+  const { data: selfUser, isLoading, isError, error: selfErrorObj } = useSelfUser(userId);
   const { mutate, isPending } = useCreatePickupSpot(userId);
 
   const [description, setDescription] = useState('');
@@ -147,9 +150,17 @@ export function PickupSpotOnboardingPage() {
     return (
       <>
         <AuthNavbar />
-        <main className="onboarding-shell" aria-busy="true">
-          <p>{t('loading')}</p>
-        </main>
+        <PageLoading text={t('loading')} />
+      </>
+    );
+  }
+
+  const selfErrPageProps = errorPageProps(selfErrorObj);
+  if (selfErrPageProps) {
+    return (
+      <>
+        <AuthNavbar />
+        <ErrorPage {...selfErrPageProps} />
       </>
     );
   }

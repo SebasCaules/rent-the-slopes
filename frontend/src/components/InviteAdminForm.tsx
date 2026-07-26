@@ -4,26 +4,28 @@
 // no del design system (ver nota del spec). Valida formato de email client-side antes
 // de habilitar el submit; el POST-first / cadena a PATCH vive en `useInviteAdmin`
 // (`api/queries/adminUsers.ts`, D-18) — este componente solo dispara la mutation y
-// muestra el resultado (creado vs. promovido).
+// notifica el resultado con `useToast` (DS-15: el JSP emitía un `rts-flash` para
+// esto, no un párrafo inline): 'created'/'promoted' → success, 'already' (email que
+// ya pertenece a un admin, `users.jsp:67`) → info, igual que el legacy.
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isHttpStatus, extractFieldError } from '../api/errors';
 import { TextInput } from './TextInput';
 import { Button } from './Button';
+import { useToast } from './ToastProvider';
 import { useInviteAdmin } from '../api/queries/adminUsers';
-import type { InviteAdminOutcome } from '../api/queries/adminUsers';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function InviteAdminForm() {
   const { t } = useTranslation('adminUsers');
+  const { show: showToast } = useToast();
   const inviteAdmin = useInviteAdmin();
 
   const [email, setEmail] = useState('');
   const [touched, setTouched] = useState(false);
   const [fieldError, setFieldError] = useState<string | null>(null);
-  const [outcome, setOutcome] = useState<{ mode: InviteAdminOutcome; email: string } | null>(null);
 
   const trimmedEmail = email.trim();
   const isValidFormat = EMAIL_PATTERN.test(trimmedEmail);
@@ -33,7 +35,6 @@ export function InviteAdminForm() {
     event.preventDefault();
     setTouched(true);
     setFieldError(null);
-    setOutcome(null);
 
     if (!trimmedEmail || !isValidFormat) {
       return;
@@ -41,7 +42,14 @@ export function InviteAdminForm() {
 
     try {
       const mode = await inviteAdmin.mutateAsync(trimmedEmail);
-      setOutcome({ mode, email: trimmedEmail });
+      if (mode === 'already') {
+        showToast(t('invite.flashAlready', { email: trimmedEmail }), 'info');
+      } else {
+        showToast(
+          t(mode === 'promoted' ? 'invite.flashPromoted' : 'invite.flashInvited', { email: trimmedEmail }),
+          'success',
+        );
+      }
       setEmail('');
       setTouched(false);
     } catch (error) {
@@ -92,13 +100,6 @@ export function InviteAdminForm() {
             disabled={inviteAdmin.isPending || !trimmedEmail || !isValidFormat}
           />
         </form>
-        {outcome ? (
-          <p role="status">
-            {outcome.mode === 'promoted'
-              ? t('invite.flashPromoted', { email: outcome.email })
-              : t('invite.flashInvited', { email: outcome.email })}
-          </p>
-        ) : null}
       </div>
     </section>
   );

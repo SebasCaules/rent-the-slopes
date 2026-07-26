@@ -103,6 +103,9 @@ export interface ReceivedDashboardTabCounts {
   /** Grand total across every tab — see module doc. */
   totalCount: number;
   isLoading: boolean;
+  /** True when any of the 4 per-tab requests failed — the page-level DS-02 guard aggregates this. */
+  isError: boolean;
+  error: unknown;
 }
 
 /**
@@ -124,6 +127,8 @@ export function useReceivedDashboardTabCounts(): ReceivedDashboardTabCounts {
         counts,
         totalCount: RECEIVED_DASHBOARD_FILTER_SLUGS.reduce((sum, filter) => sum + counts[filter], 0),
         isLoading: results.some((r) => r.isLoading),
+        isError: results.some((r) => r.isError),
+        error: results.find((r) => r.error != null)?.error,
       };
     },
   });

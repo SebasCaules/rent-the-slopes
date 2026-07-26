@@ -2,6 +2,7 @@
   "title": "Mon historique",
   "subtitle": "Produits que vous avez consultés récemment, pour les retrouver facilement.",
   "lastViewed": "Vu pour la dernière fois :",
+  "loading": "Chargement…",
   "empty": {
     "title": "Aucun historique",
     "desc": "Vous n'avez encore consulté aucun produit.",

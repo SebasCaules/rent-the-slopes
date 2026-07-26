@@ -1,6 +1,7 @@
 {
   "title": "Solicitudes de moderación",
   "subtitle": "Aquí aparecen los pedidos de información de los administradores sobre tus publicaciones.",
+  "loading": "Cargando…",
   "empty": {
     "title": "No tenés solicitudes pendientes",
     "desc": "Cuando un administrador necesite que aclares algo, vas a verlo acá."

@@ -3,6 +3,18 @@
   "subtitle": "Manage your personal details, availability, and profile photo.",
   "loading": "Loading your profile…",
   "loadError": "We couldn't load your profile.",
+  "flash": {
+    "photoUpdated": "Profile photo updated.",
+    "passwordUpdated": "Password updated.",
+    "nameUpdated": "Name updated.",
+    "surnameUpdated": "Surname updated.",
+    "pickupSpotAdded": "Pickup spot added.",
+    "pickupSpotUpdated": "Pickup spot updated.",
+    "pickupSpotRemoved": "Pickup spot removed.",
+    "pickupSpotInUse": "Can't remove: it's the only pickup spot of one of your listings. Reassign it first.",
+    "pickupSpotEditError": "Couldn't save the pickup spot. Check the fields.",
+    "cbuUpdated": "CBU updated."
+  },
   "identity": {
     "fullName": "{{name}} {{surname}}"
   },

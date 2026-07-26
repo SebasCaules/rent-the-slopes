@@ -310,6 +310,15 @@ describe('RentsDashboardPage', () => {
     expect(screen.queryByRole('link', { name: 'Explorar catálogo' })).not.toBeInTheDocument();
   });
 
+  it('renders an ErrorPage instead of the empty state when the content fetch fails (DS-02)', async () => {
+    server.use(http.get('*/api/rents', () => HttpResponse.json({ message: 'boom' }, { status: 500 })));
+    renderPage();
+
+    const errorPage = await screen.findByTestId('error-page');
+    expect(errorPage).toHaveAttribute('data-code', '500');
+    expect(screen.queryByText('No hay reservas')).not.toBeInTheDocument();
+  });
+
   it('shows the rentStateError flash as a toast exactly once and strips the query param from the URL', async () => {
     renderPage('/dashboard/rents?rentStateError=true');
 

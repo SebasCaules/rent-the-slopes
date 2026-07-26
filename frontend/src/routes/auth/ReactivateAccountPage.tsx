@@ -13,6 +13,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { AuthAlert } from '../../components/AuthAlert';
 import { AuthNavbar } from '../../components/AuthNavbar';
 import { H2 } from '../../components/H2';
 import { P } from '../../components/P';
@@ -79,9 +80,12 @@ export function ReactivateAccountPage() {
                   </div>
 
                   {isError && (
-                    <p role="alert" className="text-color-deep-crimson mb-3">
-                      {t('error')}
-                    </p>
+                    <AuthAlert
+                      variant="danger"
+                      iconClass="bi-exclamation-triangle-fill"
+                      message={t('error')}
+                      className="mb-3"
+                    />
                   )}
 
                   <Button

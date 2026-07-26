@@ -1,6 +1,7 @@
 {
   "title": "Gestión de ubicaciones",
   "subtitle": "Revisá las solicitudes de nuevas ubicaciones y aprobá o rechazá cada una.",
+  "loading": "Cargando…",
   "count": {
     "aria": "Cantidad de ubicaciones"
   },

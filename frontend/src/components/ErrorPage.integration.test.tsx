@@ -101,7 +101,8 @@ describe('ErrorPage wiring via errorPageProps (S-F0.8)', () => {
     const page = screen.getByTestId('error-page');
     expect(page.dataset.code).toBe('409');
     expect(page.dataset.variant).toBeUndefined();
-    expect(page.querySelector('h1')?.textContent).toBe(i18n.t('error.409.heading', { ns: 'errors' }));
+    // The resolved heading now renders as the H2 (the H1 shows the numeric code, DS-01).
+    expect(page.querySelector('h2')?.textContent).toBe(i18n.t('error.409.heading', { ns: 'errors' }));
   });
 
   it('renders the pickupSpot variant for a 409 with errorCode PICKUP_SPOT_CONFLICT', async () => {
@@ -120,13 +121,14 @@ describe('ErrorPage wiring via errorPageProps (S-F0.8)', () => {
     const page = screen.getByTestId('error-page');
     expect(page.dataset.code).toBe('409');
     expect(page.dataset.variant).toBe('pickupSpot');
-    expect(page.querySelector('h1')?.textContent).toBe(
+    // The resolved heading now renders as the H2 (the H1 shows the numeric code, DS-01).
+    expect(page.querySelector('h2')?.textContent).toBe(
       i18n.t('error.409.pickupSpot.heading', { ns: 'errors' }),
     );
     expect(page.querySelector('p')?.textContent).toBe(i18n.t('error.409.pickupSpot.desc', { ns: 'errors' }));
     // La variante pickupSpot debe resolver a un texto DISTINTO del 409 genérico —
     // si esto falla, `errorPageProps`/`ErrorPage` está devolviendo la key default.
-    expect(page.querySelector('h1')?.textContent).not.toBe(i18n.t('error.409.heading', { ns: 'errors' }));
+    expect(page.querySelector('h2')?.textContent).not.toBe(i18n.t('error.409.heading', { ns: 'errors' }));
   });
 
   it('renders the generic ErrorPage for a 500', async () => {

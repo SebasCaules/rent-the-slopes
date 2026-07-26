@@ -38,6 +38,7 @@ import { ImageUpload } from '../../components/ImageUpload';
 import { StarRatingInput } from '../../components/StarRatingInput';
 import type { StarValue } from '../../components/StarRatingInput';
 import { ErrorPage } from '../../components/ErrorPage';
+import { PageLoading } from '../../components/PageLoading';
 import { useToast } from '../../components/ToastProvider';
 import { useDocumentTitle } from '../useDocumentTitle';
 import { errorPageProps } from '../../api/client';
@@ -211,13 +212,7 @@ export function RentReviewPage() {
   }
 
   if (isLoading) {
-    return (
-      <section className="section-secondary">
-        <div className="container">
-          <p>{t('loading')}</p>
-        </div>
-      </section>
-    );
+    return <PageLoading text={t('loading')} />;
   }
 
   if (isError || !rent) {

@@ -384,6 +384,45 @@ describe('RentManagePage — review section', () => {
     expect(ctas.length).toBeGreaterThan(0);
   });
 
+  it('DS-08: the finalized banner uses .rent-finalized (not a second <h1>) and the page keeps exactly one <h1>', async () => {
+    loginAs(RENTER_ID);
+    mockRent(makeRent({ status: 'PAYMENT_ACCEPTED', canReview: true, canInitiateReturn: false }));
+    mockProduct();
+
+    renderPage();
+
+    await screen.findAllByText('Dejar reseña');
+    expect(document.querySelector('.rent-finalized')).not.toBeNull();
+    expect(document.querySelectorAll('h1').length).toBe(1);
+  });
+
+  it('DS-08: the review section renders .rent-review with the heading wired via aria-labelledby', async () => {
+    loginAs(RENTER_ID);
+    mockRent(makeRent({ status: 'PAYMENT_ACCEPTED', canReview: false, canInitiateReturn: false }));
+    mockProduct();
+
+    renderPage();
+
+    await screen.findByText('Reseña de esta reserva');
+
+    const section = document.querySelector('.rent-review');
+    expect(section).not.toBeNull();
+    const heading = section?.querySelector('#rentReviewTitle');
+    expect(heading).not.toBeNull();
+    expect(section).toHaveAttribute('aria-labelledby', 'rentReviewTitle');
+  });
+
+  it('DS-08: the hero title carries .rent-manage__title', async () => {
+    loginAs(RENTER_ID);
+    mockRent(makeRent({ status: 'PENDING' }));
+    mockProduct();
+
+    renderPage();
+
+    await screen.findByText('Renata Renter');
+    expect(document.querySelector('h1.rent-manage__title')).not.toBeNull();
+  });
+
   it('renders the ReviewCard when _links.review is present, without a review CTA', async () => {
     loginAs(RENTER_ID);
     mockRent(

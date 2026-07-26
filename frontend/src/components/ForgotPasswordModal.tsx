@@ -15,12 +15,24 @@
 // para que pueda limpiar ese error de servidor (el estado del error de
 // servidor vive en el padre — mismo patrón que `handleEmailChange` en
 // `LoginPage`).
-import { useId, useState } from 'react';
+//
+// Migrado al shell compartido `Modal` (`variant="feedback"`, DS-04/DS-05,
+// `0_Plans/audits/design-system/TODO_design-system.md`) — gana Escape + click-afuera + scroll-lock
+// + focus-trap. El botón de submit vive en el slot `footer` de `Modal` (fuera del árbol del
+// `<form>`, que ahora envuelve solo el bloque de contenido) y se asocia vía el atributo HTML
+// `form="forgot-password-form"` — el submit por click y por Enter en el input siguen disparando
+// el mismo `onSubmit`/`handleSubmit`. `ModalProps` no expone un `closeButtonDisabled`/`disabled`
+// para el botón interno de la X, así que la paridad con el `disabled={isPending}` original se
+// resuelve acá con `handleClose` (no-op mientras `isPending`), pasado como `onClose` a `Modal` —
+// la X sigue siendo clickeable (sin atributo `disabled` propio) pero deja de tener efecto,
+// igual que `dismissible={!isPending}` ya hace para Escape/click-afuera.
+import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
-import { cx } from '../lib/cx';
+import { Modal } from './Modal';
 import { TextInput } from './TextInput';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const FORM_ID = 'forgot-password-form';
 
 export interface ForgotPasswordModalProps {
   /** Controls visibility; when false the modal renders nothing. */
@@ -69,13 +81,8 @@ export function ForgotPasswordModal({
   emailInvalidLabel,
   className,
 }: ForgotPasswordModalProps) {
-  const labelId = useId();
   const [email, setEmail] = useState('');
   const [formatError, setFormatError] = useState<string | undefined>(undefined);
-
-  if (!open) {
-    return null;
-  }
 
   function handleEmailChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>): void {
     setEmail(event.target.value);
@@ -98,82 +105,75 @@ export function ForgotPasswordModal({
     onSubmit(trimmed);
   }
 
+  // `Modal`'s corner X always fires `onClose` unconditionally (no `closeButtonDisabled` slot in
+  // its contract). Guard here so it matches the pre-migration `disabled={isPending}` on that
+  // button: `dismissible={!isPending}` already blocks Escape/backdrop, this closes the gap for
+  // the X specifically instead of leaving it a disclosed-but-unfixed regression.
+  function handleClose(): void {
+    if (isPending) {
+      return;
+    }
+    onClose();
+  }
+
   return (
-    <>
-      <div
-        className="modal fade show d-block"
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={labelId}
-      >
-        <div className="modal-dialog modal-dialog-centered">
-          <div className={cx('modal-content border-0 shadow-lg rounded-4 position-relative', className)}>
-            <button
-              type="button"
-              className="btn-close position-absolute modal-close-corner"
-              aria-label={closeLabel}
-              onClick={onClose}
-              disabled={isPending}
-            />
-
-            {/* noValidate: same reasoning as LoginPage's own form — client-side
-                validation is our own EMAIL_PATTERN + i18n message, not the
-                browser's native (untranslated) constraint-validation tooltip
-                for type="email". */}
-            <form onSubmit={handleSubmit} className="forgot-password-form" noValidate>
-              <div className="px-4 pt-4 pb-0 text-center">
-                <div className="feedback-modal__icon feedback-modal__icon--success mb-3">
-                  <i className="bi bi-shield-lock-fill feedback-modal__icon-glyph" aria-hidden="true" />
-                </div>
-                <h5 className="feedback-modal__title mb-0" id={labelId}>
-                  {title}
-                </h5>
-              </div>
-
-              <div className="px-4 pt-3 pb-2 text-center">
-                <p className="feedback-modal__body mb-3">{description}</p>
-                <div className="text-start">
-                  <TextInput
-                    id="forgot-email"
-                    label={emailLabel}
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={handleEmailChange}
-                    error={formatError ?? error}
-                    maxLength={255}
-                    charCount={false}
-                    disabled={isPending}
-                  />
-                </div>
-              </div>
-
-              <div className="d-flex justify-content-center gap-2 px-4 pb-4 pt-2">
-                <button
-                  type="button"
-                  className="btn btn-custom btn-secondary-custom btn-md-custom px-4"
-                  onClick={onClose}
-                  disabled={isPending}
-                >
-                  {cancelLabel}
-                </button>
-                <button
-                  type="submit"
-                  className="btn btn-custom btn-primary-custom btn-md-custom px-4"
-                  disabled={isPending}
-                >
-                  {isPending && (
-                    <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" />
-                  )}
-                  {isPending ? sendingLabel : submitLabel}
-                </button>
-              </div>
-            </form>
-          </div>
+    <Modal
+      open={open}
+      onClose={handleClose}
+      dismissible={!isPending}
+      variant="feedback"
+      icon={{ className: 'bi bi-shield-lock-fill', tone: 'success' }}
+      title={title}
+      titleClassName="mb-0"
+      closeLabel={closeLabel}
+      contentClassName={className}
+      footerClassName="gap-2"
+      footer={
+        <>
+          <button
+            type="button"
+            className="btn btn-custom btn-secondary-custom btn-md-custom px-4"
+            onClick={onClose}
+            disabled={isPending}
+          >
+            {cancelLabel}
+          </button>
+          <button
+            type="submit"
+            form={FORM_ID}
+            className="btn btn-custom btn-primary-custom btn-md-custom px-4"
+            disabled={isPending}
+          >
+            {isPending && (
+              <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" />
+            )}
+            {isPending ? sendingLabel : submitLabel}
+          </button>
+        </>
+      }
+    >
+      {/* noValidate: same reasoning as LoginPage's own form — client-side
+          validation is our own EMAIL_PATTERN + i18n message, not the
+          browser's native (untranslated) constraint-validation tooltip
+          for type="email". The submit button lives outside this element (in
+          `Modal`'s `footer` slot) and is associated via `form={FORM_ID}`. */}
+      <form id={FORM_ID} onSubmit={handleSubmit} className="forgot-password-form" noValidate>
+        <p className="mb-3">{description}</p>
+        <div className="text-start">
+          <TextInput
+            id="forgot-email"
+            label={emailLabel}
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={handleEmailChange}
+            error={formatError ?? error}
+            maxLength={255}
+            charCount={false}
+            disabled={isPending}
+          />
         </div>
-      </div>
-      <div className="modal-backdrop fade show" />
-    </>
+      </form>
+    </Modal>
   );
 }

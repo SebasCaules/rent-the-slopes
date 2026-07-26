@@ -1,6 +1,7 @@
 {
   "title": "Mis favoritos",
   "subtitle": "Productos que guardaste para volver a ver más tarde.",
+  "loading": "Cargando…",
   "empty": {
     "title": "Sin favoritos",
     "desc": "Todavía no guardaste ningún producto.",

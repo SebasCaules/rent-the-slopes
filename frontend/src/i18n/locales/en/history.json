@@ -2,6 +2,7 @@
   "title": "My history",
   "subtitle": "Products you recently viewed, in case you want to find them again.",
   "lastViewed": "Last viewed:",
+  "loading": "Loading…",
   "empty": {
     "title": "No history yet",
     "desc": "You haven't viewed any product yet.",

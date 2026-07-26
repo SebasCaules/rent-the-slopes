@@ -14,6 +14,7 @@ import { server } from '../../test/setup';
 import { setLanguage } from '../../i18n';
 import { ProfilePage } from './ProfilePage';
 import { AuthProvider } from '../../auth/AuthContext';
+import { ToastProvider } from '../../components/ToastProvider';
 import * as tokenStore from '../../auth/tokenStore';
 
 const USER_ID = 2;
@@ -103,14 +104,16 @@ function renderProfilePage(initialPath = '/profile') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <MemoryRouter initialEntries={[initialPath]}>
-          <Routes>
-            <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/login" element={<div data-testid="login-page">login</div>} />
-          </Routes>
-        </MemoryRouter>
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <MemoryRouter initialEntries={[initialPath]}>
+            <Routes>
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/login" element={<div data-testid="login-page">login</div>} />
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>
+      </ToastProvider>
     </QueryClientProvider>,
   );
 }
@@ -248,6 +251,32 @@ describe('ProfilePage', () => {
       await within(dialog).findByText(/No se puede eliminar/),
     ).toBeInTheDocument();
     expect(screen.getByText('Local en el centro de Bariloche')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'No se puede eliminar: es el único punto de retiro de alguna de tus publicaciones. Reasignala primero.',
+        { selector: '.rts-toast__msg' },
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('updating the name shows a success toast (DS-06, ported from profile/index.jsp flash.nameUpdated)', async () => {
+    loginAsSelf();
+    mockGetSelf(makeSelfUser({ name: 'Martín' }));
+
+    server.use(
+      http.patch('*/api/users/:id', async () =>
+        HttpResponse.json(makeSelfUser({ name: 'Otro Nombre' }), { status: 200 }),
+      ),
+    );
+
+    renderProfilePage();
+
+    await screen.findByLabelText('Nombre');
+    fireEvent.click(within(inlineFieldContainer('Nombre')).getByRole('button', { name: 'Editar' }));
+    fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Otro Nombre' } });
+    fireEvent.click(within(inlineFieldContainer('Nombre')).getByRole('button', { name: 'Confirmar' }));
+
+    expect(await screen.findByText('Nombre actualizado.', { selector: '.rts-toast__msg' })).toBeInTheDocument();
   });
 
   it('?intent=publish with a missing PICKUP_SPOTS prerequisite auto-scrolls and auto-opens the add-spot card', async () => {

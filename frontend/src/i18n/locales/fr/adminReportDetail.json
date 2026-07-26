@@ -6,6 +6,12 @@
     "more": "Voir plus",
     "less": "Voir moins"
   },
+  "flash": {
+    "resolved": "Signalement #{{id}} résolu.",
+    "rejected": "Signalement #{{id}} rejeté.",
+    "reviewStarted": "Enquête démarrée sur le produit #{{id}}.",
+    "questionSent": "Question envoyée au vendeur du signalement #{{id}}."
+  },
   "status": {
     "PENDING": "En attente",
     "RESOLVED": "Résolu",

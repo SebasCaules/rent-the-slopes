@@ -16,7 +16,7 @@ export interface AuthAlertProps {
   variant: AuthAlertVariant;
   /** Bootstrap Icon glyph class, e.g. "bi-envelope-exclamation" (the "bi" base class is added automatically). */
   iconClass: string;
-  title: string;
+  title?: string;
   message: string;
   /** Internal app route for the optional CTA link. */
   ctaTo?: string;
@@ -30,7 +30,7 @@ export function AuthAlert({ variant, iconClass, title, message, ctaTo, ctaLabel,
     <div className={cx('auth-alert', `auth-alert--${variant}`, className)} role="alert">
       <i className={cx('bi', iconClass, 'auth-alert__icon')} aria-hidden="true" />
       <div className="auth-alert__body">
-        <span className="auth-alert__title">{title}</span>
+        {title && <span className="auth-alert__title">{title}</span>}
         <span className="auth-alert__message">{message}</span>
         {ctaTo && ctaLabel && (
           <Link to={ctaTo} className="auth-alert__cta">

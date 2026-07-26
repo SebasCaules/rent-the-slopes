@@ -2,6 +2,7 @@
   "title": "Mi historial",
   "subtitle": "Productos que viste recientemente, por si querés volver a encontrarlos.",
   "lastViewed": "Visto por última vez:",
+  "loading": "Cargando…",
   "empty": {
     "title": "Sin historial",
     "desc": "Todavía no viste ningún producto.",

@@ -137,6 +137,7 @@
   },
   "reviews": {
     "sectionTitle": "Reviews",
+    "loadError": "We couldn't load the reviews.",
     "empty": {
       "title": "No reviews yet",
       "desc": "This product has no reviews yet."

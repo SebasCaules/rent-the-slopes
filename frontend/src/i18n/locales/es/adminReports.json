@@ -2,6 +2,7 @@
   "title": "Reportes de productos",
   "subtitle": "Revisá los reportes enviados por los usuarios y tomá acción cuando corresponda.",
   "panelCountAria": "Cantidad de resultados",
+  "loading": "Cargando…",
   "subTabs": {
     "aria": "Subsecciones de reportes",
     "dashboard": "Dashboard",

@@ -219,6 +219,10 @@ div.share-modal__icon {
   background-color: var(--color-surface-muted);
   color: var(--color-text-muted);
   font-size: 0.8rem;
+  /* Own alignment, independent of the ambient `.text-center` on Modal's `feedback` body
+     wrapper (`Modal.tsx`) — the pre-migration shell's equivalent block had no `text-center`,
+     so this readonly value was always left-aligned. */
+  text-align: left;
 }
 
 /* Copy button lives flush inside the pill — no own border; left edge is the divider.

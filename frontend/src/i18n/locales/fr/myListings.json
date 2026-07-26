@@ -1,6 +1,7 @@
 {
   "title": "Mes annonces",
   "subtitle": "Gérez vos annonces : activez ou mettez en pause, modifiez, consultez les statistiques, disponibilités, modération et signalements, dupliquez ou supprimez des produits.",
+  "loading": "Chargement…",
   "reports": {
     "entryPoint": {
       "link": "Demandes de modération",

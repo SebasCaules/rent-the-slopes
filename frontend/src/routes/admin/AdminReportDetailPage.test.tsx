@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { setLanguage } from '../../i18n';
+import { ToastProvider } from '../../components/ToastProvider';
 import { server } from '../../test/setup';
 import { productHandlers, reportHandlers, adminActionHandlers, resetMockData } from '../../test/msw/handlers';
 import { AdminReportDetailPage, selectReportHero } from './AdminReportDetailPage';
@@ -15,11 +16,13 @@ function renderPage(reportId: number) {
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[`/admin/reports/${reportId}`]}>
-        <Routes>
-          <Route path="/admin/reports/:reportId" element={<AdminReportDetailPage />} />
-        </Routes>
-      </MemoryRouter>
+      <ToastProvider>
+        <MemoryRouter initialEntries={[`/admin/reports/${reportId}`]}>
+          <Routes>
+            <Route path="/admin/reports/:reportId" element={<AdminReportDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>
     </QueryClientProvider>,
   );
 }

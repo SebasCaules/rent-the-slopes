@@ -39,6 +39,7 @@ import type { RentedRange } from '../../components/AvailabilityCalendar';
 import { ErrorPage } from '../../components/ErrorPage';
 import { H4 } from '../../components/H4';
 import { PageHeader } from '../../components/PageHeader';
+import { PageLoading } from '../../components/PageLoading';
 import { RentStatusBadge } from '../../components/RentStatusBadge';
 import { useDocumentTitle } from '../useDocumentTitle';
 
@@ -105,13 +106,7 @@ export function ProductAvailabilityPage() {
   }
 
   if (isLoading) {
-    return (
-      <section className="section-secondary section-secondary--compact">
-        <div className="container">
-          <p>{t('loading')}</p>
-        </div>
-      </section>
-    );
+    return <PageLoading text={t('loading')} className="section-secondary--compact" />;
   }
 
   if (isError || !data) {

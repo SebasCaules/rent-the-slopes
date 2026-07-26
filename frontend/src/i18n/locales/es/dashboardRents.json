@@ -1,5 +1,6 @@
 {
   "title": "Mis reservas",
+  "loading": "Cargando…",
   "subtitle": "Seguí el estado de las reservas que solicitaste y filtralas por estado.",
   "sidebar": {
     "title": "Estado de las reservas"

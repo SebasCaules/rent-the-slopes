@@ -45,6 +45,7 @@ import { P } from '../../components/P';
 import { Button } from '../../components/Button';
 import { ErrorPage } from '../../components/ErrorPage';
 import { ExistingImageGallery } from '../../components/ExistingImageGallery';
+import { PageLoading } from '../../components/PageLoading';
 import { ProductBasicFields } from '../../components/ProductBasicFields';
 import { ProductPricingFields } from '../../components/ProductPricingFields';
 import { PaymentMethodsFields } from '../../components/PaymentMethodsFields';
@@ -110,13 +111,7 @@ export function EditProductPage() {
   const { data: pickupSpotCatalog = [] } = usePickupSpots(ownerId);
 
   if (productLoading || locationsLoading) {
-    return (
-      <section className="section-secondary">
-        <div className="container">
-          <p>{t('loading')}</p>
-        </div>
-      </section>
-    );
+    return <PageLoading text={t('loading')} />;
   }
 
   const errPageProps = errorPageProps(productError);
@@ -350,7 +345,11 @@ function EditProductForm({ productId, product, locations, pickupSpotCatalog }: E
 
           <main className="publish-layout">
             <form className="publish-form" noValidate onSubmit={handleSubmit}>
-              {saveError && <div className="publish-feedback">{saveError}</div>}
+              {saveError && (
+                <div className="publish-feedback" role="alert">
+                  {saveError}
+                </div>
+              )}
 
               <ExistingImageGallery
                 title={t('images.title')}
@@ -409,7 +408,7 @@ function EditProductForm({ productId, product, locations, pickupSpotCatalog }: E
                   options: conditionOptions,
                   error: fieldError(serverErrors, 'condition'),
                 }}
-                locationRequestHref="/locations/request"
+                locationRequestTo="/locations/request"
                 messages={fieldMessages}
               />
 
@@ -433,7 +432,7 @@ function EditProductForm({ productId, product, locations, pickupSpotCatalog }: E
                 onAcceptsBankTransferChange={setAcceptsBankTransfer}
                 acceptsCashError={fieldError(serverErrors, 'acceptsCash')}
                 acceptsBankTransferError={fieldError(serverErrors, 'acceptsBankTransfer')}
-                profileHref="/profile"
+                profileTo="/profile"
                 messages={fieldMessages}
               />
 
@@ -447,7 +446,7 @@ function EditProductForm({ productId, product, locations, pickupSpotCatalog }: E
                 onAddNewSpot={() => setNewSpots((rows) => [...rows, {}])}
                 onRemoveNewSpot={(i) => setNewSpots((rows) => rows.filter((_, idx) => idx !== i))}
                 newSpotsError={fieldError(serverErrors, 'newSpots')}
-                profileHref="/profile"
+                profileTo="/profile"
                 messages={fieldMessages}
               />
 

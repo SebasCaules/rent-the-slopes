@@ -2,6 +2,7 @@
   "title": "Signalements de produits",
   "subtitle": "Examinez les signalements envoyés par les utilisateurs et prenez les mesures nécessaires.",
   "panelCountAria": "Nombre de résultats",
+  "loading": "Chargement…",
   "subTabs": {
     "aria": "Sous-sections des signalements",
     "dashboard": "Tableau de bord",

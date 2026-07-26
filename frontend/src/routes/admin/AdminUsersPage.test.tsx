@@ -11,6 +11,7 @@ import { http, HttpResponse } from 'msw';
 import { setLanguage } from '../../i18n';
 import { server } from '../../test/setup';
 import { userHandlers, resetMockData } from '../../test/msw/handlers';
+import { ToastProvider } from '../../components/ToastProvider';
 import { AdminUsersPage } from './AdminUsersPage';
 
 function LocationProbe() {
@@ -24,19 +25,21 @@ function renderPage(initialPath = '/admin/users') {
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[initialPath]}>
-        <Routes>
-          <Route
-            path="/admin/users"
-            element={
-              <>
-                <LocationProbe />
-                <AdminUsersPage />
-              </>
-            }
-          />
-        </Routes>
-      </MemoryRouter>
+      <ToastProvider>
+        <MemoryRouter initialEntries={[initialPath]}>
+          <Routes>
+            <Route
+              path="/admin/users"
+              element={
+                <>
+                  <LocationProbe />
+                  <AdminUsersPage />
+                </>
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>
     </QueryClientProvider>,
   );
 }

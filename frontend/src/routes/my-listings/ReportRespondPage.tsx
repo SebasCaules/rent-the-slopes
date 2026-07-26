@@ -35,6 +35,7 @@ import { TextInput } from '../../components/TextInput';
 import { Button } from '../../components/Button';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { ErrorPage } from '../../components/ErrorPage';
+import { PageLoading } from '../../components/PageLoading';
 import { useToast } from '../../components/ToastProvider';
 import { errorPageProps } from '../../api/client';
 import { isHttpStatus } from '../../api/errors';
@@ -119,13 +120,7 @@ export function ReportRespondPage() {
   }
 
   if (isLoading) {
-    return (
-      <section className="section-secondary">
-        <div className="container">
-          <p>{t('loading')}</p>
-        </div>
-      </section>
-    );
+    return <PageLoading text={t('loading')} />;
   }
 
   if (isError || !report) {
@@ -176,7 +171,7 @@ export function ReportRespondPage() {
   return (
     <section className="section-secondary">
       <div className="container">
-        <PageHeader title={t('title')} backHref="/my-listings/reports" backText={t('back')} className="admin-header" />
+        <PageHeader title={t('title')} backHref="/my-listings/reports" backText={t('back')} />
 
         <div className="row g-4">
           <div className="col-12 col-lg-8">

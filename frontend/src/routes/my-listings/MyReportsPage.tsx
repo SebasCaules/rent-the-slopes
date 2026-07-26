@@ -20,9 +20,12 @@ import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '../../components/PageHeader';
 import { EmptyState } from '../../components/EmptyState';
+import { ErrorPage } from '../../components/ErrorPage';
+import { PageLoading } from '../../components/PageLoading';
 import { Pagination } from '../../components/Pagination';
 import { Button } from '../../components/Button';
 import { useDocumentTitle } from '../useDocumentTitle';
+import { errorPageProps } from '../../api/client';
 import {
   useReportsAwaitingProviderResponse,
   useReportedProducts,
@@ -47,7 +50,12 @@ export function MyReportsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const page = Math.max(1, Number.parseInt(searchParams.get('page') ?? '1', 10) || 1);
 
-  const { data, isLoading: isReportsLoading } = useReportsAwaitingProviderResponse(page);
+  const {
+    data,
+    isLoading: isReportsLoading,
+    isError: isReportsError,
+    error: reportsError,
+  } = useReportsAwaitingProviderResponse(page);
   const content = data?.content ?? [];
 
   const productIds = content
@@ -57,6 +65,17 @@ export function MyReportsPage() {
 
   const productResults = useReportedProducts(productIds);
   const conversationResults = useReportConversations(reportIds);
+
+  // Aggregated guard (DS-02): the reports list AND every per-row product/conversation
+  // resolution gate `<ErrorPage>` — same reasoning as `HistoryPage`, no dedicated degraded
+  // state exists per row here, so a real failure must not render as a shorter inbox.
+  const isError =
+    isReportsError ||
+    productResults.some((result) => result.isError) ||
+    conversationResults.some((result) => result.isError);
+  if (isError) {
+    return <ErrorPage {...(errorPageProps(reportsError) ?? { code: 500 })} />;
+  }
 
   const productsById = new Map<number, ReportedProductSummaryDto>();
   productIds.forEach((id, index) => {
@@ -95,7 +114,9 @@ export function MyReportsPage() {
       <div className="container">
         <PageHeader title={t('title')} subtitle={t('subtitle')} />
 
-        {isEmpty ? (
+        {isLoading ? (
+          <PageLoading text={t('loading')} />
+        ) : isEmpty ? (
           <EmptyState icon="bi-chat-left-dots" title={t('empty.title')} description={t('empty.desc')} />
         ) : (
           <>

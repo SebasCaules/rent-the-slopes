@@ -202,7 +202,12 @@ describe('PickupSpotOnboardingPage', () => {
 
     renderPage();
 
-    const banner = await screen.findByRole('status');
+    // Wait for the form (only present once the guard query has resolved) before
+    // querying the banner — `PageLoading`'s placeholder is also `role="status"`
+    // while the query is in flight, so `findByRole('status')` right after render
+    // would race and match the loading placeholder instead of the banner.
+    await screen.findByLabelText(DESCRIPTION_LABEL);
+    const banner = screen.getByRole('status');
     expect(banner).toHaveTextContent('Te falta completar:');
     expect(within(banner).getByText('Dirección')).toBeInTheDocument();
     expect(within(banner).getByText('Horario desde')).toBeInTheDocument();

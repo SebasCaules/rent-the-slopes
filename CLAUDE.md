@@ -11,6 +11,14 @@ This is a Spring MVC rental marketplace web application built with Java 21. It f
 
 This contract/implementation split enforces loose coupling and makes each layer independently testable (service tests mock DAOs via interfaces; persistence tests run against a real in-memory DB).
 
+**El proyecto está migrando a API REST + SPA React.** Antes de tocar cualquier archivo de `webapp/`,
+consultar `MIGRATION.md` (importado abajo): dice, path por path, qué es LEGACY (Spring MVC/JSP, muere
+en el paso FIN.1), qué es FINAL (la entrega) y qué es COMPARTIDO. **Nada nuevo entra a
+`controller/`, `form/`, `views/` ni `tags/`** — el código nuevo va a `webapp/.../api/` o a `frontend/`.
+Los `docs/*.md` de abajo describen convenciones que siguen vigentes para el dominio; las secciones
+específicas de JSP/MVC aplican solo al legacy congelado.
+
+@MIGRATION.md
 @docs/setup.md
 @docs/architecture.md
 @docs/testing.md

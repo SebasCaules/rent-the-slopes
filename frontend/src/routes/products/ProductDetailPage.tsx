@@ -27,6 +27,7 @@ import { ImageCarousel } from '../../components/ImageCarousel';
 import { DateRangePicker } from '../../components/DateRangePicker';
 import type { DateRangeValue } from '../../components/DateRangePicker';
 import { EmptyState } from '../../components/EmptyState';
+import { PageLoading } from '../../components/PageLoading';
 import { Pagination } from '../../components/Pagination';
 import { FeedbackModal } from '../../components/FeedbackModal';
 import { ShareLinkModal } from '../../components/ShareLinkModal';
@@ -113,7 +114,7 @@ export function ProductDetailPage() {
   }, [product, tCommon]);
 
   const { data: availability } = useProductAvailability(productId);
-  const { data: reviewsPage } = useProductReviews(productId, reviewPage);
+  const { data: reviewsPage, isError: isReviewsError } = useProductReviews(productId, reviewPage);
   const { show: showToast } = useToast();
 
   const loggedUserId = getCurrentUserId();
@@ -289,13 +290,7 @@ export function ProductDetailPage() {
   }
 
   if (isLoading) {
-    return (
-      <section className="section-secondary">
-        <div className="container">
-          <p>{t('loading')}</p>
-        </div>
-      </section>
-    );
+    return <PageLoading text={t('loading')} />;
   }
 
   if (isError || !product) {
@@ -677,7 +672,12 @@ export function ProductDetailPage() {
             ) : null}
           </div>
 
-          {reviewsContent.length === 0 ? (
+          {isReviewsError ? (
+            // The product itself loaded fine — a failed reviews fetch must not be painted as
+            // "no reviews yet" (DS-02): it's a section-scoped error, not a whole-page one, so
+            // it doesn't warrant a full `ErrorPage`.
+            <p role="alert">{t('reviews.loadError')}</p>
+          ) : reviewsContent.length === 0 ? (
             <EmptyState icon="bi-chat-square-text" title={t('reviews.empty.title')} description={t('reviews.empty.desc')} />
           ) : (
             <>

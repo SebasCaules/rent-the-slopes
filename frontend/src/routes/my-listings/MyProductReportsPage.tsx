@@ -23,11 +23,12 @@
 // El CTA "Responder" navega a la pantalla 11 (S-F3.10, `/my-listings/reports/:reportId`,
 // todavía no integrada) y solo aparece bajo las 3 condiciones exactas del contrato:
 // `status === 'PENDING' && hasAdminQuestion && !hasProviderResponse`.
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '../../components/PageHeader';
 import { EmptyState } from '../../components/EmptyState';
 import { Pagination } from '../../components/Pagination';
+import { Button } from '../../components/Button';
 import { ProductCard } from '../../components/ProductCard';
 import type { ProductCardData } from '../../components/ProductCard';
 import { ErrorPage } from '../../components/ErrorPage';
@@ -191,12 +192,12 @@ function ReportSection({ report, conversation, t }: ReportSectionProps) {
 
       {canRespond && (
         <div className="d-flex justify-content-end mt-3">
-          <Link
+          <Button
+            text={t('respond.cta')}
+            variant="primary"
+            size="sm"
             to={`/my-listings/reports/${report.id}`}
-            className="btn btn-custom btn-primary-custom btn-sm-custom"
-          >
-            {t('respond.cta')}
-          </Link>
+          />
         </div>
       )}
     </article>
@@ -271,7 +272,14 @@ export function MyProductReportsPage() {
         <div className="row g-4">
           <div className="col-12 col-lg-8">
             {isLoading ? (
-              <p>{t('loading')}</p>
+              // Nested one column deep inside this page's own `section-secondary` +
+              // `container` (DS-11 §PageLoading is meant for a top-level loading route,
+              // not a column inside an already-rendered layout) — a plain, unwrapped
+              // status line avoids stacking a second `section-secondary` (4rem padding +
+              // background) inside the 8-col cell.
+              <p role="status" aria-busy="true">
+                {t('loading')}
+              </p>
             ) : isEmpty ? (
               <EmptyState icon="bi-shield-check" title={t('empty.title')} description={t('empty.desc')} />
             ) : (

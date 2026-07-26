@@ -20,6 +20,8 @@
 | M-R1 | (rents) | Descartado explícitamente en V8 | `0_Plans/legacy-plans/audits/2daEntrega/V8/TODO_2daEntrega.md` |
 | 13 ítems "abiertos" de ESTADO.md | Pendientes heredados V1→V4 | Los 13 verificados **STALE** en V7 (ya no aplicaban al código actual) | `0_Plans/legacy-plans/audits/2daEntrega/V7/TODO_2daEntrega.md` |
 | M-04 | `RentJpaDao.findByProduct` sin JOIN FETCH | Falso positivo (relación to-one, no dispara N+1) | `0_Plans/persistence/fix-m04-rent-findbyproduct-join-fetch.md` |
+| (DS, retirado) | `admin-report-section__title` alterna `<h2>`/`<h3>` entre pantallas de reportes de la SPA | **Fidelidad de port**: la incoherencia existe idéntica en el JSP y ningún original usaba `<paw:hN>`, así que el markup crudo en React es paridad correcta (`my-listings/product-reports.jsp:93,151` usan `<h3>` y `:221` `<h2>`; `report-respond.jsp` y `admin/report-detail.jsp` usan `<h2>`). El salto de nivel h1→h3 se registró como deuda oportunista en la tabla `S-nn`, no como hallazgo | `0_Plans/audits/design-system/TODO_design-system.md` §Apéndice C |
+| (DS, retirado) | "Resetear contraseña" usa `<Button>` en una rama del ternario y `<button>` crudo en la otra (`AdminUsersPage`) | **Fidelidad de port**: el `<c:choose>` de `admin/users.jsp:418-441` tiene la misma asimetría | `0_Plans/audits/design-system/TODO_design-system.md` §Apéndice C |
 
 ## Cerrados con fix aplicado (verificar contra ESTADO antes de re-reportar)
 

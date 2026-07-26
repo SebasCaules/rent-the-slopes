@@ -1,5 +1,6 @@
 {
   "title": "Received rentals",
+  "loading": "Loading…",
   "subtitle": "Manage the rental requests on your products and filter them by status.",
   "sidebarTitle": "Rental status",
   "tab": {

@@ -4,7 +4,7 @@
 >
 > **Regla madre:** Jersey reemplaza **solo controllers**. `services`, `persistence` (JPA/Hibernate, patrón 1+1, clamp en el DAO), `models`, Spring Security (motor de authz), `MessageSource`, transacciones → **intactos**.
 >
-> **Consumidor:** la SPA de [`02-react-spa.md`](02-react-spa.md). El contrato de esta API es lo que ese plan consume.
+> **Consumidor:** la SPA de [`02-react-spa.md`](../../legacy-plans/rest-migration/final-superseded/02-react-spa.md). El contrato de esta API es lo que ese plan consume.
 
 ---
 
@@ -482,5 +482,5 @@ Tras cada ola: `mvn clean package` verde + `curl -v` de un GET, un POST (201+Loc
 
 ## Ver también
 - [`00-decisiones-y-convenciones.md`](00-decisiones-y-convenciones.md) — el contrato (todas las reglas citadas acá).
-- [`02-react-spa.md`](02-react-spa.md) — el cliente que consume esta API.
+- [`02-react-spa.md`](../../legacy-plans/rest-migration/final-superseded/02-react-spa.md) — el cliente que consume esta API.
 - Fuentes: `concepts/rest-api-jersey.md` (§5–§8 setup+validación) · `sources/clases-9-10-rest-jersey.md` · `sources/correcciones-finales-defensa.md`.

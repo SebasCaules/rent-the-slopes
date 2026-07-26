@@ -2,6 +2,7 @@
   "title": "Product reports",
   "subtitle": "Review user-submitted reports and take action when needed.",
   "panelCountAria": "Results count",
+  "loading": "Loading…",
   "subTabs": {
     "aria": "Reports sub-sections",
     "dashboard": "Dashboard",

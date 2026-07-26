@@ -49,7 +49,11 @@ import type { Currency } from '../../lib/domain';
 const REPLY_MAX_LENGTH = 500;
 
 /** ISO `YYYY-MM-DD` -> `dd/MM/yyyy` (`pawfn:fmtDate` view-layer equivalent, `docs/views-and-jsp.md`). */
-function formatDisplayDate(isoDate: string): string {
+function formatDisplayDate(isoDate: string | null | undefined): string {
+  // Null-safe como `pawfn:fmtDate` (docs/views-and-jsp.md): ante ausencia, ''.
+  if (!isoDate) {
+    return '';
+  }
   const [year, month, day] = isoDate.split('-');
   return year && month && day ? `${day}/${month}/${year}` : isoDate;
 }
@@ -242,10 +246,10 @@ export function RentManagePage() {
                 <h2 className="text text-h4 mb-2">{t('booking.section')}</h2>
                 <div className="row g-2">
                   <div className="col-6 col-md-4">
-                    <ProductAttribute iconClass="bi-calendar-event" label={t('booking.from')} value={formatDisplayDate(rent.dateFrom)} />
+                    <ProductAttribute iconClass="bi-calendar-event" label={t('booking.from')} value={formatDisplayDate(rent.from)} />
                   </div>
                   <div className="col-6 col-md-4">
-                    <ProductAttribute iconClass="bi-calendar-check" label={t('booking.to')} value={formatDisplayDate(rent.dateTo)} />
+                    <ProductAttribute iconClass="bi-calendar-check" label={t('booking.to')} value={formatDisplayDate(rent.to)} />
                   </div>
                   <div className="col-6 col-md-4">
                     <ProductAttribute

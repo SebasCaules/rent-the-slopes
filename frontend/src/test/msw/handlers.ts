@@ -179,12 +179,41 @@ function toListUserDto(user: UserDto): Record<string, unknown> {
 // auth
 // ---------------------------------------------------------------------------
 
-function nextTokenPair(): { accessToken: string; refreshToken: string } {
+/**
+ * Unsigned JWT-shaped mock tokens (header.payload.signature) so the SPA's local
+ * decoders (`auth/jwt.ts`: uid / roles) work both in node tests and in the
+ * dev-browser worker (`browser.ts`). The signature is fake — the SPA never
+ * verifies it (UX-only decode; the real backend is the authority).
+ */
+function toBase64Url(json: object): string {
+  const b64 = btoa(JSON.stringify(json));
+  return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function nextTokenPair(uid: number, roles: string[]): { accessToken: string; refreshToken: string } {
   authTokenSeq += 1;
-  return {
-    accessToken: `mock-access-token-${authTokenSeq}`,
-    refreshToken: `mock-refresh-token-${authTokenSeq}`,
-  };
+  const header = toBase64Url({ alg: 'none', typ: 'JWT' });
+  const make = (kind: string) =>
+    `${header}.${toBase64Url({ uid, roles, kind, seq: authTokenSeq })}.mock-signature`;
+  return { accessToken: make('access'), refreshToken: make('refresh') };
+}
+
+/** Resolves the mock identity from the Basic credentials: admin emails get ADMIN. */
+function identityFromAuthHeader(authHeader: string): { uid: number; roles: string[] } {
+  if (authHeader.startsWith('Basic ')) {
+    try {
+      const email = atob(authHeader.slice(6)).split(':')[0].toLowerCase();
+      if (email.includes('admin')) {
+        return { uid: 3, roles: ['ADMIN', 'USER'] };
+      }
+      if (email.includes('provider')) {
+        return { uid: 2, roles: ['USER'] };
+      }
+    } catch {
+      /* fall through to default */
+    }
+  }
+  return { uid: DEFAULT_RENTER_ID, roles: ['USER'] };
 }
 
 export const authHandlers = [
@@ -199,9 +228,10 @@ export const authHandlers = [
     if (!authHeader.startsWith('Basic ') && !authHeader.startsWith('Bearer ')) {
       return HttpResponse.json([{ errorMessage: 'Header Authorization mal formado.' }], { status: 400 });
     }
-    const { accessToken, refreshToken } = nextTokenPair();
+    const identity = identityFromAuthHeader(authHeader);
+    const { accessToken, refreshToken } = nextTokenPair(identity.uid, identity.roles);
     return HttpResponse.json(
-      { _links: { self: { href: `/api/users/${DEFAULT_RENTER_ID}` } } },
+      { _links: { self: { href: `/api/users/${identity.uid}` } } },
       {
         status: 200,
         headers: {
@@ -305,16 +335,25 @@ export const userHandlers = [
 // images
 // ---------------------------------------------------------------------------
 
-const PLACEHOLDER_IMAGE_BODY = 'mock-image-binary';
 
 export const imageHandlers = [
   // Base handler always 200s with a placeholder body — the fixtures don't
   // model a full image registry, only the numeric ids referenced elsewhere
   // (profilePictureImageId, imageIds, paymentImageId, photoIds). Override
   // per test for 403 (restricted image) / 404 scenarios.
-  http.get('*/api/images/:id', () =>
-    HttpResponse.text(PLACEHOLDER_IMAGE_BODY, { status: 200, headers: { 'Content-Type': 'image/png' } }),
-  ),
+  http.get('*/api/images/:id', ({ params }) => {
+    // SVG real por id (determinístico) para que la demo en browser muestre
+    // imágenes de verdad; los tests de node no inspeccionan el binario.
+    const id = Number(params.id) || 0;
+    const hues = [205, 155, 25, 275, 340, 95];
+    const hue = hues[id % hues.length];
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480">` +
+      `<rect width="640" height="480" fill="hsl(${hue},45%,82%)"/>` +
+      `<path d="M0 360 L160 200 L280 320 L420 160 L640 380 L640 480 L0 480 Z" fill="hsl(${hue},40%,60%)"/>` +
+      `<circle cx="520" cy="110" r="46" fill="hsl(${hue},70%,92%)"/>` +
+      `<text x="24" y="452" font-family="sans-serif" font-size="28" fill="hsl(${hue},35%,35%)">RTS mock #${id}</text></svg>`;
+    return new HttpResponse(svg, { status: 200, headers: { 'Content-Type': 'image/svg+xml' } });
+  }),
   http.post('*/api/images', () => {
     const id = nextImageId;
     nextImageId += 1;

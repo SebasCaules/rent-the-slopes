@@ -41,8 +41,8 @@ export interface RentManageDto {
   providerEmail: string;
   providerAddress?: string | null;
   providerCbu?: string | null;
-  dateFrom: string;
-  dateTo: string;
+  from: string;
+  to: string;
   totalDays: number;
   pricePerDay: number;
   totalPrice: number;

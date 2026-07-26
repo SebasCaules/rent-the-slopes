@@ -223,6 +223,14 @@ lo resuelve con estado por instancia).
 
 ### Auditoría final F7 (2026-07-25) — cerrada
 
+> **Addendum post-F7 (demo visual con MSW en browser):** el smoke con datos cazó una desviación de
+> contrato que los auditores no muestrearon — `RentManagePage`/`rentManage.ts` leían `dateFrom/dateTo`
+> pero el `RentDto` del spec dice `from/to` (los tests pasaban porque definían sus propios fixtures).
+> Corregido: página+tipo+tests alineados al contrato y `formatDisplayDate` null-safe (paridad con
+> `pawfn:fmtDate`). Además quedó activable el **modo demo sin backend**: `localStorage['rts-mock']='1'`
+> en dev levanta MSW en el browser con las fixtures de los tests (tokens JWT-shaped con rol por email,
+> imágenes SVG determinísticas).
+
 7 dimensiones horizontales sobre la SPA completa + verificación adversarial: 20 findings → 12
 confirmados (6 altas + 6 medias) → **los 12 corregidos en la misma fase** (i18n del chrome
 Footer/Navbar/AuthNavbar, MIME token-request unificado en `src/api/mime.ts`, POST /images a binario

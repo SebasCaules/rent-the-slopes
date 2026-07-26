@@ -149,7 +149,7 @@ public class EmailServiceImpl implements EmailService {
     // Para flows dual-recipient (rent-reminder, return-reminder, return-late, rent-expired)
     // el guard se aplica POR DESTINATARIO en sendReminderTo/sendReturnReminderTo/sendReturnLateTo/sendExpiredTo,
     // de modo que se suprime SOLO el lado deshabilitado y el otro sí recibe.
-    // Detalle del mapeo: 0_Plans/cross-cutting/plan_email-disabled-recipient-guard.md §1
+    // Detalle del mapeo: 0_Plans/legacy-plans/cross-cutting/plan_email-disabled-recipient-guard.md §1
     // =================================================================================
 
     @Async

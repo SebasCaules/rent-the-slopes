@@ -16,14 +16,14 @@
 
 | ID | Qué decía | Por qué se descartó | Dónde |
 |---|---|---|---|
-| A-SEC1 | "CSRF disabled → habilitar" (audit admin-panel, severidad ALTA) | Citación inexacta: `correcciones-cohorte.md` no menciona CSRF; contradice la decisión deliberada de arriba | `docs/security.md` (nota histórica) · `0_Plans/audits/ad-hoc/admin-panel-and-deactivation-audit.md` |
-| M-R1 | (rents) | Descartado explícitamente en V8 | `0_Plans/audits/2daEntrega/V8/TODO_2daEntrega.md` |
-| 13 ítems "abiertos" de ESTADO.md | Pendientes heredados V1→V4 | Los 13 verificados **STALE** en V7 (ya no aplicaban al código actual) | `0_Plans/audits/2daEntrega/V7/TODO_2daEntrega.md` |
+| A-SEC1 | "CSRF disabled → habilitar" (audit admin-panel, severidad ALTA) | Citación inexacta: `correcciones-cohorte.md` no menciona CSRF; contradice la decisión deliberada de arriba | `docs/security.md` (nota histórica) · `0_Plans/legacy-plans/audits/ad-hoc/admin-panel-and-deactivation-audit.md` |
+| M-R1 | (rents) | Descartado explícitamente en V8 | `0_Plans/legacy-plans/audits/2daEntrega/V8/TODO_2daEntrega.md` |
+| 13 ítems "abiertos" de ESTADO.md | Pendientes heredados V1→V4 | Los 13 verificados **STALE** en V7 (ya no aplicaban al código actual) | `0_Plans/legacy-plans/audits/2daEntrega/V7/TODO_2daEntrega.md` |
 | M-04 | `RentJpaDao.findByProduct` sin JOIN FETCH | Falso positivo (relación to-one, no dispara N+1) | `0_Plans/persistence/fix-m04-rent-findbyproduct-join-fetch.md` |
 
 ## Cerrados con fix aplicado (verificar contra ESTADO antes de re-reportar)
 
-- El estado consolidado de TODOS los findings de la 2da entrega (cerrados + pendientes reales) vive en [`0_Plans/audits/2daEntrega/ESTADO.md`](2daEntrega/ESTADO.md) — cruzar contra ese doc antes de reportar cualquier finding con ID conocido (S1, F-xx, H-xx, M-xx...). Reportar como "nuevo" algo que ESTADO lista como cerrado exige mostrar evidencia de regresión (el commit que lo re-introdujo), no solo el patrón en el código.
+- El estado consolidado de TODOS los findings de la 2da entrega (cerrados + pendientes reales) vive en [`0_Plans/legacy-plans/audits/2daEntrega/ESTADO.md`](../legacy-plans/audits/2daEntrega/ESTADO.md) — cruzar contra ese doc antes de reportar cualquier finding con ID conocido (S1, F-xx, H-xx, M-xx...). Reportar como "nuevo" algo que ESTADO lista como cerrado exige mostrar evidencia de regresión (el commit que lo re-introdujo), no solo el patrón en el código.
 
 ## Reglas de reporte que acompañan a este registro
 

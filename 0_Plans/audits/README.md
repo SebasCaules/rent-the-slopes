@@ -2,45 +2,44 @@
 
 Acá vive todo lo que es **revisión** del código (no implementación): dictámenes forenses, pasadas de `/corrector-eyes`, audits one-off.
 
-## Cómo encontrar una auditoría
+> **Archivado 2026-07-25.** Las auditorías de TP1/TP2 y las ad-hoc de la app JSP se movieron a
+> [`../legacy-plans/audits/`](../legacy-plans/audits/). En esta carpeta quedan solo los documentos
+> **vigentes** (`ADJUDICACIONES.md`, `AUDIT_GUIDE.md`, este README) y es donde van los **dictámenes
+> nuevos** de la migración REST + SPA.
+
+## Vigente
+
+| Archivo | Para qué |
+|---|---|
+| [`ADJUDICACIONES.md`](ADJUDICACIONES.md) | **Registro de falsos positivos ya cerrados.** Todo prompt de sub-agente auditor lo incluye para no re-litigar lo adjudicado. Citado por `CLAUDE.md` |
+| [`AUDIT_GUIDE.md`](AUDIT_GUIDE.md) | **Cómo escribir** un dictamen / changelog: formato, severidades, IDs. Obligatorio para toda auditoría nueva |
+
+## Archivado — dónde encontrar lo viejo
 
 | Querés... | Mirá... |
 |---|---|
-| El estado de la **2da entrega** (pendientes + cerrados) — **activo** | [`2daEntrega/ESTADO.md`](2daEntrega/ESTADO.md) |
-| El estado completo de la **1era entrega** (versiones V1 → V3) | [`1eraEntrega/`](1eraEntrega/README.md) |
-| La **última pasada de corrector-eyes** | [`1eraEntrega/corrector-runs/2026-05-03/`](1eraEntrega/corrector-runs/2026-05-03/README.md) |
-| Auditorías one-off (un commit puntual, refactor aislado, scan focalizado) | [`ad-hoc/`](ad-hoc/README.md) |
-| Prompts reutilizables para invocar agentes auditores | [`prompts/`](prompts/README.md) |
-| **Cómo escribir** un dictamen / changelog (formato canónico) | [`AUDIT_GUIDE.md`](AUDIT_GUIDE.md) |
-
-## Estructura
+| El estado de la **2da entrega** (pendientes + cerrados) | [`../legacy-plans/audits/2daEntrega/ESTADO.md`](../legacy-plans/audits/2daEntrega/ESTADO.md) |
+| El estado completo de la **1era entrega** (versiones V1 → V3) | [`../legacy-plans/audits/1eraEntrega/`](../legacy-plans/audits/1eraEntrega/README.md) |
+| La **última pasada de corrector-eyes** | [`../legacy-plans/audits/1eraEntrega/corrector-runs/2026-05-03/`](../legacy-plans/audits/1eraEntrega/corrector-runs/2026-05-03/README.md) |
+| Auditorías one-off (un commit puntual, refactor aislado, scan focalizado) | [`../legacy-plans/audits/ad-hoc/`](../legacy-plans/audits/ad-hoc/README.md) |
+| Prompts reutilizables para invocar agentes auditores | [`../legacy-plans/audits/prompts/`](../legacy-plans/audits/prompts/) |
 
 ```
-audits/
-├── README.md                  ← este archivo
-├── AUDIT_GUIDE.md             ← guía canónica (formato, severidades, IDs)
-│
-├── 2daEntrega/                ← auditorías de la 2da entrega (ACTIVA)
+0_Plans/
+├── audits/                        ← VIGENTE (esta carpeta)
 │   ├── README.md
-│   ├── ESTADO.md              ← AUDIT GENERAL: pendientes + cerrados (fuente única)
-│   ├── plans/                 ← planes paso-a-paso de fixes pendientes
-│   └── archive/               ← dictámenes V1–V4 colapsados + planes cerrados
+│   ├── ADJUDICACIONES.md          ← falsos positivos cerrados
+│   ├── AUDIT_GUIDE.md             ← guía canónica (formato, severidades, IDs)
+│   └── <entrega-final>/           ← dictámenes NUEVOS van acá
 │
-├── 1eraEntrega/               ← auditorías de la 1era entrega (cerrada)
-│   ├── README.md
-│   ├── directives.md          ← directivas del corrector para TP1
-│   ├── V1/                    ← dictamen forense original
-│   ├── V2/                    ← re-auditoría overseer
-│   ├── V3/                    ← re-auditoría + análisis dinámico
-│   └── corrector-runs/        ← pasadas de /corrector-eyes (por fecha)
-│       └── 2026-05-03/
-│
-├── ad-hoc/                    ← auditorías one-off (commits, refactors, descartadas)
-│
-└── prompts/                   ← prompts reutilizables
+└── legacy-plans/audits/           ← ARCHIVO (congelado)
+    ├── 2daEntrega/                ← ESTADO.md, plans/, archive/
+    ├── 1eraEntrega/               ← V1–V3, directives.md, corrector-runs/
+    ├── ad-hoc/                    ← auditorías one-off
+    └── prompts/                   ← prompts reutilizables
 ```
 
-> **Nota sobre 2daEntrega:** las 4 pasadas (V1–V4) fueron colapsadas en `ESTADO.md` (fuente viva). Los dictámenes originales quedan en `archive/`; los `raw-agent-outputs/` intermedios se eliminaron (recuperables vía git). Esto se aparta de la regla "versiones inmutables" de `AUDIT_GUIDE.md` §1, por decisión explícita de consolidar.
+> **Nota sobre 2daEntrega:** las 4 pasadas (V1–V4) fueron colapsadas en `ESTADO.md`. Los dictámenes originales quedan en `archive/`; los `raw-agent-outputs/` intermedios se eliminaron (recuperables vía git). Esto se aparta de la regla "versiones inmutables" de `AUDIT_GUIDE.md` §1, por decisión explícita de consolidar.
 
 ## Convenciones (de `AUDIT_GUIDE.md`)
 
@@ -53,7 +52,7 @@ audits/
 
 | Tipo de auditoría | Va en... |
 |---|---|
-| Pasada exhaustiva pre-entrega (DICTAMEN) | `<entrega>/V<N>/` con sub-carpetas `critica/`, `alta/`, `media-baja/`, `meta/` |
-| Pasada de `/corrector-eyes` (formato GRAVES/CÓDIGO/ADVERTENCIAS) | `<entrega>/corrector-runs/<YYYY-MM-DD>/` |
-| Audit de un commit, refactor aislado, scan focalizado | `ad-hoc/` |
-| Audit que se descartó (input wrong, scope wrong) | `ad-hoc/` con sufijo `-DISCARDED` |
+| Pasada exhaustiva pre-entrega (DICTAMEN) de la entrega final | `audits/<entrega>/V<N>/` con sub-carpetas `critica/`, `alta/`, `media-baja/`, `meta/` |
+| Pasada de `/corrector-eyes` (formato GRAVES/CÓDIGO/ADVERTENCIAS) | `audits/<entrega>/corrector-runs/<YYYY-MM-DD>/` |
+| Audit de un commit, refactor aislado, scan focalizado | `audits/ad-hoc/` (crear la carpeta al primer uso) |
+| Fix **sugerido** que sale de una auditoría y no entra en el scope del paso | [`../design-sync/plan_hallazgos-app-desde-design-sync.md`](../design-sync/plan_hallazgos-app-desde-design-sync.md), tabla `S-nn` |

@@ -434,7 +434,7 @@ Para los links en secciones de hallazgos y CHANGELOG, usar Markdown estándar:
 La wiki está en `~/Desktop/ITBA/26-1C/PAW/PAW_Obsidian/wiki/`.
 Desde `0_Plans/audits/1eraEntrega/V2/`, la ruta relativa es:
 ```markdown
-[`concepts/spring-security.md`](../../../../PAW_Obsidian/wiki/concepts/spring-security.md)
+[`concepts/spring-security.md`](../../../PAW_Obsidian/wiki/concepts/spring-security.md)
 ```
 
 ### Links a otros planes de la misma auditoría
@@ -471,7 +471,7 @@ Cada hallazgo **debe tener al menos una justificación** contra uno de estos tre
 **Justificación:**
 - **PAW_Directives.md §8** — el corrector evalúa explícitamente open-redirect en devoluciones del TP1.
 - **CLAUDE.md §Single Source of Truth** — *"Every business rule must have a single authoritative implementation."* Antes había dos implementaciones del mismo check; la del config era castrada y vulnerable.
-- **Wiki:** [`spring-security.md`](../../../../PAW_Obsidian/wiki/concepts/spring-security.md) — sección de safe redirect post-login.
+- **Wiki:** [`spring-security.md`](../../../PAW_Obsidian/wiki/concepts/spring-security.md) — sección de safe redirect post-login.
 ```
 
 ### Qué NO es una justificación válida

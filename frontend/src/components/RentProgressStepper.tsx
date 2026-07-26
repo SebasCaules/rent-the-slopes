@@ -4,7 +4,7 @@
 // alcance de esta tarea; `RentActionPanel` ya muestra el estado/acción del paso ACTUAL, que es
 // el 90% del valor de la barra).
 //
-// Mapeo 1:1 con el plan `0_Plans/rents/plan_rent-lifecycle-stage-rename.md` (6 nodos: Solicitud
+// Mapeo 1:1 con el plan `0_Plans/legacy-plans/rents/plan_rent-lifecycle-stage-rename.md` (6 nodos: Solicitud
 // -> Aceptada -> Pago -> En alquiler -> Devolución -> Finalizada), la versión YA vigente en
 // `manage.jsp` (`view.progressNodes`/`view.progressConnectors`, 6/5). `RENT_PROGRESS_BY_STATUS`
 // es un `Record<RentStatus, ...>` exhaustivo — reproduce `RentServiceImpl.computeProgressBar`

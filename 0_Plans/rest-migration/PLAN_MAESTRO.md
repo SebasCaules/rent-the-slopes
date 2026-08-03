@@ -13,6 +13,7 @@
 
 | § | Sección |
 |---|---|
+| [R](#resumen--los-95-pasos-de-un-vistazo) | **Resumen — los 95 pasos de un vistazo** |
 | [0](#0-cómo-usar-este-documento) | Cómo usar este documento |
 | [1](#1-estado-real-verificado-2026-07-26) | Estado real verificado |
 | [2](#2-checklist-maestro--resumen) | Checklist maestro — resumen |
@@ -33,6 +34,31 @@
 | [17](#17-defensa) | Defensa |
 | [18](#18-conflictos-entre-docs-detectados-el-2026-07-26) | Conflictos entre docs detectados |
 | [19](#19-bitácora-del-maestro) | Bitácora del maestro |
+
+---
+
+## Resumen — los 95 pasos de un vistazo
+
+Ruta única: **A → B → C → D → E**. Cada tramo es precondición dura del siguiente. El backend REST está en 0 %
+y la SPA está terminada contra mocks, así que todo lo pendiente es backend, más los pasos de SPA que dependen
+de él, la purga y el despliegue. El primer paso pendiente es siempre el primer checkbox sin tildar de [§6](#6-tramo-a--backend-infra-b0--b1--b2--27-pasos).
+
+| Bloque | Pasos | Qué hace y por qué | Qué toca |
+|---|---|---|---|
+| **B0** — Infra Jersey ([§6](#b0--infra-jersey-8)) | 8 | Monta JAX-RS bajo `/api/*`, detrás de Spring Security y sin tocar el `DispatcherServlet`: las dos superficies conviven mientras dura la migración. Un `PingResource` prueba el cableado antes de escribir un recurso de negocio. | `pom.xml` · `webapp/pom.xml` · `webapp/.../api/` (nuevo: `JerseyConfig`, `ObjectMapperContextResolver`, `PingResource`) · `WebConfig` (`@ComponentScan`) · `web.xml` (filtro `/api/*`) · `WebAuthConfig` |
+| **B1** — Auth JWT stateless ([§6](#b1--auth-jwt-stateless-7)) | 7 | Cambia la sesión por JWT: `POST /api/auth` con Basic devuelve access+refresh en headers de response, y un filtro rehidrata la identidad en cada request. Sin identidad transportada no se puede autorizar ningún recurso. | `webapp/.../auth/` (`JwtTokenService`, `JwtAuthenticationFilter`, `DisabledReasonResolver`; muere `LoginFailureHandler`) · `WebAuthConfig` (STATELESS; caen `formLogin`/`rememberMe`/`logout`/`ignoring()`) · `application.properties` + `.example` · `api/AuthResource` |
+| **B2** — DTOs, mappers y paginación ([§6](#b2--dtos-mappers-y-paginación-12)) | 12 | Construye el vocabulario que todo el rollout reusa: 24 `ExceptionMapper` traducen las excepciones de dominio a status HTTP (así ningún recurso lleva try/catch), `PaginationLinks` traduce `Page<T>` a header `Link` + `X-Total-Count`, `ErrorDto` y `@PATCH` fijan el formato de error y el verbo de edición. | `webapp/.../api/dto/ErrorDto` · `api/mapper/` (24 clases: 404, 403, 409×11, 400, 410×3, 413, 500, `ConstraintViolationMapper`) · `api/provider/` (`@PATCH`, `PaginationLinks`) · borra 2 excepciones muertas |
+| **Ola 0** — users + tokens + images ([§7](#ola-0--users--tokens--images-8)) | 8 | Identidad y binarios: registro, listado y `PATCH` por rol, la rama unificada de token temporal (reset/verify/reactivate) y las imágenes con ETag. Es la base de todo: sin usuario ni imagen no hay producto ni reserva. | `api/UserResource` · `api/ImageResource` + sus DTOs · `auth/UserAccessHandler` (6º access handler, nuevo) · `buildResetUrl`/`buildVerifyUrl` (agregan `&email=`) |
+| **Ola 1** — products y satélites ([§7](#ola-1--products-y-satélites-13)) | 13 | El grueso del dominio y de las pantallas: catálogo con filtros, detalle, publicar/editar/replicar, cotización, disponibilidad, estadísticas, pausas, imágenes N-N, favoritos, pickup spots e historial. | `api/ProductResource` · `api/FavoriteResource` · `api/PickupSpotResource` + DTOs |
+| **Ola 2** — rents + reviews ([§7](#ola-2--rents--reviews-9)) | 9 | El ciclo de reserva completo — crear, responder, pagar, devolver — colapsado en un solo `PATCH /rents/{id}` en vez de las 7 acciones POST del MVC, más reviews y el reply del provider. | `api/RentResource` · `api/ReviewResource` + DTOs · 2 de los 3 cambios de servicio permitidos (`RentService.initiatePayment` overload, `ReviewService.findById`) |
+| **Ola 3** — moderación + locations + admin-actions ([§7](#ola-3--moderación--locations--admin-actions-11)) | 11 | Cierra el rollout: reportes con payload por rol, conversación admin↔provider, resolución con guard de conflicto de interés, locations y la auditoría de acciones admin. A partir de acá la API cubre las 36 pantallas. | `api/ReportResource` · `api/LocationResource` · `api/AdminActionsResource` + DTOs |
+| **Tramo C** — desbloqueo del frontend ([§8](#8-tramo-c--desbloqueo-del-frontend-y-check-real-por-ola)) | 7 | La SPA nunca corrió contra la API real, solo contra MSW: un `CHECK-real` por ola la valida con el backend puesto. Después `S-E.1` saca el `DispatcherServlet` y deja el catch-all a `index.html` — con eso muere la demo JSP, por eso no va antes de `B3.3.CHECK`. | `web.xml` (queda: Jersey `/api/*` → default servlet `/assets/*` → catch-all) · headers de cache del WAR · ajustes puntuales en `frontend/src/` |
+| **Tramo D** — FIN.1, purga ([§9](#9-tramo-d--fin1-purga-mvcjsp-y-war-final)) | 9 | Borrado único y planificado de las 15 rutas del MVC/JSP, con preview obligatorio por path. Se hace recién acá porque hasta `S-E.CHECK` el JSP es la única superficie que responde. | Borra `WEB-INF/views/`, `WEB-INF/tags/`, `paw-functions.tld`, `controller/`, `form/`, `interceptor/`, `onboarding/`, `dto/`, `assets/js/`, `css/`, `assets/images/` · purga parcial de `validation/` y `util/` · **edita** (no borra) `WebConfig.java` |
+| **Tramo E** — despliegue y entrega ([§10](#10-tramo-e--despliegue-y-entrega)) | 11 | Lo que ningún doc del set cubría y sin lo cual la entrega no existe fuera de la máquina de desarrollo: secreto JWT del server, context-path vs `base` de Vite, MSW fuera del bundle, logs, datos de demo, spec y guion de defensa. | `application.properties` del server · `docs/setup.md` · `swagger-ui/openapi.yaml` · seed de demo · guion de defensa |
+
+**Corte mínimo demostrable:** hasta el final del Tramo B con las 4 olas — auth + catálogo + reserva + moderación
+(`00 §12 P14`). Los 78 pasos ya cerrados (Fase 0, andamiaje SPA, las 36 pantallas, i18n, cache, tests y las dos
+auditorías) están en [§14](#14-lo-ya-hecho-histórico-con-trazabilidad).
 
 ---
 
@@ -887,4 +913,5 @@ solos. Lo mismo `./run.sh status`, que lee los checkboxes de este archivo.
 |---|---|
 | 2026-07-26 | Creado. Consolida los 12 docs de `rest-migration/`; absorbe `final/README.md`, `final/EXEC_STATE.md` y `final/02-react-spa.md` (archivados en `legacy-plans/rest-migration/final-superseded/`); estado verificado empíricamente contra `main` @ `d6738b13` |
 | 2026-07-26 | **`D-26` revertida** — la SPA deja de cargar Manrope: se quita el `<link>` de Google Fonts de `frontend/index.html` para que los títulos rendericen como en el JSP entregado (Avenir Next) en vez de Manrope. Nueva decisión **N0-11**; `S-B.4` marcado como parcialmente revertido en §14. Verificado en browser sobre `localhost:5173` + gate verde (build 7 chunks, 1058 tests). Sin cambios en `frontend/src/styles/rts/` — las 3 copias que se habían tocado volvieron a ser byte-idénticas al `webapp/css/`. Quedó dentro de `674a1104`, un commit-barrido cuyo mensaje (*"refactor: rename files and add loading states…"*) no menciona el font: buscar por `N0-11`, no por el mensaje |
+| 2026-07-26 | Agregada la sección **Resumen — los 95 pasos de un vistazo** al inicio (antes de §0): una fila por bloque (`B0`, `B1`, `B2`, olas 0-3, tramos C/D/E) con qué hace, por qué y qué archivos toca. Es índice, no estado: los checkboxes de §6-§10 siguen siendo el único registro de lo hecho |
 | 2026-07-26 | Verificación adversarial (4 ejes: completitud de pasos · fidelidad de reglas · exactitud de números · coherencia del archivado). 17 hallazgos crudos → **14 confirmados y corregidos**: `run.sh status` reapuntado al maestro (el archivado lo había roto), `PAW_Directives.md`/`README.md`/`legacy-plans/README.md`/`final/06` reapuntados, R30b completado con la cláusula `permitAll()` sobre `ignoring()` (+ touch nuevo en `B1.5`), el CSS deja de declararse "byte-idéntico" (8 de 29 difieren) y suma un `diff` obligatorio antes de la purga, la lista de `D-nn` backend pasa de 15 a 21, `H-15` (el `@Scheduled` de limpieza de tokens que nadie iba a escribir), y los commits `f6b77427`/`202ff52d` recuperados en §14 |
